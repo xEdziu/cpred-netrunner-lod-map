@@ -21,11 +21,17 @@ npm run typecheck
 npm run build
 ```
 
-## Dost�p z innych urz�dze� w sieci
+## Dostęp z innych urządzeń w sieci
 
-1. Sprawd� adres IP komputera: `ipconfig`, pole "IPv4 Address" (adapter Wi-Fi/Ethernet, np. 192.168.x.x).
-2. Na telefonie lub laptopie w tej samej sieci Wi-Fi otw�rz `http://<IP>:8080` (Docker) albo `http://<IP>:5173` (`npm run dev`).
-3. Zapora Windows Defender mo�e zapyta� o zgod� lub wymaga� odblokowania portu. Zezwalaj tylko w sieci prywatnej.
+1. Sprawdź adres IP komputera: `ipconfig`, pole „IPv4 Address” (adapter Wi-Fi/Ethernet, np. 192.168.x.x).
+2. Na telefonie lub laptopie w tej samej sieci Wi-Fi otwórz `http://<IP>:8080` (Docker) albo `http://<IP>:5173` (`npm run dev`).
+3. Zapora Windows Defender może blokować połączenia przychodzące. Zezwól na port tylko w sieci prywatnej (PowerShell jako administrator):
+
+   ```
+   New-NetFirewallRule -DisplayName "cpred-map 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Profile Private -Action Allow
+   ```
+
+   Sieć Wi-Fi musi mieć w Windows profil „Prywatna”, nie „Publiczna”.
 
 ## Stack
 
