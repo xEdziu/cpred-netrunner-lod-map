@@ -12,6 +12,8 @@
     --color-net: var(--net);
     --color-net-foreground: var(--net-foreground);
     --color-frame: var(--frame);
+    --color-ice: var(--ice);
+    --color-ice-foreground: var(--ice-foreground);
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -44,6 +46,9 @@
  * - czerwień to wypełnienia (biały tekst na czerwieni), duże nagłówki, ramki i focus;
  *   nigdy mały czerwony tekst na ciemnym tle (zbyt niski kontrast);
  * - kolor `net` jest zarezerwowany wyłącznie dla elementów NET (netrunning) i połączeń sieciowych;
+ * - kolor `ice` (kwaśna żółta zieleń z Breach Protocol w CP2077) oznacza Czarny LOD,
+ *   Demony i zagrożenia w Sieci; używany jako wypełnienie z tekstem `ice-foreground`,
+ *   nigdy jako tekst na jasnym tle;
  * - dekoracje (ramki, linie siatki) używają `border`/`frame`, dane używają `foreground`.
  */
 :root {
@@ -68,6 +73,8 @@
     --net: #2F6FA8;
     --net-foreground: #FFFFFF;
     --frame: #CD2417;
+    --ice: #D8F858;
+    --ice-foreground: #100810;
     --radius: 0;
 }
 
@@ -93,6 +100,8 @@
     --net: #7FB0DC;
     --net-foreground: #0B1620;
     --frame: #7A1810;
+    --ice: #D8F858;
+    --ice-foreground: #100810;
 }
 
 /* Ramka ze ściętymi rogami (lewy górny i prawy dolny), jak w podręczniku. */
