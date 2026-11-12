@@ -7,3 +7,11 @@ afterEach(() => {
   cleanup()
 })
 
+// jsdom has no ResizeObserver; Radix popper (tooltips, menus) needs it.
+if (!('ResizeObserver' in globalThis)) {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+}
