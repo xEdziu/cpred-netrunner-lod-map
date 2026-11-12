@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createDevice, createProject, createToken, projectSchema } from '@/model'
-import type { MapElement, Project, Scene } from '@/model'
+import { createCard, createDevice, createProject, createToken, projectSchema } from '@/model'
+import type { Card, ImageElement, MapElement, Project, Scene } from '@/model'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from './editorStore'
 import {
   addElement,
+  addImageElement,
   addLayer,
   alignElements,
   applyElementPatches,
@@ -316,5 +317,77 @@ describe('undo', () => {
     expect(ids(0)).toHaveLength(6)
     useProjectStore.temporal.getState().undo()
     expect(ids(0)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+const PNG = { mime: 'image/png' as const, dataUrl: 'data:image/png;base64,AAAA' }
+const image = (id: string, assetId: string): ImageElement => ({
+  id,
+  type: 'image',
+  x: 0,
+  y: 0,
+  rotation: 0,
+  locked: false,
+  hiddenFromPlayers: false,
+  assetId,
+  width: 4,
+  height: 3,
+})
+
+describe('addImageElement', () => {
+  it('stores the asset and the element in ONE step', () => {
+    const id = oneStep(() => addImageElement(scene().id, 'L1', PNG, image('img', 'as1')))
+    expect(id).toBe('img')
+    expect(project().assets['as1']).toEqual(PNG)
+    expect(ids(0)).toContain('img')
+  })
+  it('reuses an identical asset instead of storing it twice', () => {
+    addImageElement(scene().id, 'L1', PNG, image('i1', 'as1'))
+    addImageElement(scene().id, 'L1', PNG, image('i2', 'as2'))
+    expect(Object.keys(project().assets)).toEqual(['as1'])
+    const second = layers()[0].elements.find((e) => e.id === 'i2')
+    expect(second?.type === 'image' && second.assetId).toBe('as1')
+    valid()
+  })
+  it('refuses an unknown layer without adding the asset', () => {
+    noStep(() => addImageElement(scene().id, 'nope', PNG, image('img', 'as1')))
+    expect(project().assets).toEqual({})
+  })
+})
+
+describe('asset garbage collection', () => {
+  const other = { mime: 'image/png' as const, dataUrl: 'data:image/png;base64,BBBB' }
+  beforeEach(() => {
+    addImageElement(scene().id, 'L1', PNG, image('i1', 'as1'))
+    addImageElement(scene().id, 'L2', other, image('i2', 'as2'))
+    useProjectStore.temporal.getState().clear()
+  })
+  it('drops the asset of a deleted image in the same step', () => {
+    oneStep(() => deleteElements(['i1']))
+    expect(Object.keys(project().assets)).toEqual(['as2'])
+  })
+  it('keeps the asset while another element references it', () => {
+    useProjectStore.getState().updateProject((p) => {
+      p.scenes[0].map.layers[0].elements.push(image('i3', 'as1'))
+    })
+    oneStep(() => deleteElements(['i1']))
+    expect(Object.keys(project().assets).sort()).toEqual(['as1', 'as2'])
+  })
+  it('keeps the asset while a card uses it', () => {
+    useProjectStore.getState().updateProject((p) => {
+      p.cards.push({ ...createCard('custom', 'Karta'), imageAssetId: 'as1' } as Card)
+    })
+    oneStep(() => deleteElements(['i1']))
+    expect(project().assets['as1']).toBeDefined()
+  })
+  it('collects assets of a deleted layer too', () => {
+    oneStep(() => deleteLayer('L2'))
+    expect(Object.keys(project().assets)).toEqual(['as1'])
+  })
+  it('restores the asset on undo', () => {
+    deleteElements(['i1'])
+    useProjectStore.temporal.getState().undo()
+    expect(project().assets['as1']).toBeDefined()
+    valid()
   })
 })

@@ -1,6 +1,6 @@
 import { produce } from 'immer'
 import { newId } from '@/model'
-import type { Layer, MapElement, Project, Scene } from '@/model'
+import type { Asset, ImageElement, Layer, MapElement, Project, Scene } from '@/model'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from './editorStore'
 import { elementBBox, unionBBox, type BBox, type Point } from './geometry'
@@ -60,7 +60,11 @@ function dropEncounterRefs(scene: Scene, removedTokenIds: ReadonlySet<string>): 
 }
 
 /** Removes elements by id from every layer; returns how many were removed. */
-function removeFromScene(scene: Scene, ids: ReadonlySet<string>): number {
+function removeFromScene(
+  scene: Scene,
+  ids: ReadonlySet<string>,
+  removedAssets?: Set<string>,
+): number {
   const removedTokens = new Set<string>()
   let count = 0
   for (const layer of scene.map.layers) {
@@ -69,11 +73,27 @@ function removeFromScene(scene: Scene, ids: ReadonlySet<string>): number {
       if (!ids.has(el.id)) continue
       count++
       if (el.type === 'token') removedTokens.add(el.id)
+      if (el.type === 'image') removedAssets?.add(el.assetId)
     }
     layer.elements = layer.elements.filter((e) => !ids.has(e.id))
   }
   dropEncounterRefs(scene, removedTokens)
   return count
+}
+
+/** True when an element of any scene or a card still points at the asset. */
+function assetInUse(project: Project, assetId: string): boolean {
+  if (project.cards.some((c) => c.imageAssetId === assetId)) return true
+  return project.scenes.some((s) =>
+    s.map.layers.some((l) => l.elements.some((e) => e.type === 'image' && e.assetId === assetId)),
+  )
+}
+
+/** Drops candidate assets that nothing references any more (same undo step as the removal). */
+function collectGarbageAssets(project: Project, candidates: ReadonlySet<string>): void {
+  for (const id of candidates) {
+    if (id in project.assets && !assetInUse(project, id)) delete project.assets[id]
+  }
 }
 
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
@@ -105,6 +125,38 @@ export function addElement(sceneId: string, layerId: string, element: MapElement
     const layer = findLayer(scene, layerId)
     if (!scene || !layer) return null
     const copy = plain(element)
+    if (sceneHasId(scene, copy.id)) copy.id = newId()
+    layer.elements.push(copy)
+    return copy.id
+  }, null).result
+}
+
+/**
+ * Adds an image element together with its asset in ONE undo step. An identical asset that is
+ * already stored is reused. Returns the element id or null.
+ */
+export function addImageElement(
+  sceneId: string,
+  layerId: string,
+  asset: Asset,
+  element: ImageElement,
+): string | null {
+  return edit<string | null>((draft) => {
+    const scene = draft.scenes.find((s) => s.id === sceneId)
+    const layer = findLayer(scene, layerId)
+    if (!scene || !layer) return null
+    const copy = plain(element)
+    const existing = Object.entries(draft.assets).find(
+      ([, a]) => a.mime === asset.mime && a.dataUrl === asset.dataUrl,
+    )
+    if (existing) {
+      copy.assetId = existing[0]
+    } else {
+      let assetId = copy.assetId
+      if (assetId in draft.assets) assetId = newId()
+      copy.assetId = assetId
+      draft.assets[assetId] = { mime: asset.mime, dataUrl: asset.dataUrl }
+    }
     if (sceneHasId(scene, copy.id)) copy.id = newId()
     layer.elements.push(copy)
     return copy.id
@@ -151,13 +203,20 @@ export function moveElements(ids: readonly string[], dx: number, dy: number): bo
   return updateElements(ids, (el) => ({ x: r6(el.x + dx), y: r6(el.y + dy) }))
 }
 
-/** Deletes elements (and encounter entries of deleted tokens); returns how many were removed. */
+/**
+ * Deletes elements (plus encounter entries of deleted tokens and image assets nothing else uses);
+ * returns how many were removed.
+ */
 export function deleteElements(ids: readonly string[]): number {
   const wanted = new Set(ids)
   return edit(
     (draft) => {
       const scene = activeScene(draft)
-      return scene ? removeFromScene(scene, wanted) : 0
+      if (!scene) return 0
+      const assets = new Set<string>()
+      const count = removeFromScene(scene, wanted, assets)
+      collectGarbageAssets(draft, assets)
+      return count
     },
     0,
   ).result
@@ -367,11 +426,12 @@ export function deleteLayer(layerId: string): boolean {
     if (!scene || scene.map.layers.length <= 1) return
     const index = scene.map.layers.findIndex((l) => l.id === layerId)
     if (index < 0) return
-    const tokens = new Set(
-      scene.map.layers[index].elements.filter((e) => e.type === 'token').map((e) => e.id),
-    )
+    const elements = scene.map.layers[index].elements
+    const tokens = new Set(elements.filter((e) => e.type === 'token').map((e) => e.id))
+    const assets = new Set(elements.flatMap((e) => (e.type === 'image' ? [e.assetId] : [])))
     scene.map.layers.splice(index, 1)
     dropEncounterRefs(scene, tokens)
+    collectGarbageAssets(draft, assets)
   }, undefined).changed
 }
 
