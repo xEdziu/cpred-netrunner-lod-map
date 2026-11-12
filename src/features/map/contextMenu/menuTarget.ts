@@ -1,6 +1,6 @@
 import type { TacticalMap } from '@/model'
 import type { Point } from '../geometry'
-import { allElements, isSelectable, selectionBBox } from '../selection'
+import { allElements, isSelectable, selectionBBox, type GroupScope } from '../selection'
 import type { MapMenuTarget } from './mapMenu'
 
 export interface ResolvedMenuTarget {
@@ -30,12 +30,19 @@ export function resolveMenuTarget(
  * hit-test those, but the GM must be able to open the menu on them to unlock). Only elements
  * that cannot be picked normally are considered here.
  */
-export function hitLockedElement(map: TacticalMap, world: Point, toleranceM: number): string | null {
+export function hitLockedElement(
+  map: TacticalMap,
+  world: Point,
+  toleranceM: number,
+  scope: GroupScope = [],
+): string | null {
   const all = allElements(map)
   for (let i = all.length - 1; i >= 0; i--) {
     const x = all[i]
     if (!x.layer.visible || isSelectable(x)) continue
-    const b = selectionBBox(x.el)
+    // only elements at the level being edited (a locked group counts as one element)
+    if (x.path.length !== scope.length || x.path.some((id, k) => id !== scope[k])) continue
+    const b = selectionBBox(x.el, x.parent)
     if (
       world.x >= b.minX - toleranceM &&
       world.x <= b.maxX + toleranceM &&

@@ -8,6 +8,7 @@ import { useEditorStore } from '../editorStore'
 import { screenToWorld, viewScale, type Point, type View } from '../geometry'
 import { encounterTokenIds } from '../../encounter/encounter'
 import { allElementIds, selectableIds } from '../selection'
+import { resolveElementHit } from '../components/konvaHit'
 import { buildMapMenu } from './mapMenu'
 import { createMapMenuActions } from './mapMenuActions'
 import { hitLockedElement, resolveMenuTarget, type ResolvedMenuTarget } from './menuTarget'
@@ -74,20 +75,13 @@ export function useMapContextMenu(options: Options): { menu: OpenMenu | null; cl
       if (shape.getParent()?.className === 'Transformer') {
         onTransformer = true
       } else {
-        const ok = selectableIds(scene.map)
-        let node: Konva.Node | null = shape
-        while (node && node !== stage) {
-          if (node.name() === 'element' && node.getParent() === o.elementsLayerRef.current) {
-            if (ok.has(node.id())) hit = node.id()
-            break
-          }
-          node = node.getParent()
-        }
+        const found = resolveElementHit(shape, stage, o.elementsLayerRef.current, editor.groupScope)
+        if (found.kind === 'element' && selectableIds(scene.map, editor.groupScope).has(found.id)) hit = found.id
       }
     }
     // ... then locked elements, which the canvas does not hit-test
     if (hit === null && !onTransformer) {
-      hit = hitLockedElement(scene.map, world, LOCKED_HIT_TOLERANCE_PX / viewScale(view))
+      hit = hitLockedElement(scene.map, world, LOCKED_HIT_TOLERANCE_PX / viewScale(view), editor.groupScope)
     }
 
     const existing = allElementIds(scene.map)

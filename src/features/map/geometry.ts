@@ -1,4 +1,4 @@
-import type { MapElement } from '@/model'
+import { IDENTITY_TRANSFORM, toAbsolute, type MapElement, type Transform } from '@/model'
 
 /** Base scale: pixels per metre at zoom 1. */
 export const PX_PER_METER = 32
@@ -128,9 +128,22 @@ export function estimateTextSize(text: string, fontSize: number): Size {
   }
 }
 
-/** Axis-aligned bounding box (world metres) of an element, including rotation. */
-export function elementBBox(el: MapElement): BBox {
+/**
+ * Axis-aligned bounding box (world metres) of an element, including rotation.
+ * `parent` is the absolute transform of the group frame the element lives in (identity at layer
+ * level); a group's box is the union of its descendants.
+ */
+export function elementBBox(el: MapElement, parent: Transform = IDENTITY_TRANSFORM): BBox {
+  if (parent !== IDENTITY_TRANSFORM) {
+    const abs = toAbsolute(parent, el)
+    return elementBBox({ ...el, x: abs.x, y: abs.y, rotation: abs.rotation } as MapElement)
+  }
   switch (el.type) {
+    case 'group': {
+      const own = toAbsolute(IDENTITY_TRANSFORM, el)
+      const box = unionBBox(el.children.map((child) => elementBBox(child, own)))
+      return box ?? { minX: el.x, minY: el.y, maxX: el.x, maxY: el.y }
+    }
     case 'rect':
     case 'image':
       return rectBox(el, 0, 0, el.width, el.height)

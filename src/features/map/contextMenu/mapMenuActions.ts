@@ -5,11 +5,13 @@ import {
   copyElements,
   deleteElements,
   duplicateElements,
+  groupElements,
   moveToLayer,
   reorderElements,
   setGridOptions,
   setHidden,
   setLocked,
+  ungroupElements,
   updateElements,
 } from '../mapActions'
 import {
@@ -97,13 +99,16 @@ export function createMapMenuActions(fitView: () => void): MapMenuActions {
       const { el } = found
       const editor = useEditorStore.getState()
       editor.setSelectedIds([id])
+      // world position / rotation: the text may sit inside a group
+      editor.setGroupScope(found.path)
+      editor.setSelectedIds([id])
       editor.setTextEdit({
         elementId: id,
-        at: { x: el.x, y: el.y },
+        at: { x: found.abs.x, y: found.abs.y },
         text: el.text,
         fontSize: el.fontSize,
         color: el.color,
-        rotation: el.rotation,
+        rotation: found.abs.rotation,
       })
     },
     duplicate: (ids) => {
@@ -140,6 +145,28 @@ export function createMapMenuActions(fitView: () => void): MapMenuActions {
       if (ok.length === 0) return
       deleteElements(ok)
       useEditorStore.getState().clearSelection()
+    },
+    group: (ids) => {
+      const id = groupElements(editable(ids))
+      if (id) useEditorStore.getState().setSelectedIds([id])
+    },
+    ungroup: (ids) => {
+      const freed = ungroupElements(editable(ids))
+      if (freed.length > 0) useEditorStore.getState().setSelectedIds(freed)
+    },
+    enterGroup: (id) => {
+      const scene = getActiveScene()
+      const found = scene ? findElement(scene.map, id) : undefined
+      if (!found || found.el.type !== 'group') return
+      const editor = useEditorStore.getState()
+      editor.setGroupScope([...found.path, id])
+    },
+    renameGroup: (id) => {
+      const editor = useEditorStore.getState()
+      editor.setSelectedIds([id])
+      editor.setRenamingGroupId(id)
+      editor.setPanelTab('layers')
+      editor.setPanelOpen(true)
     },
   }
 }

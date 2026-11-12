@@ -1,12 +1,15 @@
 import { ICON_INITIALS } from '@/model'
 import type { ArchetypeShape } from '@/model'
 import { iconNode } from '../tokenIcons'
-import { tokenShapePoints } from '../tokens'
+import { TOKEN_RING_FRACTION, tokenRingShape, tokenShapePoints } from '../tokens'
 
 interface ArchetypePreviewProps {
   shape: ArchetypeShape
   icon: string
+  /** Archetype colour: the ring around the token (as on the map). */
   color: string
+  /** Body fill (the map colours it by side); neutral grey when the side is unknown. */
+  bodyColor?: string
   /** Pixel size of the square preview. */
   size?: number
   /** Text for the "initials" glyph. */
@@ -15,6 +18,7 @@ interface ArchetypePreviewProps {
 }
 
 const OUTLINE = '#14100f'
+const NEUTRAL_BODY = '#8A8580'
 
 function inkFor(hex: string): string {
   const n = parseInt(hex.slice(1, 7), 16)
@@ -23,19 +27,32 @@ function inkFor(hex: string): string {
 }
 
 /** Silhouette + glyph of an archetype as inline SVG (picker, dialog, panel). Same geometry as the canvas. */
-export function ArchetypePreview({ shape, icon, color, size = 32, initials = 'AB', className }: ArchetypePreviewProps) {
+export function ArchetypePreview({ shape, icon, color, bodyColor = NEUTRAL_BODY, size = 32, initials = 'AB', className }: ArchetypePreviewProps) {
   const r = 10
   const pts = tokenShapePoints(shape, r)
-  const ink = inkFor(color)
+  const ink = inkFor(bodyColor)
+  const rimW = r * 2 * TOKEN_RING_FRACTION
+  const rim = tokenRingShape(shape, r, rimW)
   const node = icon && icon !== ICON_INITIALS ? iconNode(icon) : null
   const glyph = shape === 'triangle' ? 8.5 : shape === 'ring' ? 8 : 10.5
   const k = glyph / 24
   return (
-    <svg viewBox="-12 -12 24 24" width={size} height={size} className={className} aria-hidden="true" focusable="false">
-      {pts ? (
-        <polygon points={pts.join(' ')} fill={color} stroke={OUTLINE} strokeWidth={0.6} strokeLinejoin="round" />
+    <svg viewBox="-13 -13 26 26" width={size} height={size} className={className} aria-hidden="true" focusable="false">
+      {rim.kind === 'circle' ? (
+        <>
+          <circle r={rim.radius} fill="none" stroke={OUTLINE} strokeWidth={rimW + 0.6} />
+          <circle r={rim.radius} fill="none" stroke={color} strokeWidth={rimW} />
+        </>
       ) : (
-        <circle r={r} fill={color} stroke={OUTLINE} strokeWidth={shape === 'ring' ? 1 : 0.6} />
+        <>
+          <polygon points={rim.points.join(' ')} fill="none" stroke={OUTLINE} strokeWidth={rimW + 0.6} strokeLinejoin="round" />
+          <polygon points={rim.points.join(' ')} fill="none" stroke={color} strokeWidth={rimW} strokeLinejoin="round" />
+        </>
+      )}
+      {pts ? (
+        <polygon points={pts.join(' ')} fill={bodyColor} stroke={OUTLINE} strokeWidth={0.6} strokeLinejoin="round" />
+      ) : (
+        <circle r={r} fill={bodyColor} stroke={OUTLINE} strokeWidth={shape === 'ring' ? 1 : 0.6} />
       )}
       {shape === 'ring' && (
         <>

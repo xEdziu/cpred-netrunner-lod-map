@@ -5,9 +5,10 @@ import type { TacticalMap } from '@/model'
 import { withAlpha } from '../canvasColors'
 import { elementBBox } from '../geometry'
 import { isTransformable, rotationSnapAngles, transformerConfig } from '../interaction'
-import { editableIds, selectedElements } from '../selection'
+import { allElements, editableIds } from '../selection'
 import type { ThemeColors } from '../useThemeColors'
 import { DraftShape } from './DraftShape'
+import { indexNodesById } from './konvaHit'
 
 const ROTATION_SNAPS = rotationSnapAngles()
 const HIGHLIGHT_PAD_M = 0.1
@@ -59,10 +60,13 @@ export function SelectionLayer({
 }: SelectionLayerProps) {
   const selected = useMemo(() => {
     const editable = new Set(editableIds(map, selectedIds))
-    return selectedElements(map, selectedIds).filter((el) => editable.has(el.id))
+    return allElements(map).filter((x) => editable.has(x.el.id))
   }, [map, selectedIds])
-  const transformable = useMemo(() => selected.filter((el) => isTransformable(el.type)), [selected])
-  const outlined = useMemo(() => selected.filter((el) => !isTransformable(el.type)), [selected])
+  const transformable = useMemo(
+    () => selected.filter((x) => isTransformable(x.el.type)).map((x) => x.el),
+    [selected],
+  )
+  const outlined = useMemo(() => selected.filter((x) => !isTransformable(x.el.type)), [selected])
   const config = useMemo(() => transformerConfig(transformable), [transformable])
 
   // Attach the Transformer to the live Konva nodes of the selected elements.
@@ -71,9 +75,10 @@ export function SelectionLayer({
     const layer = elementsLayerRef.current
     if (!tr || !layer) return
     const wanted = new Set(transformable.map((el) => el.id))
+    // elements inside groups are nested Konva nodes: look at every depth
     const nodes: Konva.Node[] = []
-    layer.getChildren().forEach((n) => {
-      if (wanted.has(n.id())) nodes.push(n)
+    indexNodesById(layer).forEach((n, id) => {
+      if (wanted.has(id)) nodes.push(n)
     })
     tr.nodes(nodes)
     tr.getLayer()?.batchDraw()
@@ -89,8 +94,8 @@ export function SelectionLayer({
   const anchor = coarsePointer ? 18 : 9
   return (
     <Layer ref={layerRef}>
-      {outlined.map((el) => {
-        const box = elementBBox(el)
+      {outlined.map(({ el, parent }) => {
+        const box = elementBBox(el, parent)
         return (
           <Rect
             key={el.id}

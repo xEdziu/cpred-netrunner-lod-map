@@ -45,6 +45,13 @@ export interface TextEdit {
 export interface EditorState {
   tool: Tool
   selectedIds: string[]
+  /**
+   * Groups the editor is "inside" (outermost first). Selection, move, transform, drawing and paste
+   * then act on the children of the last group; everything else is dimmed. Empty = layer level.
+   */
+  groupScope: string[]
+  /** Group whose name is being edited inline in the layers panel. */
+  renamingGroupId: string | null
   activeLayerId: string | null
   /** Last view per scene id. */
   views: Record<string, View>
@@ -73,6 +80,13 @@ export interface EditorState {
   clearSelection: () => void
   /** Drops selected ids that are not in `valid`; keeps the same array when nothing changed. */
   pruneSelection: (valid: ReadonlySet<string>) => void
+  /** Replaces the scope and clears the selection (a no-op when the scope does not change). */
+  setGroupScope: (scope: readonly string[]) => void
+  /** Enters a group (below the current scope) and clears the selection. */
+  enterGroup: (id: string) => void
+  /** Leaves the innermost group; the group just left becomes the selection. */
+  exitGroup: () => void
+  setRenamingGroupId: (id: string | null) => void
   setActiveLayerId: (id: string | null) => void
   /** Stored view for a scene, or undefined when never set (caller fits to content). */
   getView: (sceneId: string) => View | undefined
@@ -97,6 +111,8 @@ export interface EditorState {
 const initial = {
   tool: 'select' as Tool,
   selectedIds: [] as string[],
+  groupScope: [] as string[],
+  renamingGroupId: null as string | null,
   activeLayerId: null as string | null,
   views: {} as Record<string, View>,
   clipboard: null as Clipboard | null,
@@ -129,6 +145,19 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     const next = current.filter((id) => valid.has(id))
     if (next.length !== current.length) set({ selectedIds: next })
   },
+  setGroupScope: (scope) => {
+    const current = get().groupScope
+    if (current.length === scope.length && current.every((id, i) => id === scope[i])) return
+    set({ groupScope: [...scope], selectedIds: [] })
+  },
+  enterGroup: (id) => set((s) => ({ groupScope: [...s.groupScope, id], selectedIds: [] })),
+  exitGroup: () =>
+    set((s) => {
+      if (s.groupScope.length === 0) return s
+      const left = s.groupScope[s.groupScope.length - 1]
+      return { groupScope: s.groupScope.slice(0, -1), selectedIds: [left] }
+    }),
+  setRenamingGroupId: (renamingGroupId) => set({ renamingGroupId }),
   setActiveLayerId: (activeLayerId) => set({ activeLayerId }),
   getView: (sceneId) => get().views[sceneId],
   setView: (sceneId, view) => set((s) => ({ views: { ...s.views, [sceneId]: view } })),

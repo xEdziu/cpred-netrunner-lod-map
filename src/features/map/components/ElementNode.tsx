@@ -1,6 +1,6 @@
-import { memo } from 'react'
+import { memo, type ReactElement } from 'react'
 import { Circle, Ellipse, Group, Image as KonvaImage, Line, Rect, Text } from 'react-konva'
-import type { ArchetypeSource, MapElement } from '@/model'
+import type { ArchetypeSource, MapElement, Project } from '@/model'
 import { ACCESS_POINT_RADIUS, DEVICE_SIZE, TEXT_LINE_HEIGHT, TEXT_SUPER } from '../geometry'
 import { AreaNode } from './AreaNode'
 import { TokenNode } from './TokenNode'
@@ -11,6 +11,19 @@ export const FONT_FAMILY = "'Jost Variable', Jost, sans-serif"
 
 /** Minimum hit width (metres) so thin strokes stay easy to pick. */
 const HIT_WIDTH = 0.4
+
+/** What a group needs to render its children: lookups the layer level passes element by element. */
+export interface ElementTreeContext {
+  assets: Project['assets']
+  /** Tokens that are combatants of the encounter. */
+  inCombat: ReadonlySet<string>
+  activeToken: string | null
+  /** Groups the editor is inside; everything off this path is dimmed. */
+  scope: readonly string[]
+}
+
+/** Opacity of elements outside the group being edited. */
+export const OUTSIDE_SCOPE_OPACITY = 0.5
 
 interface ElementNodeProps {
   element: MapElement
@@ -27,6 +40,14 @@ interface ElementNodeProps {
   inCombat?: boolean
   /** It is this token's turn. */
   activeTurn?: boolean
+  /** Needed by groups (children lookups) and for dimming outside the edited group. */
+  tree?: ElementTreeContext
+  /** Nesting level (0 = layer level). */
+  depth?: number
+  /** Every ancestor is on the path of the edited group (always true at layer level). */
+  chain?: boolean
+  /** Summed rotation of the ancestor groups (keeps token labels upright). */
+  frameRotation?: number
 }
 
 const common = (el: MapElement, interactive = true) => ({
@@ -71,8 +92,43 @@ function ImageNode({ element, dataUrl, interactive }: { element: Extract<MapElem
   )
 }
 
-function ElementNodeImpl({ element: el, colors, assetDataUrl, fontKey, archetypes, interactive = true, inCombat = false, activeTurn = false }: ElementNodeProps) {
+function renderElement({
+  element: el,
+  colors,
+  assetDataUrl,
+  fontKey,
+  archetypes,
+  interactive = true,
+  inCombat = false,
+  activeTurn = false,
+  tree,
+  depth = 0,
+  chain = true,
+  frameRotation = 0,
+}: ElementNodeProps): ReactElement | null {
   switch (el.type) {
+    case 'group':
+      return (
+        <Group {...common(el, interactive)}>
+          {el.children.map((child) => (
+            <ElementNode
+              key={child.id}
+              element={child}
+              colors={colors}
+              fontKey={fontKey}
+              archetypes={archetypes}
+              interactive={interactive && !child.locked}
+              inCombat={tree?.inCombat.has(child.id) ?? false}
+              activeTurn={tree?.activeToken === child.id}
+              assetDataUrl={child.type === 'image' ? tree?.assets[child.assetId]?.dataUrl : undefined}
+              tree={tree}
+              depth={depth + 1}
+              frameRotation={frameRotation + el.rotation}
+              chain={chain && !isDimmed(tree, depth, chain, el.id)}
+            />
+          ))}
+        </Group>
+      )
     case 'rect':
       return (
         <Rect
@@ -144,7 +200,7 @@ function ElementNodeImpl({ element: el, colors, assetDataUrl, fontKey, archetype
     case 'image':
       return <ImageNode element={el} dataUrl={assetDataUrl} interactive={interactive} />
     case 'token':
-      return <TokenNode element={el} archetypes={archetypes} colors={colors} fontKey={fontKey} interactive={interactive} inCombat={inCombat} activeTurn={activeTurn} />
+      return <TokenNode element={el} archetypes={archetypes} colors={colors} fontKey={fontKey} interactive={interactive} inCombat={inCombat} activeTurn={activeTurn} frameRotation={frameRotation} />
     case 'area':
       return <AreaNode element={el} colors={colors} fontKey={fontKey} interactive={interactive} />
     case 'device':
@@ -172,6 +228,17 @@ function ElementNodeImpl({ element: el, colors, assetDataUrl, fontKey, archetype
         </Group>
       )
   }
+}
+
+/** Off the path of the entered groups (only the outermost off-path element is dimmed). */
+function isDimmed(tree: ElementTreeContext | undefined, depth: number, chain: boolean, id: string): boolean {
+  return !!tree && chain && tree.scope.length > depth && tree.scope[depth] !== id
+}
+
+function ElementNodeImpl(props: ElementNodeProps) {
+  const node = renderElement(props)
+  if (!isDimmed(props.tree, props.depth ?? 0, props.chain ?? true, props.element.id)) return node
+  return <Group opacity={OUTSIDE_SCOPE_OPACITY}>{node}</Group>
 }
 
 export const ElementNode = memo(ElementNodeImpl)

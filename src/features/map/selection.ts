@@ -1,14 +1,27 @@
-import type { Layer, MapElement, TacticalMap } from '@/model'
+import {
+  IDENTITY_TRANSFORM,
+  flattenElements,
+  type FlatElement,
+  type GroupElement,
+  type Layer,
+  type MapElement,
+  type TacticalMap,
+  type Transform,
+} from '@/model'
 import { ACCESS_POINT_RADIUS, elementBBox, intersects, type BBox, type Point } from './geometry'
 
-export interface Located {
-  el: MapElement
-  layer: Layer
-}
+/** An element anywhere in the tree with its layer, ancestor path and transforms. */
+export type Located = FlatElement
 
-/** All elements in z-order, bottom first (layers bottom to top, elements bottom to top). */
+/** Path of group ids the editor is "inside" (empty = layer level). */
+export type GroupScope = readonly string[]
+
+const sameScope = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((id, i) => id === b[i])
+
+/** All elements (groups and their descendants too) in z-order, bottom first. */
 export function allElements(map: TacticalMap): Located[] {
-  return map.layers.flatMap((layer) => layer.elements.map((el) => ({ el, layer })))
+  return flattenElements(map)
 }
 
 export function allElementIds(map: TacticalMap): Set<string> {
@@ -16,31 +29,31 @@ export function allElementIds(map: TacticalMap): Set<string> {
 }
 
 export function findElement(map: TacticalMap, id: string): Located | undefined {
-  for (const layer of map.layers) {
-    const el = layer.elements.find((e) => e.id === id)
-    if (el) return { el, layer }
-  }
-  return undefined
+  return allElements(map).find((x) => x.el.id === id)
 }
 
-/** Visible, unlocked layer and unlocked element. */
-export function isSelectable({ el, layer }: Located): boolean {
-  return layer.visible && !layer.locked && !el.locked
+/** Visible, unlocked layer, unlocked element and no locked ancestor group. */
+export function isSelectable({ el, layer, ancestorLocked }: Located): boolean {
+  return layer.visible && !layer.locked && !el.locked && !ancestorLocked
 }
 
-export function selectableElements(map: TacticalMap): Located[] {
-  return allElements(map).filter(isSelectable)
+/**
+ * Elements the pointer can pick right now: only those at the level of `scope` (layer level, or the
+ * direct children of the group the editor is inside).
+ */
+export function selectableElements(map: TacticalMap, scope: GroupScope = []): Located[] {
+  return allElements(map).filter((x) => isSelectable(x) && sameScope(x.path, scope))
 }
 
-export function selectableIds(map: TacticalMap): Set<string> {
-  return new Set(selectableElements(map).map((x) => x.el.id))
+export function selectableIds(map: TacticalMap, scope: GroupScope = []): Set<string> {
+  return new Set(selectableElements(map, scope).map((x) => x.el.id))
 }
 
-/** The subset of `ids` that may be moved/edited on the canvas, in z-order. */
+/** The subset of `ids` that may be moved/edited on the canvas (any depth), in z-order. */
 export function editableIds(map: TacticalMap, ids: readonly string[]): string[] {
   const wanted = new Set(ids)
-  return selectableElements(map)
-    .filter((x) => wanted.has(x.el.id))
+  return allElements(map)
+    .filter((x) => wanted.has(x.el.id) && isSelectable(x))
     .map((x) => x.el.id)
 }
 
@@ -50,6 +63,35 @@ export function selectedElements(map: TacticalMap, ids: readonly string[]): MapE
   return allElements(map)
     .filter((x) => wanted.has(x.el.id))
     .map((x) => x.el)
+}
+
+/** The group the scope ends in with its frame, or null when the scope is empty / stale. */
+export function scopeGroup(
+  map: TacticalMap,
+  scope: GroupScope,
+): { group: GroupElement; layer: Layer; frame: Transform; parent: Transform } | null {
+  if (scope.length === 0) return null
+  const found = findElement(map, scope[scope.length - 1])
+  if (!found || found.el.type !== 'group' || !sameScope(found.path, scope.slice(0, -1))) return null
+  return { group: found.el, layer: found.layer, frame: found.abs, parent: found.parent }
+}
+
+/** Absolute frame of the scope (identity at layer level). */
+export function scopeFrame(map: TacticalMap, scope: GroupScope): Transform {
+  return scopeGroup(map, scope)?.frame ?? IDENTITY_TRANSFORM
+}
+
+/** Longest prefix of `scope` that still exists and can be entered (groups gone / locked are cut off). */
+export function validScope(map: TacticalMap, scope: GroupScope): string[] {
+  const all = allElements(map)
+  const out: string[] = []
+  for (const id of scope) {
+    const x = all.find((e) => e.el.id === id)
+    if (!x || x.el.type !== 'group' || !sameScope(x.path, out) || !x.layer.visible || x.layer.locked) break
+    if (x.el.locked || x.ancestorLocked) break
+    out.push(id)
+  }
+  return out
 }
 
 /**
@@ -66,6 +108,23 @@ export function pickEditableLayerId(map: TacticalMap, preferredId: string | null
   return null
 }
 
+/**
+ * Where new content goes: the group the editor is inside (when it can still be edited), otherwise
+ * the active / topmost editable layer. Null when nothing is editable.
+ */
+export function pickInsertTarget(
+  map: TacticalMap,
+  preferredLayerId: string | null,
+  scope: GroupScope,
+): { layerId: string; parentId: string | null } | null {
+  const inside = scopeGroup(map, scope)
+  if (inside && validScope(map, scope).length === scope.length) {
+    return { layerId: inside.layer.id, parentId: inside.group.id }
+  }
+  const layerId = pickEditableLayerId(map, preferredLayerId)
+  return layerId ? { layerId, parentId: null } : null
+}
+
 /** Active layer to show: the stored one when it still exists, otherwise the topmost layer. */
 export function resolveActiveLayerId(map: TacticalMap, current: string | null): string {
   if (current && map.layers.some((l) => l.id === current)) return current
@@ -76,18 +135,21 @@ export function toggleId(ids: readonly string[], id: string): string[] {
   return ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]
 }
 
-/** Box used for marquee selection; the access point range ring itself is not selectable. */
-export function selectionBBox(el: MapElement): BBox {
+/**
+ * Box (world metres) used for marquee / locked hit tests; the access point range ring itself is
+ * not selectable. `parent` = absolute frame the element lives in.
+ */
+export function selectionBBox(el: MapElement, parent: Transform = IDENTITY_TRANSFORM): BBox {
   if (el.type === 'accessPoint') {
-    return elementBBox({ ...el, rangeM: ACCESS_POINT_RADIUS as unknown as 6 })
+    return elementBBox({ ...el, rangeM: ACCESS_POINT_RADIUS as unknown as 6 }, parent)
   }
-  return elementBBox(el)
+  return elementBBox(el, parent)
 }
 
-/** Ids of selectable elements whose box intersects `box`. */
-export function elementsInBox(map: TacticalMap, box: BBox): string[] {
-  return selectableElements(map)
-    .filter((x) => intersects(selectionBBox(x.el), box))
+/** Ids of selectable elements (at the level of `scope`) whose box intersects `box`. */
+export function elementsInBox(map: TacticalMap, box: BBox, scope: GroupScope = []): string[] {
+  return selectableElements(map, scope)
+    .filter((x) => intersects(selectionBBox(x.el, x.parent), box))
     .map((x) => x.el.id)
 }
 
@@ -97,8 +159,9 @@ export function marqueeSelection(
   box: BBox,
   base: readonly string[],
   additive: boolean,
+  scope: GroupScope = [],
 ): string[] {
-  const hits = elementsInBox(map, box)
+  const hits = elementsInBox(map, box, scope)
   if (!additive) return hits
   return [...base, ...hits.filter((id) => !base.includes(id))]
 }
@@ -110,4 +173,10 @@ export function boxFromPoints(a: Point, b: Point): BBox {
     maxX: Math.max(a.x, b.x),
     maxY: Math.max(a.y, b.y),
   }
+}
+
+/** Absolute position of an element's origin (for focusing the view, snapping anchors). */
+export function absolutePosition(map: TacticalMap, id: string): Point | null {
+  const found = findElement(map, id)
+  return found ? { x: found.abs.x, y: found.abs.y } : null
 }

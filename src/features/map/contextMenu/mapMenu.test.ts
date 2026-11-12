@@ -49,6 +49,7 @@ const actions = (): MapMenuActions =>
       'duplicate', 'copy', 'reorder', 'setLocked', 'setHidden', 'moveToLayer', 'align', 'remove',
       'addToken', 'setArchetype', 'setSide', 'setVision',
       'addToEncounter', 'removeFromEncounter', 'rollInitiative', 'openDamage',
+      'group', 'ungroup', 'enterGroup', 'renameGroup',
     ].map((k) => [k, vi.fn()]),
   ) as unknown as MapMenuActions
 
@@ -174,7 +175,7 @@ describe('multi-selection menu', () => {
   it('starts with the count and has no Właściwości', () => {
     const items = buildMapMenu(target, ctx(map))
     expect(labels(items)).toEqual([
-      '[Zaznaczono: 2]', '---', 'Wyrównaj', 'Duplikuj', 'Kopiuj', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
+      '[Zaznaczono: 2]', '---', 'Grupuj', '---', 'Wyrównaj', 'Duplikuj', 'Kopiuj', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
     ])
   })
 
@@ -347,5 +348,65 @@ describe('combat menu', () => {
   it('has no combat items for non-tokens', () => {
     const map = makeMap([rect('r1')])
     expect(find(items(map, ['r1'], []), 'combat-add')).toBeUndefined()
+  })
+})
+
+describe('group items', () => {
+  const grp = (id: string, children: MapElement[], extra: Partial<MapElement> = {}): MapElement =>
+    ({
+      id,
+      type: 'group',
+      x: 0,
+      y: 0,
+      rotation: 0,
+      locked: false,
+      hiddenFromPlayers: false,
+      name: '',
+      children,
+      ...extra,
+    }) as MapElement
+
+  it('offers Grupuj (Ctrl+G) for two editable elements and runs it on the whole selection', () => {
+    const a = actions()
+    const map = makeMap([rect('a'), rect('b')])
+    const items = buildMapMenu({ kind: 'elements', ids: ['a', 'b'] }, ctx(map, false, a))
+    const item = find(items, 'group')
+    expect(item && isAction(item) && item.shortcut).toBe('Ctrl+G')
+    if (item && isAction(item)) item.onSelect()
+    expect(a.group).toHaveBeenCalledWith(['a', 'b'])
+    expect(find(items, 'ungroup')).toBeUndefined()
+  })
+
+  it('does not offer Grupuj for a single element', () => {
+    const map = makeMap([rect('a'), rect('b')])
+    expect(find(buildMapMenu({ kind: 'elements', ids: ['a'] }, ctx(map)), 'group')).toBeUndefined()
+  })
+
+  it('offers Rozgrupuj, edit contents and rename for one group', () => {
+    const a = actions()
+    const map = makeMap([grp('g', [rect('a'), rect('b')])])
+    const items = buildMapMenu({ kind: 'elements', ids: ['g'] }, ctx(map, false, a))
+    const ungroup = find(items, 'ungroup')
+    expect(ungroup && isAction(ungroup) && ungroup.shortcut).toBe('Ctrl+Shift+G')
+    expect(labels(items)).toEqual(expect.arrayContaining(['Rozgrupuj', 'Edytuj zawartość grupy', 'Zmień nazwę grupy']))
+    const enter = find(items, 'group-enter')
+    if (enter && isAction(enter)) enter.onSelect()
+    expect(a.enterGroup).toHaveBeenCalledWith('g')
+    const rename = find(items, 'group-rename')
+    if (rename && isAction(rename)) rename.onSelect()
+    expect(a.renameGroup).toHaveBeenCalledWith('g')
+  })
+
+  it('finds elements inside groups for the normal element items (lock / layer)', () => {
+    const map = makeMap([grp('g', [rect('a', 0, 0, { locked: true }), rect('b')])])
+    const items = buildMapMenu({ kind: 'elements', ids: ['a'] }, ctx(map))
+    const lock = find(items, 'lock')
+    expect(lock && isAction(lock) && lock.label).toBe('Odblokuj')
+  })
+
+  it('hit-tests locked elements only at the level being edited', () => {
+    const map = makeMap([grp('g', [rect('a', 0, 0, { locked: true }), rect('b', 10, 10)], { locked: true })])
+    expect(hitLockedElement(map, { x: 1, y: 1 }, 0)).toBe('g')
+    expect(hitLockedElement(map, { x: 1, y: 1 }, 0, ['g'])).toBe('a')
   })
 })

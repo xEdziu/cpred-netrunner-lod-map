@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { BUILT_IN_ARCHETYPE_IDS } from '../archetypes'
 import { archetypeOverrideSchema, cardSchema, tokenArchetypeSchema } from './cards'
-import type { TokenElement } from './elements'
+import type { MapElement, TokenElement } from './elements'
 import { idSchema, isoDateSchema } from './primitives'
 import { sceneSchema } from './scene'
 
@@ -60,6 +60,19 @@ function checkUnique(
   }
 }
 
+/** Visits every element of a layer (any depth) with its JSON path inside the project. */
+function eachElement(
+  elements: readonly MapElement[],
+  path: Path,
+  visit: (el: MapElement, elPath: Path) => void,
+): void {
+  elements.forEach((el, i) => {
+    const elPath = [...path, i]
+    visit(el, elPath)
+    if (el.type === 'group') eachElement(el.children, [...elPath, 'children'], visit)
+  })
+}
+
 function validateScene(
   project: ProjectData,
   scene: ProjectData['scenes'][number],
@@ -74,8 +87,8 @@ function validateScene(
   scene.map.layers.forEach((layer, li) => {
     const layerPath = [...basePath, 'map', 'layers', li]
     mapIds.push({ id: layer.id, path: [...layerPath, 'id'] })
-    layer.elements.forEach((el, ei) => {
-      mapIds.push({ id: el.id, path: [...layerPath, 'elements', ei, 'id'] })
+    eachElement(layer.elements, [...layerPath, 'elements'], (el, elPath) => {
+      mapIds.push({ id: el.id, path: [...elPath, 'id'] })
     })
   })
   checkUnique(mapIds, 'warstwy i elementy mapy', report)
@@ -144,8 +157,7 @@ function validateScene(
   // --- map elements ---
   const tokenIds = new Set<string>()
   scene.map.layers.forEach((layer, li) => {
-    layer.elements.forEach((el, ei) => {
-      const path = [...basePath, 'map', 'layers', li, 'elements', ei]
+    eachElement(layer.elements, [...basePath, 'map', 'layers', li, 'elements'], (el, path) => {
       if (el.type === 'image' && !(el.assetId in project.assets)) {
         report([...path, 'assetId'], `nie istnieje zasób "${el.assetId}"`)
       } else if (el.type === 'token') {

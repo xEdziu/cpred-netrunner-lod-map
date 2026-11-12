@@ -7,7 +7,15 @@ import { isLightColor, withAlpha } from '../canvasColors'
 import { TEXT_SUPER } from '../geometry'
 import { iconNode, type IconNode } from '../tokenIcons'
 import { WOUND_YELLOW, woundState } from '../../encounter/encounter'
-import { tokenFill, tokenInitials, tokenShapePoints, visionWedgeRotation } from '../tokens'
+import {
+  tokenFill,
+  tokenInitials,
+  tokenRingColor,
+  tokenRingShape,
+  tokenRingWidth,
+  tokenShapePoints,
+  visionWedgeRotation,
+} from '../tokens'
 import type { ThemeColors } from '../useThemeColors'
 
 const FONT_FAMILY = "'Jost Variable', Jost, sans-serif"
@@ -78,6 +86,8 @@ interface TokenNodeProps {
   inCombat?: boolean
   /** It is this token's turn: ring in the primary colour. */
   activeTurn?: boolean
+  /** Summed rotation of the groups the token sits in (the label stays upright inside them). */
+  frameRotation?: number
 }
 
 const BAR_HEIGHT_M = 0.2
@@ -87,7 +97,7 @@ const BAR_GAP_M = 0.26
  * Token = silhouette by archetype shape + glyph, filled by side. Label and vision cone live in the
  * same group so they follow drags; the Transformer only sees the body (see getClientRect below).
  */
-export function TokenNode({ element, archetypes, colors, fontKey, interactive, inCombat = false, activeTurn = false }: TokenNodeProps) {
+export function TokenNode({ element, archetypes, colors, fontKey, interactive, inCombat = false, activeTurn = false, frameRotation = 0 }: TokenNodeProps) {
   const archetype = useMemo(
     () => resolveArchetype(archetypes, element.archetypeId),
     [archetypes, element.archetypeId],
@@ -102,6 +112,11 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive, i
   const glyphSize = archetype.shape === 'triangle' ? r * 0.85 : archetype.shape === 'ring' ? r * 0.8 : r * 1.05
   const showNotch = element.rotation % 360 !== 0 || element.vision !== null
   const sideColor = tokenFill(element.side, element.color, colors)
+  // archetype ring right outside the body, over a thin dark separator so it reads on any background
+  const rimW = tokenRingWidth(element.size)
+  const rimColor = tokenRingColor(archetypes, element.archetypeId)
+  const rim = tokenRingShape(archetype.shape, r, rimW)
+  const rimStroke = { lineJoin: 'round' as const, listening: false, perfectDrawEnabled: false }
 
   // The Transformer measures the node; keep it to the body so label and cone do not count.
   const bodyRef = useRef<Konva.Group>(null)
@@ -114,8 +129,9 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive, i
   }, [])
 
   // The label stays upright and below the token whatever the rotation.
-  const rad = (-element.rotation * Math.PI) / 180
-  const d = r + LABEL_GAP_M
+  const upright = -(element.rotation + frameRotation)
+  const rad = (upright * Math.PI) / 180
+  const d = r + rimW + LABEL_GAP_M
   const labelX = -d * Math.sin(rad)
   const labelY = d * Math.cos(rad)
 
@@ -125,7 +141,7 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive, i
   const barW = Math.max(element.size * 1.1, 0.8)
   const barFill = wound === 'mortallyWounded' ? colors.primary : wound === 'seriouslyWounded' ? WOUND_YELLOW : colors.foreground
   const barFraction = Math.min(Math.max(element.hp.current / element.hp.max, 0), 1)
-  const barD = r + BAR_GAP_M + BAR_HEIGHT_M / 2
+  const barD = r + rimW + BAR_GAP_M + BAR_HEIGHT_M / 2
   const barX = barD * Math.sin(rad)
   const barY = -barD * Math.cos(rad)
 
@@ -164,7 +180,7 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive, i
         ))}
       {activeTurn && (
         <Circle
-          radius={r + Math.max(0.12, r * 0.12)}
+          radius={r + rimW + Math.max(0.1, r * 0.1)}
           stroke={colors.primary}
           strokeWidth={Math.max(0.14, r * 0.14)}
           listening={false}
@@ -172,6 +188,17 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive, i
         />
       )}
       <Group ref={bodyRef}>
+        {rim.kind === 'circle' ? (
+          <>
+            <Circle radius={rim.radius} stroke={OUTLINE} strokeWidth={rimW + 0.06} {...rimStroke} />
+            <Circle radius={rim.radius} stroke={rimColor} strokeWidth={rimW} {...rimStroke} />
+          </>
+        ) : (
+          <>
+            <Line points={rim.points} closed stroke={OUTLINE} strokeWidth={rimW + 0.06} {...rimStroke} />
+            <Line points={rim.points} closed stroke={rimColor} strokeWidth={rimW} {...rimStroke} />
+          </>
+        )}
         {points ? (
           <Line points={points} closed fill={fill} stroke={OUTLINE} strokeWidth={0.05} lineJoin="round" perfectDrawEnabled={false} />
         ) : (
@@ -217,7 +244,7 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive, i
         )}
       </Group>
       {showBar && (
-        <Group x={barX} y={barY} rotation={-element.rotation} listening={false}>
+        <Group x={barX} y={barY} rotation={upright} listening={false}>
           <Rect
             x={-barW / 2}
             y={-BAR_HEIGHT_M / 2}
@@ -243,7 +270,7 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive, i
         </Group>
       )}
       {element.label && (
-        <Group x={labelX} y={labelY} rotation={-element.rotation} scaleX={1 / TEXT_SUPER} scaleY={1 / TEXT_SUPER} listening={false}>
+        <Group x={labelX} y={labelY} rotation={upright} scaleX={1 / TEXT_SUPER} scaleY={1 / TEXT_SUPER} listening={false}>
           <Text
             key={fontKey}
             text={element.label}

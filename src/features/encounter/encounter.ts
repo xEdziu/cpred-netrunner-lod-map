@@ -1,3 +1,4 @@
+import { flattenElements } from '@/model'
 import type { Encounter, EncounterEntry, Project, Scene, TokenElement } from '@/model'
 
 /** Pure rules and helpers of the combat tracker (no stores, no DOM). Cyberpunk RED core rules. */
@@ -104,9 +105,8 @@ export interface EncounterRow {
 
 export function tokensOfScene(scene: Scene): Map<string, TokenElement> {
   const map = new Map<string, TokenElement>()
-  for (const layer of scene.map.layers) {
-    for (const el of layer.elements) if (el.type === 'token') map.set(el.id, el)
-  }
+  // tokens inside groups count as well
+  for (const { el } of flattenElements(scene.map)) if (el.type === 'token') map.set(el.id, el)
   return map
 }
 

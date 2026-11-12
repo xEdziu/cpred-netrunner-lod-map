@@ -1,5 +1,5 @@
-import { DEFAULT_ARCHETYPE_VISION, DEFAULT_TOKEN_SIZE_M, newId } from '@/model'
-import type { ArchetypeShape, TokenElement, TokenSide } from '@/model'
+import { DEFAULT_ARCHETYPE_VISION, DEFAULT_TOKEN_SIZE_M, newId, resolveArchetype } from '@/model'
+import type { ArchetypeShape, ArchetypeSource, TokenElement, TokenSide } from '@/model'
 import { snapToGrid, type Point } from './geometry'
 import type { GridSnap } from './interaction'
 
@@ -118,6 +118,49 @@ export function tokenFill(side: TokenSide, color: string | null, theme: { primar
   if (side === 'enemy') return theme.primary
   if (side === 'neutral') return '#8A8580'
   return color ?? '#E8E2DC'
+}
+
+/** Ring width as a fraction of the token diameter: 0.12 m for the default 1.6 m token. */
+export const TOKEN_RING_FRACTION = 0.075
+const MIN_RING_WIDTH_M = 0.05
+
+/** Width (metres) of the archetype ring around a token of `size` metres (scales with the size). */
+export function tokenRingWidth(size: number): number {
+  return Math.max(MIN_RING_WIDTH_M, r6(size * TOKEN_RING_FRACTION))
+}
+
+/**
+ * Colour of the archetype ring: the resolved archetype colour, so a project override of a
+ * built-in or a custom archetype changes it (the body keeps the colour of the side).
+ */
+export function tokenRingColor(source: ArchetypeSource, archetypeId: string): string {
+  return resolveArchetype(source, archetypeId).color
+}
+
+/** Centreline of the ring: a circle, or the silhouette polygon grown outwards. */
+export type TokenRingShape = { kind: 'circle'; radius: number } | { kind: 'polygon'; points: number[] }
+
+/** Distance from the origin to the nearest edge of a convex polygon around it. */
+function apothem(points: readonly number[]): number {
+  let min = Infinity
+  for (let i = 0; i < points.length; i += 2) {
+    const j = (i + 2) % points.length
+    const [x1, y1, x2, y2] = [points[i], points[i + 1], points[j], points[j + 1]]
+    const len = Math.hypot(x2 - x1, y2 - y1)
+    if (len > 0) min = Math.min(min, Math.abs(x1 * y2 - x2 * y1) / len)
+  }
+  return min
+}
+
+/**
+ * Where to stroke the ring (stroke width `ringW`) so it sits right outside a token body of
+ * radius `r`: its inner edge touches the body, its outer edge is `ringW` further out.
+ */
+export function tokenRingShape(shape: ArchetypeShape, r: number, ringW: number): TokenRingShape {
+  const body = tokenShapePoints(shape, r)
+  if (!body) return { kind: 'circle', radius: r6(r + ringW / 2) }
+  const k = (apothem(body) + ringW / 2) / apothem(body)
+  return { kind: 'polygon', points: body.map((v) => r6(v * k)) }
 }
 
 /** Rotation of a Konva Wedge so the cone is centred on the facing direction (+x). */

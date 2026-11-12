@@ -1,4 +1,5 @@
 export * from './archetypes'
+export * from './elementTree'
 export * from './factories'
 export * from './id'
 export * from './labels'

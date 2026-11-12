@@ -12,6 +12,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { resolveArchetype, TOKEN_SIDE_NAMES } from '@/model'
+import { findElement } from '../map/selection'
 import type { ArchetypeSource, Project, Scene } from '@/model'
 import { Button } from '@/components/ui/button'
 import {
@@ -110,7 +111,8 @@ function RowPreview({ row, archetypes }: { row: EncounterRow; archetypes: Archet
     <ArchetypePreview
       shape={archetype.shape}
       icon={archetype.icon}
-      color={tokenFill(token.side, token.color, { primary: PRIMARY })}
+      color={archetype.color}
+      bodyColor={tokenFill(token.side, token.color, { primary: PRIMARY })}
       initials={tokenInitials(token.label)}
       size={32}
       className="shrink-0"
@@ -171,8 +173,13 @@ function EncounterRowView({ row, index, count, selected, archetypes }: RowProps)
   const select = () => {
     if (token) {
       const editor = useEditorStore.getState()
+      const project = useProjectStore.getState().project
+      const map = project?.scenes.find((s) => s.id === project.activeSceneId)?.map
+      // a token inside a group: enter its group and focus on its absolute position
+      const found = map ? findElement(map, token.id) : undefined
+      editor.setGroupScope(found?.path ?? [])
       editor.setSelectedIds([token.id])
-      editor.requestFocus({ x: token.x, y: token.y })
+      editor.requestFocus(found ? { x: found.abs.x, y: found.abs.y } : { x: token.x, y: token.y })
     }
   }
 

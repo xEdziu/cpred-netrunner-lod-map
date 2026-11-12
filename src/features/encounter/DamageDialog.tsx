@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { flattenElements } from '@/model'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from '../map/editorStore'
 import { buildRows } from './encounter'
@@ -13,10 +14,8 @@ export function DamageDialog() {
 
   const info = (() => {
     if (!targetId || !scene) return null
-    for (const layer of scene.map.layers) {
-      for (const el of layer.elements) {
-        if (el.type === 'token' && el.id === targetId) return { label: el.label || 'Token', hp: el.hp }
-      }
+    for (const { el } of flattenElements(scene.map)) {
+      if (el.type === 'token' && el.id === targetId) return { label: el.label || 'Token', hp: el.hp }
     }
     const row = project && buildRows(project, scene).find((r) => r.entry.id === targetId)
     return row && row.hp ? { label: row.label, hp: row.hp } : null

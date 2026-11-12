@@ -74,11 +74,14 @@ export interface TransformerConfig {
 const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
 const ALL_ANCHORS = [...CORNERS, 'top-center', 'middle-left', 'middle-right', 'bottom-center']
 
-/** Text, tokens and circular areas keep their aspect ratio (corner anchors only). */
+function needsKeepRatio(el: MapElement): boolean {
+  if (el.type === 'group') return el.children.some(needsKeepRatio)
+  return el.type === 'text' || el.type === 'token' || (el.type === 'area' && el.geometry.shape === 'circle')
+}
+
+/** Text, tokens and circular areas (also inside groups) keep their aspect ratio (corner anchors only). */
 export function transformerConfig(elements: readonly MapElement[]): TransformerConfig {
-  const keepRatio = elements.some(
-    (el) => el.type === 'text' || el.type === 'token' || (el.type === 'area' && el.geometry.shape === 'circle'),
-  )
+  const keepRatio = elements.some(needsKeepRatio)
   return { keepRatio, enabledAnchors: keepRatio ? CORNERS : ALL_ANCHORS }
 }
 
@@ -140,8 +143,52 @@ export function bakeTransform(el: MapElement, t: NodeTransform, baseScale = 1): 
         ...pose,
         size: round(Math.min(Math.max(el.size * ((sx + sy) / 2), MIN_TOKEN_SIZE_M), MAX_TOKEN_SIZE_M), 4),
       }
+    case 'group':
+      return { ...pose, children: el.children.map((c) => scaleElement(c, sx, sy)) }
     case 'device':
     case 'accessPoint':
       return pose
+  }
+}
+
+/**
+ * Scales an element that lives in a group frame by (sx, sy) along the group axes: its position
+ * and geometry are baked, its rotation is kept. Tokens stay circular (uniform factor min(sx, sy)),
+ * devices / access points only move. Used when a group is resized: the model never stores a scale.
+ */
+export function scaleElement(el: MapElement, sx: number, sy: number): MapElement {
+  if (sx === 1 && sy === 1) return el
+  const pos = { x: round(el.x * sx), y: round(el.y * sy) }
+  const avg = (sx + sy) / 2
+  switch (el.type) {
+    case 'rect':
+    case 'image':
+      return { ...el, ...pos, width: size(el.width * sx), height: size(el.height * sy) }
+    case 'ellipse':
+      return { ...el, ...pos, radiusX: size(el.radiusX * sx), radiusY: size(el.radiusY * sy) }
+    case 'line':
+    case 'freehand':
+      return { ...el, ...pos, points: scaleList(el.points, sx, sy) }
+    case 'text':
+      return { ...el, ...pos, fontSize: round(Math.max(el.fontSize * avg, 0.05), 4) }
+    case 'area': {
+      const g = el.geometry
+      if (g.shape === 'rect') {
+        return { ...el, ...pos, geometry: { shape: 'rect', width: size(g.width * sx), height: size(g.height * sy) } }
+      }
+      if (g.shape === 'circle') return { ...el, ...pos, geometry: { shape: 'circle', radius: size(g.radius * avg) } }
+      return { ...el, ...pos, geometry: { shape: 'polygon', points: scaleList(g.points, sx, sy) } }
+    }
+    case 'token':
+      return {
+        ...el,
+        ...pos,
+        size: round(Math.min(Math.max(el.size * Math.min(sx, sy), MIN_TOKEN_SIZE_M), MAX_TOKEN_SIZE_M), 4),
+      }
+    case 'group':
+      return { ...el, ...pos, children: el.children.map((c) => scaleElement(c, sx, sy)) }
+    case 'device':
+    case 'accessPoint':
+      return { ...el, ...pos }
   }
 }

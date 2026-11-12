@@ -17,7 +17,7 @@ import {
   type View,
 } from '../geometry'
 import { useThemeColors, type ThemeColors } from '../useThemeColors'
-import { ElementNode } from './ElementNode'
+import { ElementNode, type ElementTreeContext } from './ElementNode'
 import { SelectionLayer } from './SelectionLayer'
 import { useSelectionController } from './useSelectionController'
 import { GridLayer } from './GridLayer'
@@ -26,6 +26,7 @@ import { useDrawingController } from './useDrawingController'
 import { useImageInput } from './useImageInput'
 import { TextEditorOverlay } from './TextEditorOverlay'
 import { ZoomControls } from './ZoomControls'
+import { GroupBreadcrumb } from './GroupBreadcrumb'
 import { ContextMenuHost } from '@/components/context-menu'
 import { useMapContextMenu } from '../contextMenu/useMapContextMenu'
 import { activeTokenId, encounterTokenIds } from '../../encounter/encounter'
@@ -44,12 +45,18 @@ interface SceneLayersProps {
   colors: ThemeColors
   fontKey: string
   elementsLayerRef: RefObject<Konva.Layer | null>
+  /** Groups the editor is inside (everything else is dimmed). */
+  scope: readonly string[]
 }
 
 /** Grid layer + element layer; memoised so zoom/pan label updates never re-render elements. */
-const SceneLayers = memo(function SceneLayers({ map, encounter, assets, archetypes, colors, fontKey, elementsLayerRef }: SceneLayersProps) {
+const SceneLayers = memo(function SceneLayers({ map, encounter, assets, archetypes, colors, fontKey, elementsLayerRef, scope }: SceneLayersProps) {
   const inCombat = useMemo(() => encounterTokenIds({ encounter } as Scene), [encounter])
   const activeToken = useMemo(() => activeTokenId({ encounter } as Scene), [encounter])
+  const tree = useMemo<ElementTreeContext>(
+    () => ({ assets, inCombat, activeToken, scope }),
+    [assets, inCombat, activeToken, scope],
+  )
   return (
     <>
       <GridLayer grid={map.grid} background={map.background} />
@@ -68,6 +75,7 @@ const SceneLayers = memo(function SceneLayers({ map, encounter, assets, archetyp
                 inCombat={inCombat.has(el.id)}
                 activeTurn={activeToken === el.id}
                 assetDataUrl={el.type === 'image' ? assets[el.assetId]?.dataUrl : undefined}
+                tree={tree}
               />
             )),
           )}
@@ -78,7 +86,7 @@ const SceneLayers = memo(function SceneLayers({ map, encounter, assets, archetyp
 
 function contentBBox(map: Scene['map']) {
   return unionBBox(
-    map.layers.filter((l) => l.visible).flatMap((l) => l.elements.map(elementBBox)),
+    map.layers.filter((l) => l.visible).flatMap((l) => l.elements.map((e) => elementBBox(e))),
   )
 }
 
@@ -107,6 +115,7 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
   }, [themeColors, background])
   const tool = useEditorStore((s) => s.tool)
   const selectedIds = useEditorStore((s) => s.selectedIds)
+  const groupScope = useEditorStore((s) => s.groupScope)
   const elementsLayerRef = useRef<Konva.Layer>(null)
   const selectionLayerRef = useRef<Konva.Layer>(null)
   const transformerRef = useRef<Konva.Transformer>(null)
@@ -288,9 +297,10 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
         colors={colors}
         fontKey={fontKey}
         elementsLayerRef={elementsLayerRef}
+        scope={groupScope}
       />
     ),
-    [scene.map, scene.encounter, assets, archetypes, colors, fontKey],
+    [scene.map, scene.encounter, assets, archetypes, colors, fontKey, groupScope],
   )
 
   return (
@@ -324,6 +334,7 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
         ignoreSelectMs={menu?.ignoreSelectMs}
         onClose={closeMenu}
       />
+      <GroupBreadcrumb map={scene.map} />
       <ZoomControls
         zoom={zoom}
         onZoomIn={() => zoomBy(BUTTON_ZOOM_FACTOR)}

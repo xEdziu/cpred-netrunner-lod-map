@@ -6,10 +6,12 @@ import {
   copySelection,
   deleteSelection,
   duplicateSelection,
+  groupSelection,
   nudgeSelection,
   pasteClipboard,
   reorderSelection,
   selectAllOnActiveLayer,
+  ungroupSelection,
 } from './mapCommands'
 import type { ReorderMode } from './mapActions'
 import { chooseTool } from './toolActions'
@@ -21,6 +23,8 @@ export type ShortcutAction =
   | { type: 'copy' }
   | { type: 'paste' }
   | { type: 'selectAll' }
+  | { type: 'group' }
+  | { type: 'ungroup' }
   | { type: 'deselect' }
   | { type: 'nudge'; key: ArrowKey; shift: boolean }
   | { type: 'reorder'; mode: ReorderMode }
@@ -73,6 +77,7 @@ export function resolveShortcut(e: KeyInfo): ShortcutAction | null {
     if (key === 'c') return { type: 'copy' }
     if (key === 'v') return { type: 'paste' }
     if (key === 'a') return { type: 'selectAll' }
+    if (key === 'g') return { type: e.shiftKey ? 'ungroup' : 'group' }
     return null
   }
   if (e.altKey) return null
@@ -111,9 +116,14 @@ export function runShortcut(action: ShortcutAction): boolean {
     case 'selectAll':
       selectAllOnActiveLayer()
       return true
+    case 'group':
+      return groupSelection() !== null
+    case 'ungroup':
+      return ungroupSelection().length > 0
     case 'deselect':
-      // placing tokens / drawing areas: Esc leaves the tool first
+      // placing tokens / drawing areas: Esc leaves the tool first, then the entered group
       if (editor.tool === 'token' || editor.tool === 'area') editor.setTool('select')
+      else if (editor.groupScope.length > 0) editor.exitGroup()
       else editor.clearSelection()
       return true
     case 'nudge':
@@ -138,7 +148,9 @@ export function useMapShortcuts(): void {
       if (action.type === 'copy' && window.getSelection()?.toString()) return
       const handled = runShortcut(action)
       // Ctrl+A / Ctrl+D / arrows must never fall through to the browser while the map owns them
-      if (handled || action.type === 'selectAll' || action.type === 'duplicate') e.preventDefault()
+      if (handled || action.type === 'selectAll' || action.type === 'duplicate' || action.type === 'group' || action.type === 'ungroup') {
+        e.preventDefault()
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)

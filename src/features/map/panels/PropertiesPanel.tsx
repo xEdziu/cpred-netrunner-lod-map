@@ -8,13 +8,16 @@ import {
   DEVICE_KIND_LABELS,
   MAP_ELEMENT_TYPE_LABELS,
   TOKEN_SIDES,
+  countLeaves,
   TOKEN_SIDE_NAMES,
 } from '@/model'
 import type { MapElement } from '@/model'
+import { Button } from '@/components/ui/button'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from '../editorStore'
 import { normalizeRotation, type ElementPatch } from '../interaction'
 import { kindChangePatch } from '../areas'
+import { ungroupSelection } from '../mapCommands'
 import { updateElements } from '../mapActions'
 import { MAX_TOKEN_SIZE_M, MIN_TOKEN_SIZE_M, visionFor } from '../tokens'
 import { ArchetypeSelectField } from './ArchetypeSelectField'
@@ -189,6 +192,34 @@ function PositionFields({ el }: { el: MapElement }) {
 function TypeFields({ el }: { el: MapElement }) {
   const set = (patch: ElementPatch) => patchIds([el.id], patch)
   switch (el.type) {
+    case 'group': {
+      const leaves = countLeaves(el.children)
+      return (
+        <Section title="Grupa">
+          <TextField
+            label="Nazwa"
+            maxLength={60}
+            value={el.name}
+            onCommit={(name) => set({ name: name.trim() })}
+          />
+          <p className="text-sm text-muted-foreground">
+            {leaves} {pluralPl(leaves, 'element', 'elementy', 'elementów')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              className="h-8 pointer-coarse:h-11"
+              onClick={() => useEditorStore.getState().enterGroup(el.id)}
+            >
+              Edytuj zawartość
+            </Button>
+            <Button variant="secondary" className="h-8 pointer-coarse:h-11" onClick={() => ungroupSelection()}>
+              Rozgrupuj
+            </Button>
+          </div>
+        </Section>
+      )
+    }
     case 'line':
       return (
         <Section title="Linia">

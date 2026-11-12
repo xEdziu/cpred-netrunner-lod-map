@@ -6,7 +6,7 @@ import { useEditorStore } from './editorStore'
 import { fitView, screenToWorld, unionBBox, elementBBox, type Point, type View } from './geometry'
 import { addImageElement } from './mapActions'
 import { getActiveScene } from './mapCommands'
-import { pickEditableLayerId } from './selection'
+import { pickInsertTarget } from './selection'
 import {
   detectImageMime,
   downscaleSize,
@@ -81,7 +81,8 @@ export function currentView(): View | null {
   if (!scene || !size) return null
   const stored = useEditorStore.getState().getView(scene.id)
   if (stored) return stored
-  const boxes = scene.map.layers.filter((l) => l.visible).flatMap((l) => l.elements.map(elementBBox))
+  // elementBBox of a group covers its descendants
+  const boxes = scene.map.layers.filter((l) => l.visible).flatMap((l) => l.elements.map((e) => elementBBox(e)))
   return fitView(unionBBox(boxes), size)
 }
 
@@ -105,8 +106,8 @@ export async function importImageFile(file: File, at?: Point): Promise<string | 
   }
   const scene = getActiveScene()
   const editor = useEditorStore.getState()
-  const layerId = scene ? pickEditableLayerId(scene.map, editor.activeLayerId) : null
-  if (!scene || !layerId) {
+  const first = scene ? pickInsertTarget(scene.map, editor.activeLayerId, editor.groupScope) : null
+  if (!scene || !first) {
     toast.error(NO_LAYER_MESSAGE)
     return null
   }
@@ -119,13 +120,14 @@ export async function importImageFile(file: File, at?: Point): Promise<string | 
   }
   // the project may have changed while the file was decoded
   const now = getActiveScene()
-  const target = now ? pickEditableLayerId(now.map, useEditorStore.getState().activeLayerId) : null
+  const editorNow = useEditorStore.getState()
+  const target = now ? pickInsertTarget(now.map, editorNow.activeLayerId, editorNow.groupScope) : null
   if (!now || !target) {
     toast.error(NO_LAYER_MESSAGE)
     return null
   }
   const element = buildImage(newId(), placeImageSize(prepared.pixels), at ?? viewportCentre())
-  const id = addImageElement(now.id, target, prepared.asset, element)
+  const id = addImageElement(now.id, target.layerId, prepared.asset, element, target.parentId)
   if (!id) return null
   const store = useEditorStore.getState()
   store.setSelectedIds([id])

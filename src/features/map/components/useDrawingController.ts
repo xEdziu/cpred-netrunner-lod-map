@@ -21,8 +21,9 @@ import { commitNewElement, placeToken, requireEditableLayer } from '../drawingCo
 import { useEditorStore, type Tool } from '../editorStore'
 import { screenToWorld, viewScale, type Point, type View } from '../geometry'
 import { exceedsDragThreshold } from '../interaction'
-import { selectableIds } from '../selection'
+import { findElement, selectableIds } from '../selection'
 import { isTypingTarget } from '../shortcuts'
+import { resolveElementHit } from './konvaHit'
 
 interface Options {
   containerRef: RefObject<HTMLDivElement | null>
@@ -124,26 +125,18 @@ export function useDrawingController(options: Options): void {
     /** Minimum points to finish with Enter / double click. */
     const minPoints = () => (editor().tool === 'area' ? 3 : 2)
 
-    /** Selectable text element under the pointer (select tool double-click). */
+    /** Selectable text element (at the level being edited) under the pointer: select-tool double-click. */
     const textUnder = (pos: Point) => {
       const o = ref.current
       const stage = o.stageRef.current
       if (!stage) return null
-      const shape = stage.getIntersection(pos)
-      const ok = selectableIds(o.getScene().map)
-      let node: Konva.Node | null = shape
-      while (node && node !== stage) {
-        if (node.name() === 'element' && node.getParent() === o.elementsLayerRef.current) {
-          if (!ok.has(node.id())) return null
-          for (const layer of o.getScene().map.layers) {
-            const found = layer.elements.find((x) => x.id === node!.id())
-            if (found?.type === 'text') return found
-          }
-          return null
-        }
-        node = node.getParent()
-      }
-      return null
+      const scope = editor().groupScope
+      const hit = resolveElementHit(stage.getIntersection(pos), stage, o.elementsLayerRef.current, scope)
+      if (hit.kind !== 'element') return null
+      const map = o.getScene().map
+      if (!selectableIds(map, scope).has(hit.id)) return null
+      const found = findElement(map, hit.id)
+      return found?.el.type === 'text' ? found : null
     }
 
     const isDoubleTap = (pos: Point): boolean => {
@@ -260,17 +253,18 @@ export function useDrawingController(options: Options): void {
           if ((e.target as Element).closest?.('[data-map-ui]')) return
           if (e.pointerType !== 'touch' && e.button !== 0) return
           if (isDoubleTap(pos)) {
-            const text = textUnder(pos)
-            if (text) {
+            const found = textUnder(pos)
+            if (found && found.el.type === 'text') {
+              const text = found.el
               lastTap = null
               editor().setSelectedIds([text.id])
               editor().setTextEdit({
                 elementId: text.id,
-                at: { x: text.x, y: text.y },
+                at: { x: found.abs.x, y: found.abs.y },
                 text: text.text,
                 fontSize: text.fontSize,
                 color: text.color,
-                rotation: text.rotation,
+                rotation: found.abs.rotation,
               })
             }
           }

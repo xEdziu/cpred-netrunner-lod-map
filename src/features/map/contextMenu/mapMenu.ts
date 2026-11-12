@@ -16,9 +16,11 @@ import {
   Eye,
   EyeOff,
   Grid3x3,
+  Group,
   HeartPulse,
   Layers,
   ListOrdered,
+  LogIn,
   Lock,
   LockOpen,
   Magnet,
@@ -30,6 +32,7 @@ import {
   Swords,
   Trash2,
   Type,
+  Ungroup,
   UserRound,
   UsersRound,
 } from 'lucide-react'
@@ -70,6 +73,14 @@ export interface MapMenuActions {
   moveToLayer: (ids: string[], layerId: string) => void
   align: (ids: string[], mode: AlignMode) => void
   remove: (ids: string[]) => void
+  /** Ctrl+G: groups the editable elements of `ids`. */
+  group: (ids: string[]) => void
+  /** Ctrl+Shift+G: dissolves the groups of `ids`. */
+  ungroup: (ids: string[]) => void
+  /** Enters the group (edit its contents). */
+  enterGroup: (id: string) => void
+  /** Opens the inline rename of the group in the layers panel. */
+  renameGroup: (id: string) => void
 }
 
 /** Read-only snapshot + actions the builders work on (keeps them pure). */
@@ -176,6 +187,44 @@ export function mapContributors({ map, hasClipboard, archetypes = [], encounterT
           if (only?.el.type === 'text') {
             const id = only.el.id
             items.push({ id: 'edit-text', label: 'Edytuj tekst', icon: Pencil, disabled: editableIds(map, ids).length === 0, onSelect: () => actions.editText(id) })
+          }
+        }
+        return items
+      }),
+    ],
+
+    // ---- groups
+    [
+      elementsOnly((ids) => {
+        const all = located(ids)
+        const editable = editableIds(map, ids)
+        const groups = all.filter((x) => x.el.type === 'group')
+        const items: MenuItem[] = []
+        if (ids.length >= 2) {
+          items.push({
+            id: 'group',
+            label: 'Grupuj',
+            icon: Group,
+            shortcut: 'Ctrl+G',
+            disabled: editable.length < 2,
+            onSelect: () => actions.group(ids),
+          })
+        }
+        if (groups.length > 0) {
+          items.push({
+            id: 'ungroup',
+            label: 'Rozgrupuj',
+            icon: Ungroup,
+            shortcut: 'Ctrl+Shift+G',
+            disabled: !groups.some((g) => editable.includes(g.el.id)),
+            onSelect: () => actions.ungroup(ids),
+          })
+          if (ids.length === 1) {
+            const id = ids[0]
+            items.push(
+              { id: 'group-enter', label: 'Edytuj zawartość grupy', icon: LogIn, onSelect: () => actions.enterGroup(id) },
+              { id: 'group-rename', label: 'Zmień nazwę grupy', icon: Pencil, disabled: editable.length === 0, onSelect: () => actions.renameGroup(id) },
+            )
           }
         }
         return items

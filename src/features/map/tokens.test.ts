@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { BUILT_IN_ARCHETYPES, tokenElementSchema } from '@/model'
+import type { ArchetypeSource } from '@/model'
 import {
   buildToken,
   nextTokenLabel,
   placementPoint,
   tokenFill,
   tokenInitials,
+  tokenRingColor,
+  tokenRingShape,
+  tokenRingWidth,
   tokenShapePoints,
   visionFor,
   visionWedgeRotation,
@@ -90,5 +94,53 @@ describe('small helpers', () => {
     expect(visionWedgeRotation(90)).toBe(-45)
     expect(visionFor('sniper')).toEqual({ angleDeg: 30, rangeM: 40 })
     expect(visionFor('mook').angleDeg).toBe(90)
+  })
+})
+
+describe('archetype ring', () => {
+  const source = (over: Partial<ArchetypeSource> = {}): ArchetypeSource => ({
+    customArchetypes: [],
+    archetypeOverrides: {},
+    ...over,
+  })
+
+  it('uses the built-in archetype colour by default', () => {
+    expect(tokenRingColor(source(), 'mook')).toBe('#8a94a6')
+    expect(tokenRingColor(source(), 'solo')).toBe('#d94a4a')
+  })
+
+  it('lets a project override of a built-in win over the default', () => {
+    expect(tokenRingColor(source({ archetypeOverrides: { mook: { color: '#112233' } } }), 'mook')).toBe('#112233')
+    // an override of another field keeps the default colour
+    expect(tokenRingColor(source({ archetypeOverrides: { mook: { name: 'Szef' } } }), 'mook')).toBe('#8a94a6')
+  })
+
+  it('uses the colour of a custom archetype and falls back to mook for an unknown id', () => {
+    const custom = { id: 'boss', name: 'Boss', shape: 'hexagon' as const, icon: '', color: '#aa00ff' }
+    expect(tokenRingColor(source({ customArchetypes: [custom] }), 'boss')).toBe('#aa00ff')
+    expect(tokenRingColor(source(), 'gone')).toBe('#8a94a6')
+  })
+
+  it('is about 0.12 m wide on a default token and scales with the size', () => {
+    expect(tokenRingWidth(1.6)).toBeCloseTo(0.12, 6)
+    expect(tokenRingWidth(3.2)).toBeCloseTo(0.24, 6)
+    expect(tokenRingWidth(0.1)).toBe(0.05) // never thinner than a hairline
+  })
+
+  it('sits outside the body: circle centreline at r + width / 2', () => {
+    expect(tokenRingShape('circle', 0.8, 0.12)).toEqual({ kind: 'circle', radius: 0.86 })
+    expect(tokenRingShape('ring', 1, 0.2)).toEqual({ kind: 'circle', radius: 1.1 })
+  })
+
+  it('follows polygon silhouettes: every edge sits width / 2 beyond the body edge', () => {
+    const body = tokenShapePoints('square', 1)!
+    const ring = tokenRingShape('square', 1, 0.1)
+    expect(ring.kind).toBe('polygon')
+    if (ring.kind !== 'polygon') return
+    const apothem = (pts: number[]) => {
+      const [x1, y1, x2, y2] = pts
+      return Math.abs(x1 * y2 - x2 * y1) / Math.hypot(x2 - x1, y2 - y1)
+    }
+    expect(apothem(ring.points) - apothem(body)).toBeCloseTo(0.05, 4)
   })
 })

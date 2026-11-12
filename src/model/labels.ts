@@ -13,6 +13,7 @@ export const MAP_ELEMENT_TYPE_LABELS: Record<MapElementType, string> = {
   area: 'Obszar',
   device: 'Urządzenie',
   accessPoint: 'Punkt dostępu',
+  group: 'Grupa',
 }
 
 export const TOKEN_SIDE_LABELS: Record<TokenSide, string> = {

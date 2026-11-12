@@ -136,7 +136,7 @@ export const accessPointElementSchema = z.strictObject({
   rangeM: z.union([z.literal(6), z.literal(8)]).default(6),
 })
 
-export const mapElementSchema = z.discriminatedUnion('type', [
+export const leafElementSchema = z.discriminatedUnion('type', [
   rectElementSchema,
   ellipseElementSchema,
   lineElementSchema,
@@ -149,7 +149,48 @@ export const mapElementSchema = z.discriminatedUnion('type', [
   accessPointElementSchema,
 ])
 
-export type MapElement = z.infer<typeof mapElementSchema>
+export type LeafElement = z.infer<typeof leafElementSchema>
+type BaseProps = z.infer<z.ZodObject<typeof baseShape>>
+
+/**
+ * A set of elements that is moved, rotated and scaled as one. Children coordinates are relative
+ * to the group origin (x, y) and rotated by the group rotation; groups nest.
+ */
+export interface GroupElement extends BaseProps {
+  type: 'group'
+  name: string
+  children: MapElement[]
+}
+export type MapElement = LeafElement | GroupElement
+
+export const GROUP_NAME_MAX = 60
+
+export const groupElementSchema = z.strictObject({
+  ...baseShape,
+  type: z.literal('group'),
+  name: z.string().max(GROUP_NAME_MAX).default(''),
+  /** At least one child (the editor creates groups of two or more and prunes empty ones). */
+  get children(): z.ZodArray<z.ZodType<MapElement>> {
+    return z.array(z.lazy(() => mapElementSchema)).min(1)
+  },
+})
+
+export const mapElementSchema: z.ZodType<MapElement> = z.lazy(() =>
+  z.discriminatedUnion('type', [
+    rectElementSchema,
+    ellipseElementSchema,
+    lineElementSchema,
+    freehandElementSchema,
+    textElementSchema,
+    imageElementSchema,
+    tokenElementSchema,
+    areaElementSchema,
+    deviceElementSchema,
+    accessPointElementSchema,
+    groupElementSchema,
+  ]),
+)
+
 export type MapElementType = MapElement['type']
 export type RectElement = z.infer<typeof rectElementSchema>
 export type EllipseElement = z.infer<typeof ellipseElementSchema>

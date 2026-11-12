@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { countLeaves, flattenElements } from '@/model'
 import type { Layer } from '@/model'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from '../editorStore'
@@ -25,6 +26,7 @@ import {
   setLayerVisible,
   setLocked,
 } from '../mapActions'
+import { GroupTree } from './GroupTree'
 import { pluralPl } from './numberInput'
 
 const ICON_BTN = 'size-8 pointer-coarse:size-11'
@@ -71,8 +73,11 @@ interface RowProps {
 
 function LayerRow({ layer, isActive, isTop, isBottom, isOnly, renaming, onRename, onDelete }: RowProps) {
   const setActiveLayerId = useEditorStore((s) => s.setActiveLayerId)
-  const lockedElements = layer.elements.filter((e) => e.locked)
-  const count = layer.elements.length
+  // elements inside groups count as well
+  const lockedElements = flattenElements({ layers: [layer] })
+    .filter((x) => x.el.locked)
+    .map((x) => x.el)
+  const count = countLeaves(layer.elements)
   return (
     <li
       className={cn('relative flex flex-col gap-1 border-b border-border px-3 py-2', isActive && 'bg-accent text-accent-foreground')}
@@ -175,6 +180,7 @@ function LayerRow({ layer, isActive, isTop, isBottom, isOnly, renaming, onRename
           Odblokuj elementy ({lockedElements.length})
         </Button>
       )}
+      <GroupTree layer={layer} />
     </li>
   )
 }
@@ -228,8 +234,8 @@ export function LayersPanel() {
           <AlertDialogHeader>
             <AlertDialogTitle>Usunąć warstwę „{pendingDelete?.name}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              Razem z warstwą zostanie usuniętych {pendingDelete?.elements.length}{' '}
-              {pluralPl(pendingDelete?.elements.length ?? 0, 'element', 'elementy', 'elementów')}. Możesz to cofnąć
+              Razem z warstwą zostanie usuniętych {pendingDelete ? countLeaves(pendingDelete.elements) : 0}{' '}
+              {pluralPl(pendingDelete ? countLeaves(pendingDelete.elements) : 0, 'element', 'elementy', 'elementów')}. Możesz to cofnąć
               (Ctrl+Z).
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -8,13 +8,15 @@ import {
   copyElements,
   deleteElements,
   duplicateElements,
+  groupElements,
   moveElements,
   pasteElements,
   reorderElements,
+  ungroupElements,
   type AlignMode,
   type ReorderMode,
 } from './mapActions'
-import { editableIds, selectableIds, selectableElements } from './selection'
+import { editableIds, selectableElements } from './selection'
 
 /**
  * Selection-aware commands used by the keyboard shortcuts (and later the context menu).
@@ -79,15 +81,34 @@ export function alignSelection(mode: AlignMode): boolean {
   return alignElements(editableSelection(), mode)
 }
 
-/** Selects every selectable element of the active layer. */
+/** Groups the selected elements (>= 2 editable) into one group and selects it; returns its id. */
+export function groupSelection(): string | null {
+  const ids = editableSelection()
+  if (ids.length < 2) return null
+  const id = groupElements(ids)
+  if (id) useEditorStore.getState().setSelectedIds([id])
+  return id
+}
+
+/** Dissolves the selected groups and selects their children; returns the children ids. */
+export function ungroupSelection(): string[] {
+  const ids = editableSelection()
+  if (ids.length === 0) return []
+  const freed = ungroupElements(ids)
+  if (freed.length > 0) useEditorStore.getState().setSelectedIds(freed)
+  return freed
+}
+
+/** Selects every selectable element of the active layer (or of the entered group). */
 export function selectAllOnActiveLayer(): string[] {
   const scene = getActiveScene()
   if (!scene) return []
-  const { activeLayerId } = useEditorStore.getState()
-  const layer = scene.map.layers.find((l) => l.id === activeLayerId)
-  if (!layer) return []
-  const ok = selectableIds(scene.map)
-  const ids = layer.elements.filter((e) => ok.has(e.id)).map((e) => e.id)
+  const { activeLayerId, groupScope } = useEditorStore.getState()
+  // inside a group: its children; otherwise the top-level elements of the active layer
+  const ids = selectableElements(scene.map, groupScope)
+    .filter((x) => groupScope.length > 0 || x.layer.id === activeLayerId)
+    .map((x) => x.el.id)
+  if (groupScope.length === 0 && !scene.map.layers.some((l) => l.id === activeLayerId)) return []
   useEditorStore.getState().setSelectedIds(ids)
   return ids
 }
@@ -96,7 +117,7 @@ export function selectAllOnActiveLayer(): string[] {
 export function selectAll(): string[] {
   const scene = getActiveScene()
   if (!scene) return []
-  const ids = selectableElements(scene.map).map((x) => x.el.id)
+  const ids = selectableElements(scene.map, useEditorStore.getState().groupScope).map((x) => x.el.id)
   useEditorStore.getState().setSelectedIds(ids)
   return ids
 }

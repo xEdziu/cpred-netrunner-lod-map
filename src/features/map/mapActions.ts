@@ -1,20 +1,47 @@
 import { produce } from 'immer'
-import { newId } from '@/model'
-import type { ArchetypeOverride, Asset, ImageElement, Layer, MapElement, Project, Scene, TokenArchetype } from '@/model'
-import { BUILT_IN_ARCHETYPE_IDS } from '@/model'
+import {
+  BUILT_IN_ARCHETYPE_IDS,
+  GROUP_NAME_MAX,
+  IDENTITY_TRANSFORM,
+  cloneWithNewIds,
+  flattenElements,
+  newId,
+  removeDeep,
+  toAbsolute,
+  toLocalDelta,
+  toRelative,
+  walkElements,
+} from '@/model'
+import type {
+  ArchetypeOverride,
+  Asset,
+  GroupElement,
+  ImageElement,
+  Layer,
+  MapElement,
+  Project,
+  Scene,
+  TokenArchetype,
+  Transform,
+} from '@/model'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from './editorStore'
 import { elementBBox, unionBBox, type BBox, type Point } from './geometry'
 import type { ElementPatch } from './interaction'
-import { pickEditableLayerId } from './selection'
+import { isSelectable, pickEditableLayerId, scopeGroup } from './selection'
 
 /**
  * Every function here is ONE `updateProject` call (= one undo step) and does nothing
  * (no history entry) when the edit would not change the project.
  * They never touch the selection; see mapCommands.ts for the selection-aware layer on top.
+ * Elements are found at any depth (layer level or inside groups); positions of elements inside
+ * groups are relative to the group, deltas passed in are world deltas.
  */
 
 const r6 = (v: number): number => Math.round(v * 1e6) / 1e6
+/** Finer rounding for group / ungroup so a round trip stays well below 1e-6. */
+const r9 = (v: number): number => Math.round(v * 1e9) / 1e9
+const normDeg = (v: number): number => r9(((v % 360) + 360) % 360)
 
 function activeScene(project: Project): Scene | undefined {
   return project.scenes.find((s) => s.id === project.activeSceneId)
@@ -60,7 +87,19 @@ function dropEncounterRefs(scene: Scene, removedTokenIds: ReadonlySet<string>): 
   }
 }
 
-/** Removes elements by id from every layer; returns how many were removed. */
+/** Collects the token ids and image assets inside removed elements (descendants of groups included). */
+function noteRemoved(
+  elements: readonly MapElement[],
+  tokens: Set<string>,
+  assets: Set<string> | undefined,
+): void {
+  walkElements(elements, (el) => {
+    if (el.type === 'token') tokens.add(el.id)
+    if (el.type === 'image') assets?.add(el.assetId)
+  })
+}
+
+/** Removes elements by id at any depth (emptied groups go too); returns how many were removed. */
 function removeFromScene(
   scene: Scene,
   ids: ReadonlySet<string>,
@@ -69,24 +108,23 @@ function removeFromScene(
   const removedTokens = new Set<string>()
   let count = 0
   for (const layer of scene.map.layers) {
-    if (!layer.elements.some((e) => ids.has(e.id))) continue
-    for (const el of layer.elements) {
-      if (!ids.has(el.id)) continue
+    const out = removeDeep(layer.elements, ids)
+    if (out.removed.length === 0) continue
+    layer.elements = out.elements
+    for (const { el } of out.removed) {
       count++
-      if (el.type === 'token') removedTokens.add(el.id)
-      if (el.type === 'image') removedAssets?.add(el.assetId)
+      noteRemoved([el], removedTokens, removedAssets)
     }
-    layer.elements = layer.elements.filter((e) => !ids.has(e.id))
   }
   dropEncounterRefs(scene, removedTokens)
   return count
 }
 
-/** True when an element of any scene or a card still points at the asset. */
+/** True when an element of any scene (at any depth) or a card still points at the asset. */
 function assetInUse(project: Project, assetId: string): boolean {
   if (project.cards.some((c) => c.imageAssetId === assetId)) return true
   return project.scenes.some((s) =>
-    s.map.layers.some((l) => l.elements.some((e) => e.type === 'image' && e.assetId === assetId)),
+    flattenElements(s.map).some((x) => x.el.type === 'image' && x.el.assetId === assetId),
   )
 }
 
@@ -99,13 +137,14 @@ function collectGarbageAssets(project: Project, candidates: ReadonlySet<string>)
 
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
-/** Copy with a fresh id, shifted by (dx, dy). A device copy is not linked to the NET node. */
+/**
+ * Deep copy with fresh ids, shifted by (dx, dy). Devices (also inside groups) are not linked to
+ * the NET node.
+ */
 export function cloneElement(el: MapElement, dx = 0, dy = 0): MapElement {
-  const copy = plain(el)
-  copy.id = newId()
+  const copy = cloneWithNewIds(el)
   copy.x = r6(copy.x + dx)
   copy.y = r6(copy.y + dy)
-  if (copy.type === 'device') copy.nodeRef = null
   return copy
 }
 
@@ -114,20 +153,42 @@ function findLayer(scene: Scene | undefined, layerId: string): Layer | undefined
 }
 
 function sceneHasId(scene: Scene, id: string): boolean {
-  return scene.map.layers.some((l) => l.id === id || l.elements.some((e) => e.id === id))
+  return scene.map.layers.some((l) => l.id === id) || flattenElements(scene.map).some((x) => x.el.id === id)
 }
 
 // ------------------------------------------------------------------ elements
 
 /**
+ * The list a new element goes into: the layer, or the children of group `parentId` (which must be
+ * on `layer`). `element` comes in world coordinates and is converted to the group frame in place.
+ */
+function containerFor(
+  scene: Scene,
+  layer: Layer,
+  element: MapElement,
+  parentId: string | null,
+): MapElement[] | null {
+  if (!parentId) return layer.elements
+  const found = flattenElements(scene.map).find((x) => x.el.id === parentId)
+  if (!found || found.el.type !== 'group' || found.layer.id !== layer.id) return null
+  const rel = toRelative(found.abs, element)
+  element.x = r9(rel.x)
+  element.y = r9(rel.y)
+  element.rotation = normDeg(rel.rotation)
+  return found.el.children
+}
+
+/**
  * Adds an element on top of a layer (or at its bottom with `position: 'bottom'`, e.g. areas that
  * must stay under tokens and drawings); returns its id (regenerated on a clash) or null.
+ * With `parentId` the element goes into that group (given in world coordinates, stored relative).
  */
 export function addElement(
   sceneId: string,
   layerId: string,
   element: MapElement,
   position: 'top' | 'bottom' = 'top',
+  parentId: string | null = null,
 ): string | null {
   return edit<string | null>((draft) => {
     const scene = draft.scenes.find((s) => s.id === sceneId)
@@ -135,8 +196,10 @@ export function addElement(
     if (!scene || !layer) return null
     const copy = plain(element)
     if (sceneHasId(scene, copy.id)) copy.id = newId()
-    if (position === 'bottom') layer.elements.unshift(copy)
-    else layer.elements.push(copy)
+    const container = containerFor(scene, layer, copy, parentId)
+    if (!container) return null
+    if (position === 'bottom') container.unshift(copy)
+    else container.push(copy)
     return copy.id
   }, null).result
 }
@@ -150,6 +213,7 @@ export function addImageElement(
   layerId: string,
   asset: Asset,
   element: ImageElement,
+  parentId: string | null = null,
 ): string | null {
   return edit<string | null>((draft) => {
     const scene = draft.scenes.find((s) => s.id === sceneId)
@@ -168,18 +232,35 @@ export function addImageElement(
       draft.assets[assetId] = { mime: asset.mime, dataUrl: asset.dataUrl }
     }
     if (sceneHasId(scene, copy.id)) copy.id = newId()
-    layer.elements.push(copy)
+    const container = containerFor(scene, layer, copy, parentId)
+    if (!container) return null
+    container.push(copy)
     return copy.id
   }, null).result
 }
 
+interface ElementContext {
+  layer: Layer
+  /** Absolute frame the element lives in. */
+  parent: Transform
+  /** Ids of the ancestor groups. */
+  path: readonly string[]
+}
+
+/**
+ * Visits the elements with the given ids at any depth. Elements below another visited element
+ * (a selected group and a selected child of it) are skipped, so nothing is changed twice.
+ */
 function forElements(
   scene: Scene,
   ids: ReadonlySet<string>,
-  fn: (el: MapElement, layer: Layer) => void,
+  fn: (el: MapElement, ctx: ElementContext) => void,
 ): void {
   for (const layer of scene.map.layers) {
-    for (const el of layer.elements) if (ids.has(el.id)) fn(el, layer)
+    walkElements(layer.elements, (el, path, parent) => {
+      if (path.some((id) => ids.has(id))) return false
+      if (ids.has(el.id)) fn(el, { layer, parent, path })
+    })
   }
 }
 
@@ -192,14 +273,18 @@ export function updateElements(
   return edit((draft) => {
     const scene = activeScene(draft)
     if (!scene) return
-    forElements(scene, wanted, (el) => {
-      const patch = patchFn(el)
-      if (!patch) return
-      const fields = { ...(patch as Record<string, unknown>) }
-      delete fields.id
-      delete fields.type
-      Object.assign(el, fields)
-    })
+    // every id is patched, also a child of another patched element (patches are independent)
+    for (const layer of scene.map.layers) {
+      walkElements(layer.elements, (el) => {
+        if (!wanted.has(el.id)) return
+        const patch = patchFn(el)
+        if (!patch) return
+        const fields = { ...(patch as Record<string, unknown>) }
+        delete fields.id
+        delete fields.type
+        Object.assign(el, fields)
+      })
+    }
   }, undefined).changed
 }
 
@@ -208,14 +293,24 @@ export function applyElementPatches(patches: Readonly<Record<string, ElementPatc
   return updateElements(Object.keys(patches), (el) => patches[el.id])
 }
 
+/** Moves elements by a WORLD delta (inside a rotated group they move along the group axes). */
 export function moveElements(ids: readonly string[], dx: number, dy: number): boolean {
   if (dx === 0 && dy === 0) return false
-  return updateElements(ids, (el) => ({ x: r6(el.x + dx), y: r6(el.y + dy) }))
+  const wanted = new Set(ids)
+  return edit((draft) => {
+    const scene = activeScene(draft)
+    if (!scene) return
+    forElements(scene, wanted, (el, { parent }) => {
+      const d = toLocalDelta(parent.rotation, dx, dy)
+      el.x = r6(el.x + d.x)
+      el.y = r6(el.y + d.y)
+    })
+  }, undefined).changed
 }
 
 /**
- * Deletes elements (plus encounter entries of deleted tokens and image assets nothing else uses);
- * returns how many were removed.
+ * Deletes elements (plus encounter entries of deleted tokens and image assets nothing else uses,
+ * descendants of deleted groups included); returns how many were removed.
  */
 export function deleteElements(ids: readonly string[]): number {
   const wanted = new Set(ids)
@@ -232,21 +327,37 @@ export function deleteElements(ids: readonly string[]): number {
   ).result
 }
 
-/** Duplicates elements right above their originals, shifted by `offset`; returns the new ids (z-order). */
+/**
+ * Duplicates elements right above their originals (inside the same layer or group), shifted by the
+ * world `offset`; returns the new ids (z-order). Groups are copied with all descendants.
+ */
 export function duplicateElements(ids: readonly string[], offset: Point): string[] {
   const wanted = new Set(ids)
   return edit<string[]>((draft) => {
     const scene = activeScene(draft)
     if (!scene) return []
     const created: string[] = []
-    for (const layer of scene.map.layers) {
-      if (!layer.elements.some((e) => wanted.has(e.id))) continue
-      layer.elements = layer.elements.flatMap((el) => {
-        if (!wanted.has(el.id)) return [el]
-        const copy = cloneElement(el, offset.x, offset.y)
-        created.push(copy.id)
-        return [el, copy]
+    const dup = (list: MapElement[], frame: Transform): MapElement[] | null => {
+      let changed = false
+      const out = list.flatMap((el): MapElement[] => {
+        if (wanted.has(el.id)) {
+          const d = toLocalDelta(frame.rotation, offset.x, offset.y)
+          const copy = cloneElement(el, d.x, d.y)
+          created.push(copy.id)
+          changed = true
+          return [el, copy]
+        }
+        if (el.type === 'group') {
+          const inner = dup(el.children, toAbsolute(frame, el))
+          if (inner) el.children = inner
+        }
+        return [el]
       })
+      return changed ? out : null
+    }
+    for (const layer of scene.map.layers) {
+      const next = dup(layer.elements, IDENTITY_TRANSFORM)
+      if (next) layer.elements = next
     }
     return created
   }, []).result
@@ -281,16 +392,18 @@ export function reorderList<T extends { id: string }>(
   return out.every((x, i) => x === list[i]) ? list : out
 }
 
-/** Changes the stacking order inside each element's own layer (last = front). */
+/** Changes the stacking order inside each element's own container, a layer or a group (last = front). */
 export function reorderElements(ids: readonly string[], mode: ReorderMode): boolean {
   const wanted = new Set(ids)
   return edit((draft) => {
     const scene = activeScene(draft)
     if (!scene) return
-    for (const layer of scene.map.layers) {
-      const next = reorderList(layer.elements, wanted, mode)
-      if (next !== layer.elements) layer.elements = [...next]
+    const reorderIn = (list: MapElement[]): void => {
+      const next = reorderList(list, wanted, mode)
+      if (next !== list) list.splice(0, list.length, ...next)
+      for (const el of list) if (el.type === 'group') reorderIn(el.children)
     }
+    for (const layer of scene.map.layers) reorderIn(layer.elements)
   }, undefined).changed
 }
 
@@ -302,7 +415,10 @@ export function setHidden(ids: readonly string[], hidden: boolean): boolean {
   return updateElements(ids, () => ({ hiddenFromPlayers: hidden }))
 }
 
-/** Moves elements to the top of another layer of the active scene (relative order is kept). */
+/**
+ * Moves elements to the top of another layer of the active scene (relative order is kept).
+ * Elements taken out of a group keep their place on the map (the group transform is baked in).
+ */
 export function moveToLayer(ids: readonly string[], layerId: string): boolean {
   const wanted = new Set(ids)
   return edit((draft) => {
@@ -311,12 +427,25 @@ export function moveToLayer(ids: readonly string[], layerId: string): boolean {
     if (!scene || !target) return
     const moving: MapElement[] = []
     for (const layer of scene.map.layers) {
-      if (layer.id === layerId) continue
-      if (!layer.elements.some((e) => wanted.has(e.id))) continue
-      for (const el of layer.elements) if (wanted.has(el.id)) moving.push(plain(el))
-      layer.elements = layer.elements.filter((e) => !wanted.has(e.id))
+      // what already sits directly on the target layer stays where it is
+      const out = removeDeep(
+        layer.elements,
+        (el, path) => wanted.has(el.id) && !(layer.id === layerId && path.length === 0),
+      )
+      if (out.removed.length === 0) continue
+      layer.elements = out.elements
+      for (const r of out.removed) {
+        const copy = plain(r.el)
+        if (r.path.length > 0) {
+          const abs = toAbsolute(r.parent, copy)
+          copy.x = r9(abs.x)
+          copy.y = r9(abs.y)
+          copy.rotation = normDeg(abs.rotation)
+        }
+        moving.push(copy)
+      }
     }
-    target.elements.push(...moving)
+    if (moving.length > 0) target.elements.push(...moving)
   }, undefined).changed
 }
 
@@ -328,12 +457,14 @@ export function alignElements(ids: readonly string[], mode: AlignMode): boolean 
   return edit((draft) => {
     const scene = activeScene(draft)
     if (!scene) return
-    const items: { el: MapElement; box: BBox }[] = []
-    forElements(scene, wanted, (el) => items.push({ el, box: elementBBox(el) }))
+    const items: { el: MapElement; box: BBox; rotation: number }[] = []
+    forElements(scene, wanted, (el, { parent }) =>
+      items.push({ el, box: elementBBox(el, parent), rotation: parent.rotation }),
+    )
     if (items.length < 2) return
     const all = unionBBox(items.map((i) => i.box))
     if (!all) return
-    for (const { el, box } of items) {
+    for (const { el, box, rotation } of items) {
       let dx = 0
       let dy = 0
       if (mode === 'left') dx = all.minX - box.minX
@@ -342,8 +473,9 @@ export function alignElements(ids: readonly string[], mode: AlignMode): boolean 
       else if (mode === 'top') dy = all.minY - box.minY
       else if (mode === 'bottom') dy = all.maxY - box.maxY
       else dy = (all.minY + all.maxY) / 2 - (box.minY + box.maxY) / 2
-      if (Math.abs(dx) > 1e-9) el.x = r6(el.x + dx)
-      if (Math.abs(dy) > 1e-9) el.y = r6(el.y + dy)
+      const d = toLocalDelta(rotation, dx, dy)
+      if (Math.abs(d.x) > 1e-9) el.x = r6(el.x + d.x)
+      if (Math.abs(d.y) > 1e-9) el.y = r6(el.y + d.y)
     }
   }, undefined).changed
 }
@@ -362,23 +494,35 @@ export function setGridOptions(options: { visible?: boolean; snap?: boolean }): 
 
 // ------------------------------------------------------------------ clipboard
 
-/** Copies elements (z-order) into the editor clipboard. Not a project edit. */
+/**
+ * Copies elements (z-order) into the editor clipboard. Elements are stored in world coordinates
+ * (group transforms baked in), so they can be pasted anywhere. Not a project edit.
+ */
 export function copyElements(ids: readonly string[]): number {
   const project = useProjectStore.getState().project
   const scene = project ? activeScene(project) : undefined
   if (!scene) return 0
   const wanted = new Set(ids)
-  const elements = scene.map.layers
-    .flatMap((l) => l.elements.filter((e) => wanted.has(e.id)))
-    .map((e) => plain(e))
+  const elements = flattenElements(scene.map)
+    .filter((x) => wanted.has(x.el.id) && !x.path.some((id) => wanted.has(id)))
+    .map((x) => {
+      const copy = plain(x.el)
+      if (x.path.length > 0) {
+        copy.x = r9(x.abs.x)
+        copy.y = r9(x.abs.y)
+        copy.rotation = normDeg(x.abs.rotation)
+      }
+      return copy
+    })
   if (elements.length === 0) return 0
   useEditorStore.getState().setClipboard({ elements, pasteCount: 0 })
   return elements.length
 }
 
 /**
- * Pastes the clipboard into the active (or first editable) layer with new ids.
- * With `at` the group is centred there; otherwise it is shifted by one grid cell per paste.
+ * Pastes the clipboard with new ids into the active (or first editable) layer, or into the group
+ * the editor is inside. With `at` the group is centred there; otherwise it is shifted by one grid
+ * cell per paste.
  */
 export function pasteElements(at?: Point): string[] {
   const editor = useEditorStore.getState()
@@ -387,23 +531,154 @@ export function pasteElements(at?: Point): string[] {
   const out = edit<string[]>((draft) => {
     const scene = activeScene(draft)
     if (!scene) return []
-    const layer = findLayer(scene, pickEditableLayerId(scene.map, editor.activeLayerId) ?? '')
+    const inside = scopeGroup(scene.map, editor.groupScope)
+    const layer = inside?.layer ?? findLayer(scene, pickEditableLayerId(scene.map, editor.activeLayerId) ?? '')
     if (!layer) return []
     let dx: number
     let dy: number
     if (at) {
-      const box = unionBBox(clip.elements.map(elementBBox))
+      const box = unionBBox(clip.elements.map((e) => elementBBox(e)))
       dx = box ? at.x - (box.minX + box.maxX) / 2 : 0
       dy = box ? at.y - (box.minY + box.maxY) / 2 : 0
     } else {
       dx = dy = scene.map.grid.metersPerCell * (clip.pasteCount + 1)
     }
     const created = clip.elements.map((el) => cloneElement(el, dx, dy))
-    layer.elements.push(...created)
+    if (inside) {
+      for (const c of created) {
+        const rel = toRelative(inside.frame, c)
+        c.x = r9(rel.x)
+        c.y = r9(rel.y)
+        c.rotation = normDeg(rel.rotation)
+      }
+      const group = flattenElements(scene.map).find((x) => x.el.id === inside.group.id)?.el
+      if (!group || group.type !== 'group') return []
+      group.children.push(...created)
+    } else {
+      layer.elements.push(...created)
+    }
     return created.map((c) => c.id)
   }, [])
   if (out.changed) editor.bumpPasteCount()
   return out.result
+}
+
+// ------------------------------------------------------------------ groups
+
+/**
+ * Groups 2+ editable elements into one new group (one undo step); returns its id or null.
+ * The group sits where the topmost selected element was, on that element's layer (the other
+ * elements move there); its origin is the top-left corner of the common bounding box and the
+ * children get coordinates relative to it.
+ */
+export function groupElements(ids: readonly string[]): string | null {
+  const wanted = new Set(ids)
+  return edit<string | null>((draft) => {
+    const scene = activeScene(draft)
+    if (!scene) return null
+    const picked = flattenElements(scene.map).filter(
+      (x) => wanted.has(x.el.id) && isSelectable(x) && !x.path.some((id) => wanted.has(id)),
+    )
+    if (picked.length < 2) return null
+    const top = picked[picked.length - 1]
+    const box = unionBBox(picked.map((x) => elementBBox(x.el, x.parent)))
+    if (!box) return null
+    const groupAbs: Transform = { x: box.minX, y: box.minY, rotation: 0 }
+    const children = picked.map((x) => {
+      const rel = toRelative(groupAbs, x.abs)
+      const copy = plain(x.el)
+      copy.x = r9(rel.x)
+      copy.y = r9(rel.y)
+      copy.rotation = normDeg(rel.rotation)
+      return copy
+    })
+    const here = toRelative(top.parent, groupAbs)
+    const group: GroupElement = {
+      id: newId(),
+      type: 'group',
+      x: r9(here.x),
+      y: r9(here.y),
+      rotation: normDeg(here.rotation),
+      locked: false,
+      hiddenFromPlayers: false,
+      name: '',
+      children,
+    }
+    // take the others out (their layers may differ); the topmost stays as a placeholder
+    const others = new Set(picked.filter((x) => x !== top).map((x) => x.el.id))
+    for (const layer of scene.map.layers) {
+      const out = removeDeep(layer.elements, others)
+      if (out.removed.length > 0) layer.elements = out.elements
+    }
+    const swap = (list: MapElement[]): boolean => {
+      const i = list.findIndex((e) => e.id === top.el.id)
+      if (i >= 0) {
+        list[i] = group
+        return true
+      }
+      return list.some((e) => e.type === 'group' && swap(e.children))
+    }
+    const layer = scene.map.layers.find((l) => l.id === top.layer.id)
+    if (!layer || !swap(layer.elements)) return null
+    return group.id
+  }, null).result
+}
+
+/**
+ * Dissolves groups (one undo step): the children take the group's place in z-order with the
+ * group position / rotation baked into their own; returns the ids of the freed children.
+ * A group hidden from players hides its children individually.
+ */
+export function ungroupElements(ids: readonly string[]): string[] {
+  const wanted = new Set(ids)
+  return edit<string[]>((draft) => {
+    const scene = activeScene(draft)
+    if (!scene) return []
+    const freed: string[] = []
+    const editable = new Set(
+      flattenElements(scene.map)
+        .filter((x) => x.el.type === 'group' && wanted.has(x.el.id) && isSelectable(x))
+        .map((x) => x.el.id),
+    )
+    const expand = (list: MapElement[]): MapElement[] | null => {
+      let changed = false
+      const out = list.flatMap((el): MapElement[] => {
+        if (el.type !== 'group') return [el]
+        if (!editable.has(el.id)) {
+          const inner = expand(el.children)
+          if (inner) {
+            el.children = inner
+            changed = true
+          }
+          return [el]
+        }
+        changed = true
+        const frame: Transform = { x: el.x, y: el.y, rotation: el.rotation }
+        return el.children.map((child) => {
+          const abs = toAbsolute(frame, child)
+          const copy = plain(child)
+          copy.x = r9(abs.x)
+          copy.y = r9(abs.y)
+          copy.rotation = normDeg(abs.rotation)
+          if (el.hiddenFromPlayers) copy.hiddenFromPlayers = true
+          freed.push(copy.id)
+          return copy
+        })
+      })
+      return changed ? out : null
+    }
+    for (const layer of scene.map.layers) {
+      const next = expand(layer.elements)
+      if (next) layer.elements = next
+    }
+    return freed
+  }, []).result
+}
+
+/** Renames a group (empty name = unnamed). */
+export function renameGroup(id: string, name: string): boolean {
+  const clean = name.trim().slice(0, GROUP_NAME_MAX)
+  return updateElements([id], (el) => (el.type === 'group' ? { name: clean } : undefined))
 }
 
 // ------------------------------------------------------------------ layers (active scene)
@@ -448,9 +723,9 @@ export function deleteLayer(layerId: string): boolean {
     if (!scene || scene.map.layers.length <= 1) return
     const index = scene.map.layers.findIndex((l) => l.id === layerId)
     if (index < 0) return
-    const elements = scene.map.layers[index].elements
-    const tokens = new Set(elements.filter((e) => e.type === 'token').map((e) => e.id))
-    const assets = new Set(elements.flatMap((e) => (e.type === 'image' ? [e.assetId] : [])))
+    const tokens = new Set<string>()
+    const assets = new Set<string>()
+    noteRemoved(scene.map.layers[index].elements, tokens, assets)
     scene.map.layers.splice(index, 1)
     dropEncounterRefs(scene, tokens)
     collectGarbageAssets(draft, assets)
@@ -502,12 +777,12 @@ export function saveCustomArchetype(archetype: TokenArchetype): boolean {
   }, undefined).changed
 }
 
-/** How many tokens (all scenes) use the archetype. */
+/** How many tokens (all scenes, any depth) use the archetype. */
 export function countTokensWithArchetype(project: Project, archetypeId: string): number {
   let n = 0
   for (const scene of project.scenes) {
-    for (const layer of scene.map.layers) {
-      for (const el of layer.elements) if (el.type === 'token' && el.archetypeId === archetypeId) n++
+    for (const x of flattenElements(scene.map)) {
+      if (x.el.type === 'token' && x.el.archetypeId === archetypeId) n++
     }
   }
   return n
@@ -525,9 +800,9 @@ export function deleteCustomArchetype(archetypeId: string): boolean {
     draft.customArchetypes.splice(i, 1)
     for (const scene of draft.scenes) {
       for (const layer of scene.map.layers) {
-        for (const el of layer.elements) {
+        walkElements(layer.elements, (el) => {
           if (el.type === 'token' && el.archetypeId === archetypeId) el.archetypeId = 'mook'
-        }
+        })
       }
     }
   }, undefined).changed

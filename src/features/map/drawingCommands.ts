@@ -1,25 +1,32 @@
-import { resolveArchetype, type MapElement } from '@/model'
+import { flattenElements, resolveArchetype, type MapElement } from '@/model'
 import { toast } from 'sonner'
 import { buildText } from './drawing'
 import { useEditorStore, type TextEdit } from './editorStore'
 import { NO_LAYER_MESSAGE } from './imageMessages'
 import { addElement, updateElements } from './mapActions'
 import { getActiveScene } from './mapCommands'
-import { pickEditableLayerId } from './selection'
+import { pickInsertTarget } from './selection'
 import { buildToken } from './tokens'
 import { useProjectStore } from '@/store/projectStore'
 
 /** Store-aware glue of the drawing tools (one gesture = one project update). */
 
 /** Layer new content goes to, or null (with a toast) when every layer is locked or hidden. */
-export function requireEditableLayer(): { sceneId: string; layerId: string; background: string } | null {
+export function requireEditableLayer(): {
+  sceneId: string
+  layerId: string
+  /** Group the editor is inside: new content goes into it. */
+  parentId: string | null
+  background: string
+} | null {
   const scene = getActiveScene()
-  const layerId = scene ? pickEditableLayerId(scene.map, useEditorStore.getState().activeLayerId) : null
-  if (!scene || !layerId) {
+  const editor = useEditorStore.getState()
+  const target = scene ? pickInsertTarget(scene.map, editor.activeLayerId, editor.groupScope) : null
+  if (!scene || !target) {
     toast.error(NO_LAYER_MESSAGE)
     return null
   }
-  return { sceneId: scene.id, layerId, background: scene.map.background }
+  return { sceneId: scene.id, layerId: target.layerId, parentId: target.parentId, background: scene.map.background }
 }
 
 /**
@@ -33,7 +40,7 @@ export function commitNewElement(
   if (!element) return null
   const target = requireEditableLayer()
   if (!target) return null
-  const id = addElement(target.sceneId, target.layerId, element, options.position ?? 'top')
+  const id = addElement(target.sceneId, target.layerId, element, options.position ?? 'top', target.parentId)
   if (!id) return null
   const editor = useEditorStore.getState()
   editor.setSelectedIds([id])
@@ -60,9 +67,8 @@ export function placeToken(archetypeId: string, at: { x: number; y: number }, by
   if (!scene || !project) return null
   const archetype = resolveArchetype(project, archetypeId)
   const labels: string[] = []
-  for (const layer of scene.map.layers) {
-    for (const el of layer.elements) if (el.type === 'token') labels.push(el.label)
-  }
+  // numbering counts tokens inside groups too
+  for (const { el } of flattenElements(scene.map)) if (el.type === 'token') labels.push(el.label)
   const grid = scene.map.grid
   const token = buildToken({
     archetypeId: archetype.id,
