@@ -1,15 +1,72 @@
-import type { TokenArchetype } from './schema/cards'
+import type { ArchetypeOverride, ArchetypeShape, TokenArchetype } from './schema/cards'
 
-/** Built-in token archetypes (code constants, never stored in the project). */
+/** Glyph name meaning "initials of the token label" (player archetype). */
+export const ICON_INITIALS = 'initials'
+
+/** Built-in token archetypes (code constants); projects may override them, see resolveArchetype. */
 export const BUILT_IN_ARCHETYPES: readonly TokenArchetype[] = [
-  { id: 'mook', name: 'Cieć', shape: 'circle', icon: 'user', color: '#8a94a6' },
-  { id: 'armored', name: 'Opancerzony', shape: 'circle', icon: 'shield', color: '#b45a5a' },
+  { id: 'mook', name: 'Cieć', shape: 'circle', icon: '', color: '#8a94a6' },
+  { id: 'armored', name: 'Opancerzony', shape: 'ring', icon: 'shield', color: '#b45a5a' },
   { id: 'sniper', name: 'Snajper', shape: 'circle', icon: 'crosshair', color: '#c98a3a' },
-  { id: 'netrunner', name: 'Netrunner', shape: 'diamond', icon: 'laptop', color: '#3ac9c9' },
-  { id: 'solo', name: 'Solo', shape: 'hexagon', icon: 'swords', color: '#d94a4a' },
-  { id: 'medtech', name: 'Medtech', shape: 'circle', icon: 'heart-pulse', color: '#4ac97a' },
-  { id: 'drone', name: 'Dron', shape: 'square', icon: 'bot', color: '#9a7ad9' },
-  { id: 'player', name: 'Gracz', shape: 'circle', icon: 'user-round', color: '#4a8ad9' },
+  { id: 'netrunner', name: 'Netrunner', shape: 'hexagon', icon: 'network', color: '#3ac9c9' },
+  { id: 'solo', name: 'Solo', shape: 'square', icon: 'swords', color: '#d94a4a' },
+  { id: 'medtech', name: 'Medtech', shape: 'circle', icon: 'cross', color: '#4ac97a' },
+  { id: 'drone', name: 'Dron', shape: 'triangle', icon: 'bot', color: '#9a7ad9' },
+  { id: 'heavy', name: 'Ciężki', shape: 'octagon', icon: 'dumbbell', color: '#c98a3a' },
+  { id: 'player', name: 'Gracz', shape: 'circle', icon: ICON_INITIALS, color: '#4a8ad9' },
 ]
 
 export const BUILT_IN_ARCHETYPE_IDS: readonly string[] = BUILT_IN_ARCHETYPES.map((a) => a.id)
+
+/** Default vision cone of a freshly placed token of the archetype (sniper only). */
+export const DEFAULT_ARCHETYPE_VISION: Readonly<Record<string, { angleDeg: number; rangeM: number }>> = {
+  sniper: { angleDeg: 30, rangeM: 40 },
+}
+
+/** The slice of a project the resolver needs. */
+export interface ArchetypeSource {
+  customArchetypes: readonly TokenArchetype[]
+  archetypeOverrides: Readonly<Record<string, ArchetypeOverride>>
+}
+
+export interface ResolvedArchetype extends TokenArchetype {
+  builtIn: boolean
+  hidden: boolean
+  /** True when a built-in has a project override. */
+  overridden: boolean
+}
+
+const FALLBACK_ID = 'mook'
+
+/**
+ * The one place that turns an archetype id into its look: built-in defaults merged with the
+ * project's overrides, then custom archetypes. An unknown id resolves to the plain `mook`.
+ */
+export function resolveArchetype(source: ArchetypeSource, id: string): ResolvedArchetype {
+  const base = BUILT_IN_ARCHETYPES.find((a) => a.id === id)
+  if (base) {
+    const o = source.archetypeOverrides[id] ?? {}
+    return {
+      id,
+      name: o.name ?? base.name,
+      shape: (o.shape ?? base.shape) as ArchetypeShape,
+      icon: o.icon ?? base.icon,
+      color: o.color ?? base.color,
+      builtIn: true,
+      hidden: o.hidden === true,
+      overridden: Object.keys(o).length > 0,
+    }
+  }
+  const custom = source.customArchetypes.find((a) => a.id === id)
+  if (custom) return { ...custom, builtIn: false, hidden: false, overridden: false }
+  return resolveArchetype(source, FALLBACK_ID)
+}
+
+/** Archetypes for pickers: built-ins first, then custom; hidden ones only on request. */
+export function listArchetypes(source: ArchetypeSource, includeHidden = false): ResolvedArchetype[] {
+  const all = [
+    ...BUILT_IN_ARCHETYPES.map((a) => resolveArchetype(source, a.id)),
+    ...source.customArchetypes.map((a) => resolveArchetype(source, a.id)),
+  ]
+  return includeHidden ? all : all.filter((a) => !a.hidden)
+}

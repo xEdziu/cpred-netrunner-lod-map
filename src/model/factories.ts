@@ -1,5 +1,6 @@
 import { newId } from './id'
 import type { Card } from './schema/cards'
+import { DEFAULT_TOKEN_SIZE_M } from './schema/elements'
 import type { DeviceElement, TokenElement } from './schema/elements'
 import type { Layer } from './schema/map'
 import type { Floor } from './schema/net'
@@ -49,6 +50,7 @@ export function createProject(name = 'Nowy projekt'): Project {
     assets: {},
     cards: [],
     customArchetypes: [],
+    archetypeOverrides: {},
   }
 }
 
@@ -59,6 +61,8 @@ export function createToken(
   return {
     id: newId(),
     type: 'token',
+    size: DEFAULT_TOKEN_SIZE_M,
+    vision: null,
     x: 0,
     y: 0,
     rotation: 0,

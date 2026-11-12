@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { BUILT_IN_ARCHETYPE_IDS } from '../archetypes'
-import { cardSchema, tokenArchetypeSchema } from './cards'
+import { archetypeOverrideSchema, cardSchema, tokenArchetypeSchema } from './cards'
 import type { TokenElement } from './elements'
 import { idSchema, isoDateSchema } from './primitives'
 import { sceneSchema } from './scene'
@@ -37,6 +37,8 @@ const projectObjectSchema = z.strictObject({
   assets: z.record(idSchema, assetSchema),
   cards: z.array(cardSchema),
   customArchetypes: z.array(tokenArchetypeSchema),
+  /** Edits of built-in archetypes, keyed by built-in id. */
+  archetypeOverrides: z.record(idSchema, archetypeOverrideSchema).default({}),
 })
 
 type Path = (string | number)[]
@@ -249,6 +251,11 @@ export const projectSchema = projectObjectSchema.superRefine((project, ctx) => {
     }
   })
 
+  for (const key of Object.keys(project.archetypeOverrides)) {
+    if (!BUILT_IN_ARCHETYPE_IDS.includes(key)) {
+      report(['archetypeOverrides', key], `"${key}" nie jest wbudowanym archetypem`)
+    }
+  }
   const customIds = new Set(project.customArchetypes.map((a) => a.id))
   project.scenes.forEach((scene, i) => validateScene(project, scene, ['scenes', i], customIds, report))
 })

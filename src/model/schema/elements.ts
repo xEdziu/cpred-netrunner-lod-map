@@ -70,9 +70,20 @@ export const imageElementSchema = z.strictObject({
 
 export const TOKEN_SIDES = ['player', 'enemy', 'neutral'] as const
 
+export const DEFAULT_TOKEN_SIZE_M = 1.6
+
+export const tokenVisionSchema = z.strictObject({
+  angleDeg: z.number().min(10).max(360),
+  rangeM: z.number().positive(),
+})
+
 export const tokenElementSchema = z.strictObject({
   ...baseShape,
   type: z.literal('token'),
+  /** Diameter in metres. */
+  size: z.number().positive().default(DEFAULT_TOKEN_SIZE_M),
+  /** Vision cone drawn in the token's facing direction (rotation); null = none. */
+  vision: tokenVisionSchema.nullable().default(null),
   archetypeId: idSchema,
   label: z.string().max(60),
   side: z.enum(TOKEN_SIDES),
@@ -151,6 +162,7 @@ export type AreaElement = z.infer<typeof areaElementSchema>
 export type DeviceElement = z.infer<typeof deviceElementSchema>
 export type AccessPointElement = z.infer<typeof accessPointElementSchema>
 export type AreaGeometry = z.infer<typeof areaGeometrySchema>
+export type TokenVision = z.infer<typeof tokenVisionSchema>
 export type TokenSide = (typeof TOKEN_SIDES)[number]
 export type AreaKind = (typeof AREA_KINDS)[number]
 export type AreaPattern = (typeof AREA_PATTERNS)[number]

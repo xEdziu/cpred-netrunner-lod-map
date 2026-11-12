@@ -74,4 +74,13 @@ export const ARCHETYPE_SHAPE_LABELS: Record<ArchetypeShape, string> = {
   diamond: 'Romb',
   triangle: 'Trójkąt',
   hexagon: 'Sześciokąt',
+  octagon: 'Ośmiokąt',
+  ring: 'Pierścień',
+}
+
+/** Singular names of the sides (menus, selects). */
+export const TOKEN_SIDE_NAMES: Record<TokenSide, string> = {
+  player: 'Gracz',
+  enemy: 'Wróg',
+  neutral: 'Neutralny',
 }
