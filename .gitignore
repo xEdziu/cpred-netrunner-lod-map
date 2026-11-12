@@ -30,3 +30,6 @@ desktop.ini
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright MCP artifacts
+.playwright-mcp
