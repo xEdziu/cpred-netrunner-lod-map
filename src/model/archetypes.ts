@@ -1,4 +1,4 @@
-import type { ArchetypeOverride, ArchetypeShape, TokenArchetype } from './schema/cards'
+import type { ArchetypeDefaults, ArchetypeOverride, ArchetypeShape, TokenArchetype } from './schema/cards'
 
 /** Glyph name meaning "initials of the token label" (player archetype). */
 export const ICON_INITIALS = 'initials'
@@ -7,21 +7,16 @@ export const ICON_INITIALS = 'initials'
 export const BUILT_IN_ARCHETYPES: readonly TokenArchetype[] = [
   { id: 'mook', name: 'Cieć', shape: 'circle', icon: '', color: '#8a94a6' },
   { id: 'armored', name: 'Opancerzony', shape: 'ring', icon: 'shield', color: '#b45a5a' },
-  { id: 'sniper', name: 'Snajper', shape: 'circle', icon: 'crosshair', color: '#c98a3a' },
+  { id: 'sniper', name: 'Snajper', shape: 'circle', icon: 'crosshair', color: '#c98a3a', defaults: { vision: { angleDeg: 30, rangeM: 40 } } },
   { id: 'netrunner', name: 'Netrunner', shape: 'hexagon', icon: 'network', color: '#3ac9c9' },
   { id: 'solo', name: 'Solo', shape: 'square', icon: 'swords', color: '#d94a4a' },
   { id: 'medtech', name: 'Medtech', shape: 'circle', icon: 'cross', color: '#4ac97a' },
   { id: 'drone', name: 'Dron', shape: 'triangle', icon: 'bot', color: '#9a7ad9' },
   { id: 'heavy', name: 'Ciężki', shape: 'octagon', icon: 'dumbbell', color: '#c98a3a' },
-  { id: 'player', name: 'Gracz', shape: 'circle', icon: ICON_INITIALS, color: '#4a8ad9' },
+  { id: 'player', name: 'Gracz', shape: 'circle', icon: ICON_INITIALS, color: '#4a8ad9', defaults: { side: 'player' } },
 ]
 
 export const BUILT_IN_ARCHETYPE_IDS: readonly string[] = BUILT_IN_ARCHETYPES.map((a) => a.id)
-
-/** Default vision cone of a freshly placed token of the archetype (sniper only). */
-export const DEFAULT_ARCHETYPE_VISION: Readonly<Record<string, { angleDeg: number; rangeM: number }>> = {
-  sniper: { angleDeg: 30, rangeM: 40 },
-}
 
 /** The slice of a project the resolver needs. */
 export interface ArchetypeSource {
@@ -29,7 +24,9 @@ export interface ArchetypeSource {
   archetypeOverrides: Readonly<Record<string, ArchetypeOverride>>
 }
 
-export interface ResolvedArchetype extends TokenArchetype {
+export interface ResolvedArchetype extends Omit<TokenArchetype, 'defaults'> {
+  /** Merged defaults: built-in definition < project override (key by key) / custom archetype. */
+  defaults: ArchetypeDefaults
   builtIn: boolean
   hidden: boolean
   /** True when a built-in has a project override. */
@@ -52,13 +49,14 @@ export function resolveArchetype(source: ArchetypeSource, id: string): ResolvedA
       shape: (o.shape ?? base.shape) as ArchetypeShape,
       icon: o.icon ?? base.icon,
       color: o.color ?? base.color,
+      defaults: { ...base.defaults, ...o.defaults },
       builtIn: true,
       hidden: o.hidden === true,
       overridden: Object.keys(o).length > 0,
     }
   }
   const custom = source.customArchetypes.find((a) => a.id === id)
-  if (custom) return { ...custom, builtIn: false, hidden: false, overridden: false }
+  if (custom) return { ...custom, defaults: { ...custom.defaults }, builtIn: false, hidden: false, overridden: false }
   return resolveArchetype(source, FALLBACK_ID)
 }
 

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { BUILT_IN_ARCHETYPES, tokenElementSchema } from '@/model'
+import { BUILT_IN_ARCHETYPES, resolveArchetype, tokenElementSchema } from '@/model'
 import type { ArchetypeSource } from '@/model'
 import {
-  buildToken,
+  archetypeTokenLabel,
+  createTokenFromArchetype,
   nextTokenLabel,
   placementPoint,
   tokenFill,
@@ -41,23 +42,67 @@ describe('placement', () => {
   })
 })
 
-describe('buildToken', () => {
+const none: ArchetypeSource = { customArchetypes: [], archetypeOverrides: {} }
+const withCustom = (extra: Partial<ArchetypeSource['customArchetypes'][number]> = {}): ArchetypeSource => ({
+  customArchetypes: [{ id: 'vex', name: 'Vex', shape: 'hexagon', icon: 'skull', color: '#112233', ...extra }],
+  archetypeOverrides: {},
+})
+
+describe('createTokenFromArchetype', () => {
   const input = { at: { x: 0.4, y: 0.4 }, grid, existingLabels: [] as string[] }
+  const make = (id: string, source: ArchetypeSource = none, over: Partial<typeof input> = {}) =>
+    createTokenFromArchetype(resolveArchetype(source, id), { ...input, ...over })
+
   it('creates a valid enemy token with a numbered label at the cell centre', () => {
-    const t = buildToken({ ...input, archetypeId: 'mook', archetypeName: 'Cieć', existingLabels: ['Cieć 1'] })
+    const t = make('mook', none, { existingLabels: ['Cieć 1'] })
     expect(tokenElementSchema.safeParse(t).success).toBe(true)
     expect(t).toMatchObject({ side: 'enemy', label: 'Cieć 2', x: 1, y: 1, size: 1.6, vision: null })
   })
-  it('makes player archetype tokens player side and gives the sniper a vision cone', () => {
-    expect(buildToken({ ...input, archetypeId: 'player', archetypeName: 'Gracz' })).toMatchObject({
+  it('makes player archetype tokens player side and gives the sniper its default vision via defaults', () => {
+    expect(make('player')).toMatchObject({ side: 'player', label: 'Gracz 1', showHpToPlayers: true })
+    expect(make('sniper').vision).toEqual({ angleDeg: 30, rangeM: 40 })
+  })
+  it('applies every stored default (side, colour, size, vision, HP, REF, notes)', () => {
+    const source = withCustom({
+      defaults: {
+        side: 'player',
+        color: '#abcdef',
+        size: 2.4,
+        vision: { angleDeg: 120, rangeM: 15 },
+        hpMax: 35,
+        reflexes: 8,
+        notes: 'Runner',
+      },
+    })
+    const t = make('vex', source)
+    expect(tokenElementSchema.safeParse(t).success).toBe(true)
+    expect(t).toMatchObject({
       side: 'player',
-      label: 'Gracz 1',
+      color: '#abcdef',
+      size: 2.4,
+      vision: { angleDeg: 120, rangeM: 15 },
+      hp: { current: 35, max: 35 },
+      reflexes: 8,
+      notes: 'Runner',
       showHpToPlayers: true,
     })
-    expect(buildToken({ ...input, archetypeId: 'sniper', archetypeName: 'Snajper' }).vision).toEqual({
-      angleDeg: 30,
-      rangeM: 40,
-    })
+  })
+  it('does not share the vision object with the archetype', () => {
+    const t = make('sniper')
+    expect(t.vision).not.toBe(resolveArchetype(none, 'sniper').defaults.vision)
+  })
+})
+
+describe('archetypeTokenLabel', () => {
+  const player = { id: 'vex', name: 'Vex', builtIn: false, defaults: { side: 'player' as const } }
+  it('uses the bare name for a named player archetype, numbering only on a clash', () => {
+    expect(archetypeTokenLabel(player, [])).toBe('Vex')
+    expect(archetypeTokenLabel(player, ['Vex'])).toBe('Vex 2')
+    expect(archetypeTokenLabel(player, ['vex', 'Vex 2'])).toBe('Vex 3')
+  })
+  it('numbers enemy customs and the generic built-in player archetype', () => {
+    expect(archetypeTokenLabel({ ...player, defaults: {} }, [])).toBe('Vex 1')
+    expect(archetypeTokenLabel({ id: 'player', name: 'Gracz', builtIn: true, defaults: { side: 'player' } }, [])).toBe('Gracz 1')
   })
 })
 
@@ -92,8 +137,8 @@ describe('small helpers', () => {
   })
   it('centres the vision wedge on the facing direction', () => {
     expect(visionWedgeRotation(90)).toBe(-45)
-    expect(visionFor('sniper')).toEqual({ angleDeg: 30, rangeM: 40 })
-    expect(visionFor('mook').angleDeg).toBe(90)
+    expect(visionFor(none, 'sniper')).toEqual({ angleDeg: 30, rangeM: 40 })
+    expect(visionFor(none, 'mook').angleDeg).toBe(90)
   })
 })
 

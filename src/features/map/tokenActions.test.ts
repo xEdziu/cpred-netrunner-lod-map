@@ -11,7 +11,9 @@ import {
   deleteCustomArchetype,
   resetArchetypeOverride,
   saveCustomArchetype,
+  saveTokenAsArchetype,
   setArchetypeOverride,
+  updateArchetypeFromToken,
   updateElements,
 } from './mapActions'
 
@@ -157,6 +159,89 @@ describe('token field patches', () => {
     updateElements(['t'], (el) => (el.type === 'token' ? { vision: { angleDeg: 90, rangeM: 20 } } : undefined))
     expect(steps()).toBe(before + 1)
     expect(layer().elements[0]).toMatchObject({ vision: { angleDeg: 90, rangeM: 20 } })
+    valid()
+  })
+})
+
+
+describe('save token as archetype', () => {
+  const look = { name: 'Vex', shape: 'hexagon' as const, icon: 'skull', color: '#112233' }
+  const defaults = { side: 'player' as const, hpMax: 30, size: 2 }
+  const addToken = () =>
+    addElement(
+      project().scenes[0].id,
+      'L1',
+      createToken('enemy', { id: 't1', archetypeId: 'mook', hp: { current: 4, max: 30 } }),
+    )
+
+  it('creates a custom archetype and reassigns the token in one undo step, schema-valid', () => {
+    addToken()
+    const before = steps()
+    const id = saveTokenAsArchetype('t1', look, defaults)
+    expect(id).toBeTruthy()
+    expect(steps()).toBe(before + 1)
+    expect(project().customArchetypes).toEqual([{ id, ...look, defaults }])
+    expect(layer().elements[0]).toMatchObject({ archetypeId: id })
+    valid()
+    useProjectStore.temporal.getState().undo()
+    expect(project().customArchetypes).toEqual([])
+    expect(layer().elements[0]).toMatchObject({ archetypeId: 'mook' })
+  })
+
+  it('omits empty defaults and refuses a missing token', () => {
+    addToken()
+    const id = saveTokenAsArchetype('t1', look, {})
+    expect(project().customArchetypes[0]).not.toHaveProperty('defaults')
+    expect(id).toBeTruthy()
+    const before = steps()
+    expect(saveTokenAsArchetype('nope', look, {})).toBeNull()
+    expect(steps()).toBe(before)
+  })
+
+  it('places the saved archetype with all its defaults applied', () => {
+    addToken()
+    const id = saveTokenAsArchetype('t1', look, defaults)!
+    placeToken(id, { x: 8.2, y: 0.3 })
+    const placed = layer().elements.find((e) => e.id !== 't1')
+    expect(placed).toMatchObject({
+      archetypeId: id,
+      label: 'Vex',
+      side: 'player',
+      size: 2,
+      hp: { current: 30, max: 30 },
+    })
+    valid()
+    placeToken(id, { x: 12.2, y: 0.3 })
+    expect(layer().elements.at(-1)).toMatchObject({ label: 'Vex 2' })
+  })
+})
+
+describe('update archetype from token', () => {
+  it('overwrites a custom archetype defaults in one step and leaves other tokens alone', () => {
+    saveCustomArchetype({ ...custom, defaults: { hpMax: 10 } })
+    const sceneId = project().scenes[0].id
+    addElement(
+      sceneId,
+      'L1',
+      createToken('enemy', { id: 'a', archetypeId: 'smok', hp: { current: 40, max: 40 }, size: 3 }),
+    )
+    addElement(sceneId, 'L1', createToken('enemy', { id: 'b', archetypeId: 'smok', hp: { current: 5, max: 5 } }))
+    const before = steps()
+    expect(updateArchetypeFromToken('a', { hpMax: 40, size: 3 })).toBe(true)
+    expect(steps()).toBe(before + 1)
+    expect(project().customArchetypes[0].defaults).toEqual({ hpMax: 40, size: 3 })
+    expect(layer().elements[1]).toMatchObject({ id: 'b', hp: { max: 5 } })
+    expect(updateArchetypeFromToken('a', { hpMax: 40, size: 3 })).toBe(false)
+    valid()
+  })
+
+  it('stores a built-in archetype update as an override that only holds the difference', () => {
+    addElement(project().scenes[0].id, 'L1', createToken('enemy', { id: 's', archetypeId: 'sniper' }))
+    expect(updateArchetypeFromToken('s', { vision: { angleDeg: 30, rangeM: 40 } })).toBe(false)
+    expect(updateArchetypeFromToken('s', { vision: { angleDeg: 30, rangeM: 40 }, hpMax: 18 })).toBe(true)
+    expect(project().archetypeOverrides.sniper).toEqual({ defaults: { hpMax: 18 } })
+    expect(updateArchetypeFromToken('s', {})).toBe(true)
+    expect(project().archetypeOverrides.sniper).toEqual({ defaults: { vision: null } })
     valid()
   })
 })

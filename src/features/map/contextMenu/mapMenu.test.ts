@@ -47,7 +47,7 @@ const actions = (): MapMenuActions =>
     [
       'paste', 'addText', 'setGridVisible', 'setSnap', 'selectAll', 'fitView', 'openProperties', 'editText',
       'duplicate', 'copy', 'reorder', 'setLocked', 'setHidden', 'moveToLayer', 'align', 'remove',
-      'addToken', 'setArchetype', 'setSide', 'setVision',
+      'addToken', 'setArchetype', 'setSide', 'setVision', 'saveAsArchetype', 'updateArchetype',
       'addToEncounter', 'removeFromEncounter', 'rollInitiative', 'openDamage',
       'group', 'ungroup', 'enterGroup', 'renameGroup',
     ].map((k) => [k, vi.fn()]),
@@ -290,6 +290,53 @@ describe('token menu', () => {
       if (isAction(sniper)) sniper.onSelect()
       expect(a.setArchetype).toHaveBeenCalledWith(['k1'], 'sniper')
     }
+  })
+})
+
+describe('archetype save / update menu items', () => {
+  const tk = (id: string) =>
+    ({ id, type: 'token', x: 0, y: 0, rotation: 0, locked: false, hiddenFromPlayers: false, size: 1.6, vision: null, archetypeId: 'mook', label: 'T', side: 'enemy', notes: '', hp: { current: 1, max: 1 }, reflexes: null, showHpToPlayers: false, color: null }) as unknown as MapElement
+  const build = (archetypeId: string, arch: Record<string, unknown>, ids = ['k1'], a = actions()) => {
+    const el = { ...tk('k1'), archetypeId } as MapElement
+    const el2 = { ...tk('k2'), archetypeId } as MapElement
+    const ctx0 = ctx(makeMap([el, el2]), false, a)
+    return { a, items: buildMapMenu({ kind: 'elements', ids }, { ...ctx0, archetypes: [{ id: archetypeId, name: 'X', ...arch }] }) }
+  }
+
+  it('offers „Zapisz jako archetyp…” for one token and opens the dialog', () => {
+    const { a, items } = build('mook', { builtIn: true, overridden: false })
+    const save = find(items, 'token-save-archetype')
+    expect(save && isAction(save)).toBe(true)
+    if (save && isAction(save)) save.onSelect()
+    expect(a.saveAsArchetype).toHaveBeenCalledWith('k1')
+    expect(find(items, 'token-update-archetype')).toBeUndefined()
+  })
+  it('offers the update item only for custom or overridden archetypes', () => {
+    const custom = build('vex', { builtIn: false })
+    const upd = find(custom.items, 'token-update-archetype')
+    expect(upd && isAction(upd)).toBe(true)
+    if (upd && isAction(upd)) upd.onSelect()
+    expect(custom.a.updateArchetype).toHaveBeenCalledWith('k1')
+    expect(find(build('mook', { builtIn: true, overridden: true }).items, 'token-update-archetype')).toBeDefined()
+  })
+  it('hides both items for a multi-token selection', () => {
+    const { items } = build('vex', { builtIn: false }, ['k1', 'k2'])
+    expect(find(items, 'token-save-archetype')).toBeUndefined()
+  })
+  it('groups archetype entries under Gracze / Własne / Wbudowane labels', () => {
+    const el = { ...tk('k1') } as MapElement
+    const items = buildMapMenu(canvas, {
+      ...ctx(makeMap([el])),
+      archetypes: [
+        { id: 'mook', name: 'Cieć', builtIn: true, defaults: {} },
+        { id: 'vex', name: 'Vex', builtIn: false, defaults: { side: 'player' } },
+        { id: 'smok', name: 'Smok', builtIn: false, defaults: {} },
+      ],
+    })
+    const item = find(items, 'add-token')
+    if (item && isSubmenu(item)) {
+      expect(item.items.map((i) => ('label' in i ? i.label : '-'))).toEqual(['Gracze', 'Vex', 'Własne', 'Smok', 'Wbudowane', 'Cieć'])
+    } else throw new Error('no submenu')
   })
 })
 

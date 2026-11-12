@@ -69,6 +69,10 @@ export interface EditorState {
   areaMode: AreaMode
   areaKind: AreaKind
   archetypeDialogOpen: boolean
+  /** Token the „Zapisz jako archetyp…” dialog is about (null = closed). */
+  saveArchetypeTokenId: string | null
+  /** Token the „Zaktualizuj archetyp” confirmation is about (null = closed). */
+  updateArchetypeTokenId: string | null
   focusRequest: FocusRequest | null
   /** Token (or entry) id whose damage / healing dialog is open. */
   damageTargetId: string | null
@@ -102,6 +106,8 @@ export interface EditorState {
   setAreaMode: (mode: AreaMode) => void
   setAreaKind: (kind: AreaKind) => void
   setArchetypeDialogOpen: (open: boolean) => void
+  setSaveArchetypeTokenId: (id: string | null) => void
+  setUpdateArchetypeTokenId: (id: string | null) => void
   requestFocus: (point: { x: number; y: number }) => void
   clearFocusRequest: () => void
   setDamageTargetId: (id: string | null) => void
@@ -125,6 +131,8 @@ const initial = {
   areaMode: 'rect' as AreaMode,
   areaKind: 'zone' as AreaKind,
   archetypeDialogOpen: false,
+  saveArchetypeTokenId: null,
+  updateArchetypeTokenId: null,
   focusRequest: null as FocusRequest | null,
   damageTargetId: null as string | null,
 }
@@ -173,6 +181,8 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   setAreaMode: (areaMode) => set({ areaMode }),
   setAreaKind: (areaKind) => set({ areaKind }),
   setArchetypeDialogOpen: (archetypeDialogOpen) => set({ archetypeDialogOpen }),
+  setSaveArchetypeTokenId: (saveArchetypeTokenId) => set({ saveArchetypeTokenId }),
+  setUpdateArchetypeTokenId: (updateArchetypeTokenId) => set({ updateArchetypeTokenId }),
   requestFocus: (point) => set({ focusRequest: { ...point, at: Date.now() } }),
   clearFocusRequest: () => set({ focusRequest: null }),
   setDamageTargetId: (damageTargetId) => set({ damageTargetId }),

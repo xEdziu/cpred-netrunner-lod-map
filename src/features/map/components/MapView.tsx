@@ -8,6 +8,7 @@ import { useMapShortcuts } from '../shortcuts'
 import { useEditorSync } from '../useEditorSync'
 import { ArchetypeManagerDialog } from './ArchetypeManagerDialog'
 import { useArchetypeSource } from '../useArchetypes'
+import { SaveArchetypeDialog, UpdateArchetypeDialog } from './TokenArchetypeDialogs'
 import { MapCanvas } from './MapCanvas'
 import { Toolbar } from './Toolbar'
 
@@ -28,6 +29,8 @@ export function MapView() {
     <div className="flex h-full min-h-0 flex-col md:flex-row">
       <Toolbar />
       <ArchetypeManagerDialog />
+      <SaveArchetypeDialog />
+      <UpdateArchetypeDialog />
       <DamageDialog />
       <div className="relative min-h-0 min-w-0 flex-1">
         <MapCanvas scene={scene} assets={project.assets} archetypes={archetypes} />

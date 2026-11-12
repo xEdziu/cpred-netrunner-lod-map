@@ -17,6 +17,7 @@ import {
   EyeOff,
   Grid3x3,
   Group,
+  BookmarkPlus,
   HeartPulse,
   Layers,
   ListOrdered,
@@ -27,6 +28,7 @@ import {
   Maximize,
   MousePointer2,
   Pencil,
+  RefreshCw,
   SlidersHorizontal,
   Scan,
   Swords,
@@ -38,6 +40,8 @@ import {
 } from 'lucide-react'
 import { buildMenu, type MenuContributor, type MenuIcon, type MenuItem } from '@/components/context-menu'
 import { TOKEN_SIDES, TOKEN_SIDE_NAMES } from '@/model'
+import type { ArchetypeDefaults } from '@/model'
+import { groupArchetypes } from '../archetypeEdit'
 import type { TacticalMap, TokenSide } from '@/model'
 import type { Point } from '../geometry'
 import type { AlignMode, ReorderMode } from '../mapActions'
@@ -52,6 +56,10 @@ export interface MapMenuActions {
   addText: (at: Point) => void
   addToken: (at: Point, archetypeId: string) => void
   setArchetype: (ids: string[], archetypeId: string) => void
+  /** Opens the „Zapisz jako archetyp…” dialog for the token. */
+  saveAsArchetype: (id: string) => void
+  /** Opens the „Zaktualizuj archetyp” confirmation for the token. */
+  updateArchetype: (id: string) => void
   setSide: (ids: string[], side: TokenSide) => void
   setVision: (ids: string[], on: boolean) => void
   addToEncounter: (ids: string[]) => void
@@ -83,12 +91,44 @@ export interface MapMenuActions {
   renameGroup: (id: string) => void
 }
 
+/** The slice of a resolved archetype the menu items need (builtIn/defaults only drive the grouping). */
+export interface MenuArchetype {
+  id: string
+  name: string
+  builtIn?: boolean
+  overridden?: boolean
+  defaults?: ArchetypeDefaults
+}
+
+/** Archetype entries grouped (Gracze / Własne / Wbudowane) with group labels when more than one group is present. */
+function archetypeItems(
+  archetypes: readonly MenuArchetype[],
+  idPrefix: string,
+  onSelect: (id: string) => void,
+  checked?: (id: string) => boolean,
+): MenuItem[] {
+  const groups = groupArchetypes(archetypes)
+  const items: MenuItem[] = []
+  for (const g of groups) {
+    if (groups.length > 1) items.push({ type: 'label', label: g.label })
+    for (const a of g.items) {
+      items.push({
+        id: `${idPrefix}-${a.id}`,
+        label: a.name,
+        ...(checked ? { checked: checked(a.id) } : {}),
+        onSelect: () => onSelect(a.id),
+      })
+    }
+  }
+  return items
+}
+
 /** Read-only snapshot + actions the builders work on (keeps them pure). */
 export interface MapMenuContext {
   map: TacticalMap
   hasClipboard: boolean
   /** Archetypes offered by the token items (hidden built-ins already left out). */
-  archetypes?: readonly { id: string; name: string }[]
+  archetypes?: readonly MenuArchetype[]
   /** Ids of the tokens that are in the scene's encounter. */
   encounterTokenIds?: ReadonlySet<string>
   actions: MapMenuActions
@@ -120,6 +160,18 @@ export function mapContributors({ map, hasClipboard, archetypes = [], encounterT
     return allElements(map).filter((x) => wanted.has(x.el.id))
   }
 
+  /** „Zapisz jako archetyp…” and (for custom / overridden archetypes) „Zaktualizuj archetyp z tego tokena”. */
+  const singleTokenArchetypeItems = (tokenId: string, archetypeId: string, noEdit: boolean): MenuItem[] => {
+    const current = archetypes.find((a) => a.id === archetypeId)
+    const updatable = current !== undefined && (current.builtIn === false || current.overridden === true)
+    return [
+      { id: 'token-save-archetype', label: 'Zapisz jako archetyp…', icon: BookmarkPlus, disabled: noEdit, onSelect: () => actions.saveAsArchetype(tokenId) },
+      ...(updatable
+        ? [{ id: 'token-update-archetype', label: 'Zaktualizuj archetyp z tego tokena…', icon: RefreshCw, disabled: noEdit, onSelect: () => actions.updateArchetype(tokenId) }]
+        : []),
+    ]
+  }
+
   return [
     // ---- canvas
     [
@@ -138,11 +190,7 @@ export function mapContributors({ map, hasClipboard, archetypes = [], encounterT
           label: 'Dodaj token tutaj',
           icon: UserRound,
           disabled: archetypes.length === 0,
-          items: archetypes.map((a) => ({
-            id: `add-token-${a.id}`,
-            label: a.name,
-            onSelect: () => actions.addToken(t.world, a.id),
-          })),
+          items: archetypeItems(archetypes, 'add-token', (id) => actions.addToken(t.world, id)),
         },
       ]),
     ],
@@ -246,12 +294,12 @@ export function mapContributors({ map, hasClipboard, archetypes = [], encounterT
             label: 'Zmień archetyp',
             icon: UsersRound,
             disabled: noEdit || archetypes.length === 0,
-            items: archetypes.map((a) => ({
-              id: `token-archetype-${a.id}`,
-              label: a.name,
-              checked: sameArchetype === a.id,
-              onSelect: () => actions.setArchetype(ids, a.id),
-            })),
+            items: archetypeItems(
+              archetypes,
+              'token-archetype',
+              (id) => actions.setArchetype(ids, id),
+              (id) => sameArchetype === id,
+            ),
           },
           {
             id: 'token-side',
@@ -273,6 +321,7 @@ export function mapContributors({ map, hasClipboard, archetypes = [], encounterT
             disabled: noEdit,
             onSelect: () => actions.setVision(ids, !allVision),
           },
+          ...(tokens.length === 1 ? singleTokenArchetypeItems(tokens[0].id, tokens[0].archetypeId, noEdit) : []),
         ]
       }),
     ],

@@ -1,5 +1,6 @@
 import { produce } from 'immer'
 import {
+  BUILT_IN_ARCHETYPES,
   BUILT_IN_ARCHETYPE_IDS,
   GROUP_NAME_MAX,
   IDENTITY_TRANSFORM,
@@ -13,6 +14,7 @@ import {
   walkElements,
 } from '@/model'
 import type {
+  ArchetypeDefaults,
   ArchetypeOverride,
   Asset,
   GroupElement,
@@ -22,9 +24,11 @@ import type {
   Project,
   Scene,
   TokenArchetype,
+  TokenElement,
   Transform,
 } from '@/model'
 import { useProjectStore } from '@/store/projectStore'
+import { defaultsOverride } from './archetypeEdit'
 import { useEditorStore } from './editorStore'
 import { elementBBox, unionBBox, type BBox, type Point } from './geometry'
 import type { ElementPatch } from './interaction'
@@ -828,4 +832,70 @@ export function setArchetypeOverride(archetypeId: string, override: ArchetypeOve
 /** „Przywróć domyślne”: removes the override of a built-in archetype. */
 export function resetArchetypeOverride(archetypeId: string): boolean {
   return setArchetypeOverride(archetypeId, {})
+}
+
+/** Finds a token anywhere in the project (any scene, any depth) for in-place editing. */
+function findTokenInDraft(draft: Project, tokenId: string): TokenElement | undefined {
+  let found: TokenElement | undefined
+  for (const scene of draft.scenes) {
+    for (const layer of scene.map.layers) {
+      walkElements(layer.elements, (el) => {
+        if (el.type === 'token' && el.id === tokenId) found = el
+      })
+    }
+  }
+  return found
+}
+
+/**
+ * „Zapisz jako archetyp”: creates a custom archetype with the given look and defaults and
+ * reassigns the token to it, in ONE undo step. Returns the new archetype id (null if the token
+ * is missing or the archetype is invalid).
+ */
+export function saveTokenAsArchetype(
+  tokenId: string,
+  look: Pick<TokenArchetype, 'name' | 'shape' | 'icon' | 'color'>,
+  defaults: ArchetypeDefaults,
+): string | null {
+  const id = newId()
+  const archetype: TokenArchetype = {
+    id,
+    name: look.name.trim(),
+    shape: look.shape,
+    icon: look.icon,
+    color: look.color.toLowerCase(),
+    ...(Object.keys(defaults).length > 0 ? { defaults: structuredClone(defaults) } : {}),
+  }
+  const { changed } = edit((draft) => {
+    const token = findTokenInDraft(draft, tokenId)
+    if (!token) return
+    draft.customArchetypes.push(structuredClone(archetype))
+    token.archetypeId = id
+  }, undefined)
+  return changed ? id : null
+}
+
+/**
+ * „Zaktualizuj archetyp z tego tokena”: overwrites the defaults of the token's archetype (custom,
+ * or a built-in through its override) with the token's settings. Other tokens stay untouched.
+ */
+export function updateArchetypeFromToken(tokenId: string, defaults: ArchetypeDefaults): boolean {
+  return edit((draft) => {
+    const token = findTokenInDraft(draft, tokenId)
+    if (!token) return
+    const custom = draft.customArchetypes.find((a) => a.id === token.archetypeId)
+    if (custom) {
+      if (JSON.stringify(custom.defaults ?? {}) !== JSON.stringify(defaults)) custom.defaults = structuredClone(defaults)
+      return
+    }
+    const base = BUILT_IN_ARCHETYPES.find((a) => a.id === token.archetypeId)
+    if (!base) return
+    const diff = defaultsOverride(base.defaults ?? {}, defaults)
+    const current = draft.archetypeOverrides[base.id] ?? {}
+    const next = { ...current }
+    if (Object.keys(diff).length > 0) next.defaults = diff
+    else delete next.defaults
+    if (Object.keys(next).length === 0) delete draft.archetypeOverrides[base.id]
+    else draft.archetypeOverrides[base.id] = next
+  }, undefined).changed
 }

@@ -7,9 +7,7 @@ import {
   DEVICE_KINDS,
   DEVICE_KIND_LABELS,
   MAP_ELEMENT_TYPE_LABELS,
-  TOKEN_SIDES,
   countLeaves,
-  TOKEN_SIDE_NAMES,
 } from '@/model'
 import type { MapElement } from '@/model'
 import { Button } from '@/components/ui/button'
@@ -19,15 +17,14 @@ import { normalizeRotation, type ElementPatch } from '../interaction'
 import { kindChangePatch } from '../areas'
 import { ungroupSelection } from '../mapCommands'
 import { updateElements } from '../mapActions'
-import { MAX_TOKEN_SIZE_M, MIN_TOKEN_SIZE_M, visionFor } from '../tokens'
-import { ArchetypeSelectField } from './ArchetypeSelectField'
+import { MAX_TOKEN_SIZE_M, MIN_TOKEN_SIZE_M } from '../tokens'
+import { TokenFields } from './TokenFields'
 import { selectedElements } from '../selection'
 import {
   CheckField,
   ColorField,
   NullableColorField,
   NumberField,
-  OptionalIntField,
   SegmentedField,
   Section,
   SelectField,
@@ -241,92 +238,7 @@ function TypeFields({ el }: { el: MapElement }) {
         </Section>
       )
     case 'token':
-      return (
-        <>
-          <Section title="Token">
-            <TextField label="Etykieta" maxLength={60} value={el.label} onCommit={(label) => set({ label })} />
-            <ArchetypeSelectField
-              value={el.archetypeId}
-              label={el.label}
-              onChange={(archetypeId) => set({ archetypeId })}
-            />
-            <SelectField
-              label="Strona"
-              value={el.side}
-              options={options(TOKEN_SIDES, TOKEN_SIDE_NAMES)}
-              onChange={(side) => set({ side })}
-            />
-            {el.side === 'player' && (
-              <NullableColorField
-                label="Kolor gracza"
-                noneLabel="Domyślny"
-                value={el.color}
-                fallback="#E8E2DC"
-                onCommit={(color) => set({ color })}
-              />
-            )}
-          </Section>
-          <Section title="Pole widzenia">
-            <CheckField
-              label="Pokaż stożek widzenia"
-              checked={el.vision !== null}
-              onChange={(on) => set({ vision: on ? visionFor(el.archetypeId) : null })}
-            />
-            {el.vision && (
-              <div className="grid grid-cols-2 gap-2">
-                <NumberField
-                  label="Kąt (°)"
-                  value={el.vision.angleDeg}
-                  min={10}
-                  max={360}
-                  decimals={0}
-                  onCommit={(angleDeg) => el.vision && set({ vision: { ...el.vision, angleDeg } })}
-                />
-                <NumberField
-                  label="Zasięg (m)"
-                  value={el.vision.rangeM}
-                  min={0.5}
-                  onCommit={(rangeM) => el.vision && set({ vision: { ...el.vision, rangeM } })}
-                />
-              </div>
-            )}
-          </Section>
-          <Section title="Statystyki">
-            <div className="grid grid-cols-2 gap-2">
-              <NumberField
-                label="HP"
-                value={el.hp.current}
-                decimals={0}
-                min={0}
-                max={el.hp.max}
-                onCommit={(current) => set({ hp: { ...el.hp, current } })}
-              />
-              <NumberField
-                label="HP maks."
-                value={el.hp.max}
-                decimals={0}
-                min={1}
-                onCommit={(max) => set({ hp: { current: Math.min(el.hp.current, max), max } })}
-              />
-              <OptionalIntField
-                label="REF (inicjatywa)"
-                value={el.reflexes}
-                min={0}
-                max={30}
-                onCommit={(reflexes) => set({ reflexes })}
-              />
-              <div className="col-span-2">
-                <CheckField
-                  label="Pokaż HP graczom"
-                  checked={el.showHpToPlayers}
-                  onChange={(showHpToPlayers) => set({ showHpToPlayers })}
-                />
-              </div>
-            </div>
-            <TextField label="Notatki" multiline maxLength={4000} value={el.notes} onCommit={(notes) => set({ notes })} />
-          </Section>
-        </>
-      )
+      return <TokenFields el={el} set={set} />
     case 'area':
       return (
         <Section title="Obszar">

@@ -1,3 +1,4 @@
+import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from '../editorStore'
 import { defaultInk, DEFAULT_TEXT_SIZE_M } from '../drawing'
 import {
@@ -56,6 +57,12 @@ export function createMapMenuActions(fitView: () => void): MapMenuActions {
       const ok = editable(ids)
       if (ok.length > 0) updateElements(ok, (el) => (el.type === 'token' ? { archetypeId } : undefined))
     },
+    saveAsArchetype: (id) => {
+      useEditorStore.getState().setSaveArchetypeTokenId(id)
+    },
+    updateArchetype: (id) => {
+      useEditorStore.getState().setUpdateArchetypeTokenId(id)
+    },
     setSide: (ids, side) => {
       const ok = editable(ids)
       if (ok.length > 0) updateElements(ok, (el) => (el.type === 'token' ? { side } : undefined))
@@ -63,7 +70,9 @@ export function createMapMenuActions(fitView: () => void): MapMenuActions {
     setVision: (ids, on) => {
       const ok = editable(ids)
       if (ok.length === 0) return
-      updateElements(ok, (el) => (el.type === 'token' ? { vision: on ? (el.vision ?? visionFor(el.archetypeId)) : null } : undefined))
+      const source = useProjectStore.getState().project
+      if (!source) return
+      updateElements(ok, (el) => (el.type === 'token' ? { vision: on ? (el.vision ?? visionFor(source, el.archetypeId)) : null } : undefined))
     },
     addToEncounter: (ids) => {
       addTokensToEncounter(ids)

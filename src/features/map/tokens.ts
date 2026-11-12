@@ -1,5 +1,5 @@
-import { DEFAULT_ARCHETYPE_VISION, DEFAULT_TOKEN_SIZE_M, newId, resolveArchetype } from '@/model'
-import type { ArchetypeShape, ArchetypeSource, TokenElement, TokenSide } from '@/model'
+import { DEFAULT_TOKEN_SIZE_M, newId, resolveArchetype } from '@/model'
+import type { ArchetypeShape, ArchetypeSource, ResolvedArchetype, TokenElement, TokenSide } from '@/model'
 import { snapToGrid, type Point } from './geometry'
 import type { GridSnap } from './interaction'
 
@@ -74,13 +74,34 @@ export function placementPoint(at: Point, grid: GridSnap, bypass: boolean): Poin
   }
 }
 
-export function defaultSide(archetypeId: string): TokenSide {
-  return archetypeId === 'player' ? 'player' : 'enemy'
+/** Side of a token placed from the archetype: its default, else player archetype -> player, else enemy. */
+export function defaultSide(archetype: Pick<ResolvedArchetype, 'id' | 'defaults'>): TokenSide {
+  return archetype.defaults.side ?? (archetype.id === 'player' ? 'player' : 'enemy')
 }
 
-export interface BuildTokenInput {
-  archetypeId: string
-  archetypeName: string
+/**
+ * Label of a token placed from the archetype. Player archetypes with their own name ("Vex") label
+ * the token with that name, numbered ("Vex 2") only when the name is already taken in the scene;
+ * everything else is numbered "<name> <n>".
+ */
+export function archetypeTokenLabel(
+  archetype: Pick<ResolvedArchetype, 'id' | 'name' | 'builtIn' | 'defaults'>,
+  existing: Iterable<string>,
+): string {
+  const labels = Array.from(existing)
+  if (defaultSide(archetype) === 'player' && !archetype.builtIn) {
+    const name = archetype.name.trim()
+    const taken = labels.some((l) => l.trim().toLowerCase() === name.toLowerCase())
+    if (!taken) return name
+    const used = new Set(labels.map((l) => l.trim().toLowerCase()))
+    let n = 2
+    while (used.has(`${name} ${n}`.toLowerCase())) n++
+    return `${name} ${n}`.slice(0, 60)
+  }
+  return nextTokenLabel(archetype.name, labels)
+}
+
+export interface TokenPlacement {
   at: Point
   grid: GridSnap
   bypass?: boolean
@@ -88,10 +109,12 @@ export interface BuildTokenInput {
   existingLabels: Iterable<string>
 }
 
-export function buildToken(input: BuildTokenInput): TokenElement {
-  const side = defaultSide(input.archetypeId)
+/** A new token with the archetype's defaults applied (side, colour, size, vision, HP, REF, notes, label). */
+export function createTokenFromArchetype(archetype: ResolvedArchetype, input: TokenPlacement): TokenElement {
+  const d = archetype.defaults
+  const side = defaultSide(archetype)
   const at = placementPoint(input.at, input.grid, input.bypass ?? false)
-  const vision = DEFAULT_ARCHETYPE_VISION[input.archetypeId]
+  const hpMax = d.hpMax ?? 10
   return {
     id: newId(),
     type: 'token',
@@ -100,16 +123,16 @@ export function buildToken(input: BuildTokenInput): TokenElement {
     rotation: 0,
     locked: false,
     hiddenFromPlayers: false,
-    size: DEFAULT_TOKEN_SIZE_M,
-    vision: vision ? { ...vision } : null,
-    archetypeId: input.archetypeId,
-    label: nextTokenLabel(input.archetypeName, input.existingLabels),
+    size: d.size ?? DEFAULT_TOKEN_SIZE_M,
+    vision: d.vision ? { ...d.vision } : null,
+    archetypeId: archetype.id,
+    label: archetypeTokenLabel(archetype, input.existingLabels),
     side,
-    notes: '',
-    hp: { current: 10, max: 10 },
-    reflexes: null,
+    notes: d.notes ?? '',
+    hp: { current: hpMax, max: hpMax },
+    reflexes: d.reflexes ?? null,
     showHpToPlayers: side === 'player',
-    color: null,
+    color: d.color ?? null,
   }
 }
 
@@ -169,6 +192,6 @@ export function visionWedgeRotation(angleDeg: number): number {
 }
 
 /** Cone for a token whose vision is switched on (the archetype's default, else a generic one). */
-export function visionFor(archetypeId: string): { angleDeg: number; rangeM: number } {
-  return { ...(DEFAULT_ARCHETYPE_VISION[archetypeId] ?? DEFAULT_VISION) }
+export function visionFor(source: ArchetypeSource, archetypeId: string): { angleDeg: number; rangeM: number } {
+  return { ...(resolveArchetype(source, archetypeId).defaults.vision ?? DEFAULT_VISION) }
 }

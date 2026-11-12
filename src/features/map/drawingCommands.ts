@@ -6,7 +6,7 @@ import { NO_LAYER_MESSAGE } from './imageMessages'
 import { addElement, updateElements } from './mapActions'
 import { getActiveScene } from './mapCommands'
 import { pickInsertTarget } from './selection'
-import { buildToken } from './tokens'
+import { createTokenFromArchetype } from './tokens'
 import { useProjectStore } from '@/store/projectStore'
 
 /** Store-aware glue of the drawing tools (one gesture = one project update). */
@@ -70,9 +70,7 @@ export function placeToken(archetypeId: string, at: { x: number; y: number }, by
   // numbering counts tokens inside groups too
   for (const { el } of flattenElements(scene.map)) if (el.type === 'token') labels.push(el.label)
   const grid = scene.map.grid
-  const token = buildToken({
-    archetypeId: archetype.id,
-    archetypeName: archetype.name,
+  const token = createTokenFromArchetype(archetype, {
     at,
     grid: { enabled: grid.snap, cellM: grid.metersPerCell },
     bypass,

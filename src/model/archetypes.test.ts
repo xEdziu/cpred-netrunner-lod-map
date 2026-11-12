@@ -140,3 +140,83 @@ describe('resolveArchetype', () => {
     expect(resolveArchetype(s, 'solo')).toMatchObject({ name: 'Solo', hidden: true })
   })
 })
+
+
+describe('archetype defaults', () => {
+  const source = (p: Partial<Pick<Project, 'customArchetypes' | 'archetypeOverrides'>> = {}) => ({
+    customArchetypes: [],
+    archetypeOverrides: {},
+    ...p,
+  })
+  const vex = { id: 'vex', name: 'Vex', shape: 'hexagon' as const, icon: 'skull', color: '#112233' }
+
+  it('moves the sniper vision into the built-in definition and gives players the player side', () => {
+    expect(resolveArchetype(source(), 'sniper').defaults).toEqual({ vision: { angleDeg: 30, rangeM: 40 } })
+    expect(resolveArchetype(source(), 'player').defaults).toEqual({ side: 'player' })
+    expect(resolveArchetype(source(), 'mook').defaults).toEqual({})
+  })
+
+  it('merges built-in definition < override key by key, with null masking a default', () => {
+    const o = { sniper: { defaults: { hpMax: 20, vision: null } } }
+    expect(resolveArchetype(source({ archetypeOverrides: o }), 'sniper').defaults).toEqual({ hpMax: 20, vision: null })
+    const o2 = { sniper: { defaults: { vision: { angleDeg: 60, rangeM: 10 } } } }
+    expect(resolveArchetype(source({ archetypeOverrides: o2 }), 'sniper').defaults.vision).toEqual({
+      angleDeg: 60,
+      rangeM: 10,
+    })
+    const o3 = { player: { defaults: { hpMax: 30 } } }
+    expect(resolveArchetype(source({ archetypeOverrides: o3 }), 'player').defaults).toEqual({
+      side: 'player',
+      hpMax: 30,
+    })
+  })
+
+  it('returns the defaults of a custom archetype (a copy)', () => {
+    const custom = { ...vex, defaults: { side: 'player' as const, hpMax: 25, color: '#abcdef' } }
+    const r = resolveArchetype(source({ customArchetypes: [custom] }), 'vex')
+    expect(r.defaults).toEqual(custom.defaults)
+    expect(r.defaults).not.toBe(custom.defaults)
+    expect(resolveArchetype(source({ customArchetypes: [vex] }), 'vex').defaults).toEqual({})
+  })
+
+  it('validates defaults with the token field constraints and round-trips them', () => {
+    const p = fresh()
+    p.customArchetypes = [
+      {
+        ...vex,
+        defaults: {
+          side: 'player',
+          size: 2,
+          vision: { angleDeg: 90, rangeM: 12 },
+          hpMax: 30,
+          reflexes: 7,
+          notes: 'n',
+          color: null,
+        },
+      },
+    ]
+    p.archetypeOverrides = { mook: { defaults: { hpMax: 12 } } }
+    const result = parseProjectText(serializeProject(p))
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.project.customArchetypes).toEqual(p.customArchetypes)
+    const bads = [
+      { size: 0 },
+      { hpMax: 0 },
+      { side: 'boss' },
+      { vision: { angleDeg: 5, rangeM: 1 } },
+      { color: 'red' },
+      { extra: 1 },
+    ]
+    for (const bad of bads) {
+      expect(parseProject({ ...fresh(), customArchetypes: [{ ...vex, defaults: bad }] }).ok).toBe(false)
+    }
+  })
+
+  it('parses old files whose archetypes have no defaults', () => {
+    const p = fresh()
+    p.customArchetypes = [vex]
+    const result = parseProject(JSON.parse(serializeProject(p)))
+    expect(result.ok).toBe(true)
+    if (result.ok) expect(result.project.customArchetypes[0].defaults).toBeUndefined()
+  })
+})
