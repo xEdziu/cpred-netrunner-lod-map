@@ -1,8 +1,11 @@
 import { create } from 'zustand'
 import type { MapElement } from '@/model'
-import type { View } from './geometry'
+import type { Point, Size, View } from './geometry'
 
-export type Tool = 'select' | 'hand'
+export type Tool = 'select' | 'hand' | 'rect' | 'ellipse' | 'line' | 'pen' | 'text' | 'image'
+
+/** Tools that create content by drawing on the canvas. */
+export const DRAWING_TOOLS: readonly Tool[] = ['rect', 'ellipse', 'line', 'pen', 'text']
 export type PanelTab = 'properties' | 'layers'
 
 /** Internal copy buffer (not the system clipboard). */
@@ -10,6 +13,22 @@ export interface Clipboard {
   elements: MapElement[]
   /** How many times it was pasted already; each paste shifts by one more grid cell. */
   pasteCount: number
+}
+
+/** Shape being drawn (world metres); rendered in the selection layer, never saved. */
+export type Draft =
+  | { kind: 'box'; shape: 'rect' | 'ellipse'; x: number; y: number; width: number; height: number }
+  | { kind: 'polygon'; points: Point[]; cursor: Point | null; closeHint: boolean }
+  | { kind: 'pen'; points: number[] }
+
+/** Open in-canvas text editor: a new text at `at`, or the existing element `elementId`. */
+export interface TextEdit {
+  elementId: string | null
+  at: Point
+  text: string
+  fontSize: number
+  color: string
+  rotation: number
 }
 
 /** Ephemeral editor UI state: never persisted, never part of undo history. */
@@ -23,6 +42,10 @@ export interface EditorState {
   /** Side panel as a sheet (below lg). */
   panelOpen: boolean
   panelTab: PanelTab
+  draft: Draft | null
+  textEdit: TextEdit | null
+  /** Pixel size of the canvas (for placing things in the middle of the viewport). */
+  canvasSize: Size | null
 
   setTool: (tool: Tool) => void
   setSelectedIds: (ids: string[]) => void
@@ -39,6 +62,9 @@ export interface EditorState {
   bumpPasteCount: () => void
   setPanelOpen: (open: boolean) => void
   setPanelTab: (tab: PanelTab) => void
+  setDraft: (draft: Draft | null) => void
+  setTextEdit: (edit: TextEdit | null) => void
+  setCanvasSize: (size: Size | null) => void
   reset: () => void
 }
 
@@ -50,6 +76,9 @@ const initial = {
   clipboard: null as Clipboard | null,
   panelOpen: false,
   panelTab: 'properties' as PanelTab,
+  draft: null as Draft | null,
+  textEdit: null as TextEdit | null,
+  canvasSize: null as Size | null,
 }
 
 export const useEditorStore = create<EditorState>()((set, get) => ({
@@ -76,5 +105,8 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
     set((s) => (s.clipboard ? { clipboard: { ...s.clipboard, pasteCount: s.clipboard.pasteCount + 1 } } : s)),
   setPanelOpen: (panelOpen) => set({ panelOpen }),
   setPanelTab: (panelTab) => set({ panelTab }),
+  setDraft: (draft) => set({ draft }),
+  setTextEdit: (textEdit) => set({ textEdit }),
+  setCanvasSize: (canvasSize) => set({ canvasSize }),
   reset: () => set({ ...initial, views: {} }),
 }))

@@ -7,6 +7,7 @@ import { useEditorStore } from '../editorStore'
 import {
   elementBBox,
   fitView,
+  PX_PER_METER,
   resizeView,
   unionBBox,
   viewScale,
@@ -20,6 +21,9 @@ import { SelectionLayer } from './SelectionLayer'
 import { useSelectionController } from './useSelectionController'
 import { GridLayer } from './GridLayer'
 import { usePanZoom } from './usePanZoom'
+import { useDrawingController } from './useDrawingController'
+import { useImageInput } from './useImageInput'
+import { TextEditorOverlay } from './TextEditorOverlay'
 import { ZoomControls } from './ZoomControls'
 
 // Touch drags (pinch, two-finger pan) keep producing events outside the dragged node.
@@ -121,6 +125,11 @@ export function MapCanvas({ scene, assets }: MapCanvasProps) {
     return () => observer.disconnect()
   }, [])
 
+  useEffect(() => {
+    useEditorStore.getState().setCanvasSize(size)
+  }, [size])
+  useEffect(() => () => useEditorStore.getState().setCanvasSize(null), [])
+
   // Canvas text must be re-measured once the webfont is available.
   useEffect(() => {
     let cancelled = false
@@ -189,6 +198,17 @@ export function MapCanvas({ scene, assets }: MapCanvasProps) {
     getScene,
   })
 
+  useDrawingController({
+    containerRef,
+    stageRef,
+    elementsLayerRef,
+    getView,
+    getScene,
+    sceneId: scene.id,
+    coarsePointer,
+  })
+  useImageInput(containerRef)
+
   // Scene switch (or first size): restore the stored view, otherwise fit to content.
   const hasSize = size !== null
   const sceneId = scene.id
@@ -198,6 +218,7 @@ export function MapCanvas({ scene, assets }: MapCanvasProps) {
     if (!current) return
     const stored = useEditorStore.getState().getView(sceneId)
     applyView(stored ?? fitView(contentBBox(sceneRef.current.map), current))
+    commitView(sceneId)
     return () => commitView(sceneId)
   }, [sceneId, hasSize, applyView, commitView])
   useEffect(
@@ -248,11 +269,13 @@ export function MapCanvas({ scene, assets }: MapCanvasProps) {
             selectedIds={selectedIds}
             colors={colors}
             coarsePointer={coarsePointer}
+            scale={PX_PER_METER * zoom}
             onTransformStart={onTransformStart}
             onTransformEnd={onTransformEnd}
           />
         </Stage>
       )}
+      <TextEditorOverlay elementsLayerRef={elementsLayerRef} />
       <ZoomControls
         zoom={zoom}
         onZoomIn={() => zoomBy(BUTTON_ZOOM_FACTOR)}

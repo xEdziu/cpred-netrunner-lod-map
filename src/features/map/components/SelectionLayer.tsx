@@ -7,6 +7,7 @@ import { elementBBox } from '../geometry'
 import { isTransformable, rotationSnapAngles, transformerConfig } from '../interaction'
 import { editableIds, selectedElements } from '../selection'
 import type { ThemeColors } from '../useThemeColors'
+import { DraftShape } from './DraftShape'
 
 const ROTATION_SNAPS = rotationSnapAngles()
 const HIGHLIGHT_PAD_M = 0.1
@@ -36,6 +37,8 @@ interface SelectionLayerProps {
   selectedIds: readonly string[]
   colors: ThemeColors
   coarsePointer: boolean
+  /** Pixels per metre of the current view. */
+  scale: number
   onTransformStart: () => void
   onTransformEnd: () => void
 }
@@ -50,6 +53,7 @@ export function SelectionLayer({
   selectedIds,
   colors,
   coarsePointer,
+  scale,
   onTransformStart,
   onTransformEnd,
 }: SelectionLayerProps) {
@@ -102,6 +106,7 @@ export function SelectionLayer({
           />
         )
       })}
+      <DraftShape colors={colors} scale={scale} />
       <Transformer
         ref={transformerRef}
         keepRatio={config.keepRatio}

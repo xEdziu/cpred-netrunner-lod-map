@@ -22,6 +22,15 @@ describe('resolveShortcut', () => {
     expect(resolveShortcut(key('Backspace'))).toEqual({ type: 'delete' })
     expect(resolveShortcut(key('Escape'))).toEqual({ type: 'deselect' })
   })
+  it('maps the drawing tool keys', () => {
+    const tools = { v: 'select', h: 'hand', r: 'rect', e: 'ellipse', l: 'line', p: 'pen', t: 'text', i: 'image' }
+    for (const [k, tool] of Object.entries(tools)) {
+      expect(resolveShortcut(key(k))).toEqual({ type: 'tool', tool })
+      expect(resolveShortcut(key(k.toUpperCase()))).toEqual({ type: 'tool', tool })
+      expect(resolveShortcut(key(k, { shiftKey: true }))).toBeNull()
+      expect(resolveShortcut(key(k, { altKey: true }))).toBeNull()
+    }
+  })
   it('maps ctrl combinations', () => {
     expect(resolveShortcut(key('d', { ctrlKey: true }))).toEqual({ type: 'duplicate' })
     expect(resolveShortcut(key('c', { metaKey: true }))).toEqual({ type: 'copy' })

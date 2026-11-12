@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { clampZoom, screenToWorld, viewScale, zoomAt, type Point, type View } from '../geometry'
-import type { Tool } from '../editorStore'
+import { DRAWING_TOOLS, type Tool } from '../editorStore'
 
 interface PanZoomOptions {
   containerRef: RefObject<HTMLDivElement | null>
@@ -58,7 +58,11 @@ export function usePanZoom(options: PanZoomOptions): void {
     }
     const updateCursor = () => {
       const handTool = ref.current.tool === 'hand'
-      setCursor(container, pan ? 'grabbing' : handTool || spaceDown ? 'grab' : '')
+      const drawing = DRAWING_TOOLS.includes(ref.current.tool)
+      setCursor(
+        container,
+        pan ? 'grabbing' : handTool || spaceDown ? 'grab' : drawing ? (ref.current.tool === 'text' ? 'text' : 'crosshair') : '',
+      )
     }
     const touchPair = (): [Point, Point] | null => {
       if (touches.size < 2) return null

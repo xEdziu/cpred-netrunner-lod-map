@@ -18,6 +18,8 @@ export function useEditorSync(project: Project | null): void {
     const editor = useEditorStore.getState()
     editor.clearSelection()
     editor.setActiveLayerId(null)
+    editor.setDraft(null)
+    editor.setTextEdit(null)
   }, [projectId, sceneId])
 
   useEffect(() => {

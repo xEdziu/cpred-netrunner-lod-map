@@ -43,3 +43,16 @@ it('prunes vanished selection and keeps an active layer', async () => {
   })
   await vi.waitFor(() => expect(useEditorStore.getState().selectedIds).toEqual([]))
 })
+
+it('offers every drawing tool with a Polish label and keeps „Obraz” as an action', async () => {
+  const user = userEvent.setup()
+  render(<MapView />)
+  for (const name of ['Zaznacz', 'Rączka', 'Prostokąt', 'Elipsa', 'Linia / wielokąt', 'Pióro', 'Tekst', 'Obraz']) {
+    expect(screen.getByRole('button', { name })).toBeInTheDocument()
+  }
+  await user.click(screen.getByRole('button', { name: 'Prostokąt' }))
+  expect(useEditorStore.getState().tool).toBe('rect')
+  expect(screen.getByRole('button', { name: 'Prostokąt' })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(screen.getByRole('button', { name: 'Obraz' }))
+  expect(useEditorStore.getState().tool).toBe('rect') // opens the file picker, no mode change
+})

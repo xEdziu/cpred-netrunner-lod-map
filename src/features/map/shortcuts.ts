@@ -11,6 +11,7 @@ import {
   selectAllOnActiveLayer,
 } from './mapCommands'
 import type { ReorderMode } from './mapActions'
+import { chooseTool } from './toolActions'
 
 export type ShortcutAction =
   | { type: 'tool'; tool: Tool }
@@ -30,6 +31,18 @@ export interface KeyInfo {
   metaKey: boolean
   altKey: boolean
   shiftKey: boolean
+}
+
+/** Tool shortcuts (lowercase key). */
+export const TOOL_KEYS: Record<string, Tool> = {
+  v: 'select',
+  h: 'hand',
+  r: 'rect',
+  e: 'ellipse',
+  l: 'line',
+  p: 'pen',
+  t: 'text',
+  i: 'image',
 }
 
 const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
@@ -67,8 +80,10 @@ export function resolveShortcut(e: KeyInfo): ShortcutAction | null {
   if (e.code === 'BracketLeft' || e.key === '[' || e.key === '{') {
     return { type: 'reorder', mode: e.shiftKey ? 'back' : 'backward' }
   }
-  if (!e.shiftKey && key === 'v') return { type: 'tool', tool: 'select' }
-  if (!e.shiftKey && key === 'h') return { type: 'tool', tool: 'hand' }
+  if (!e.shiftKey) {
+    const tool = TOOL_KEYS[key]
+    if (tool) return { type: 'tool', tool }
+  }
   return null
 }
 
@@ -77,7 +92,7 @@ export function runShortcut(action: ShortcutAction): boolean {
   const editor = useEditorStore.getState()
   switch (action.type) {
     case 'tool':
-      editor.setTool(action.tool)
+      chooseTool(action.tool)
       return true
     case 'delete':
       return deleteSelection() > 0
