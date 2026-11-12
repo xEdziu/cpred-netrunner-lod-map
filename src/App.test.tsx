@@ -8,6 +8,11 @@ import { getInitialTheme } from '@/lib/theme'
 import { createProject } from '@/model'
 import { useProjectStore } from '@/store/projectStore'
 
+// Konva cannot render in jsdom; the map view is covered by its own tests.
+vi.mock('@/features/map/components/MapView', () => ({
+  MapView: () => <div data-testid="map-view" />,
+}))
+
 beforeEach(() => {
   localStorage.clear()
   document.documentElement.classList.add('dark')
@@ -18,7 +23,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('renders the wordmark and three tabs, "Mapa" selected by default', () => {
+it('renders the wordmark and three tabs, "Mapa" selected by default', async () => {
   render(<App />)
   expect(screen.getByText('Netrunner')).toBeInTheDocument()
   expect(screen.getByRole('tab', { name: 'Mapa' })).toHaveAttribute(
@@ -30,9 +35,7 @@ it('renders the wordmark and three tabs, "Mapa" selected by default', () => {
     'false',
   )
   expect(screen.getByRole('tab', { name: 'Cyberdeck' })).toBeInTheDocument()
-  expect(
-    screen.getByText('Edytor mapy taktycznej pojawi się tutaj.'),
-  ).toBeInTheDocument()
+  expect(await screen.findByTestId('map-view')).toBeInTheDocument()
 })
 
 it('shows the Sieć panel after clicking its tab', async () => {

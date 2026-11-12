@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { AppBanners } from '@/components/app/AppBanners'
 import { AppHeader } from '@/components/app/AppHeader'
 import { ViewPlaceholder } from '@/components/app/ViewPlaceholder'
@@ -6,6 +7,11 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useUndoRedoShortcuts } from '@/hooks/useUndoRedoShortcuts'
 import { useProjectStore } from '@/store/projectStore'
+
+// Konva is heavy: keep the map editor in its own chunk.
+const MapView = lazy(() =>
+  import('@/features/map/components/MapView').then((m) => ({ default: m.MapView })),
+)
 
 const triggerClass =
   'h-full flex-none rounded-none px-5 font-heading text-base tracking-wide uppercase after:bg-primary group-data-horizontal/tabs:after:bottom-0'
@@ -39,10 +45,15 @@ export default function App() {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="mapa" className="min-h-0">
-            <ViewPlaceholder
-              title="Mapa"
-              description="Edytor mapy taktycznej pojawi się tutaj."
-            />
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center p-6 text-center font-heading text-xl tracking-wide uppercase" role="status">
+                  Wczytywanie mapy…
+                </div>
+              }
+            >
+              <MapView />
+            </Suspense>
           </TabsContent>
           <TabsContent value="siec" className="min-h-0">
             <ViewPlaceholder

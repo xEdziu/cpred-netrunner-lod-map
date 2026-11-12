@@ -1,0 +1,228 @@
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import Konva from 'konva'
+import { Layer, Stage } from 'react-konva'
+import type { Project, Scene } from '@/model'
+import { canvasInk } from '../canvasColors'
+import { useEditorStore } from '../editorStore'
+import {
+  elementBBox,
+  fitView,
+  resizeView,
+  unionBBox,
+  viewScale,
+  zoomAt,
+  type Size,
+  type View,
+} from '../geometry'
+import { useThemeColors, type ThemeColors } from '../useThemeColors'
+import { ElementNode } from './ElementNode'
+import { GridLayer } from './GridLayer'
+import { usePanZoom } from './usePanZoom'
+import { ZoomControls } from './ZoomControls'
+
+// Touch drags (pinch, two-finger pan) keep producing events outside the dragged node.
+Konva.hitOnDragEnabled = true
+
+const COMMIT_THROTTLE_MS = 150
+const BUTTON_ZOOM_FACTOR = 1.25
+
+interface SceneLayersProps {
+  map: Scene['map']
+  assets: Project['assets']
+  colors: ThemeColors
+  fontKey: string
+}
+
+/** Grid layer + element layer; memoised so zoom/pan label updates never re-render elements. */
+const SceneLayers = memo(function SceneLayers({ map, assets, colors, fontKey }: SceneLayersProps) {
+  return (
+    <>
+      <GridLayer grid={map.grid} background={map.background} />
+      <Layer>
+        {map.layers
+          .filter((layer) => layer.visible)
+          .flatMap((layer) =>
+            layer.elements.map((el) => (
+              <ElementNode
+                key={el.id}
+                element={el}
+                colors={colors}
+                fontKey={fontKey}
+                assetDataUrl={el.type === 'image' ? assets[el.assetId]?.dataUrl : undefined}
+              />
+            )),
+          )}
+      </Layer>
+    </>
+  )
+})
+
+function contentBBox(map: Scene['map']) {
+  return unionBBox(
+    map.layers.filter((l) => l.visible).flatMap((l) => l.elements.map(elementBBox)),
+  )
+}
+
+interface MapCanvasProps {
+  scene: Scene
+  assets: Project['assets']
+}
+
+export function MapCanvas({ scene, assets }: MapCanvasProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<Konva.Stage>(null)
+  const viewRef = useRef<View | null>(null)
+  const sceneRef = useRef(scene)
+  const sizeRef = useRef<Size | null>(null)
+  const commitTimer = useRef<number | null>(null)
+  const zoomFrame = useRef<number | null>(null)
+  const [size, setSize] = useState<Size | null>(null)
+  const [zoom, setZoom] = useState(1)
+  const [fontKey, setFontKey] = useState('')
+  const themeColors = useThemeColors()
+  const background = scene.map.background
+  const colors = useMemo<ThemeColors>(() => {
+    const ink = canvasInk(background)
+    return { ...themeColors, foreground: ink, mutedForeground: ink, background }
+  }, [themeColors, background])
+  const tool = useEditorStore((s) => s.tool)
+
+  useEffect(() => {
+    sceneRef.current = scene
+    sizeRef.current = size
+  })
+
+  // Stage follows the container size.
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const update = () => {
+      const w = Math.floor(el.clientWidth)
+      const h = Math.floor(el.clientHeight)
+      setSize((prev) => (prev && prev.width === w && prev.height === h ? prev : w > 0 && h > 0 ? { width: w, height: h } : prev))
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  // Canvas text must be re-measured once the webfont is available.
+  useEffect(() => {
+    let cancelled = false
+    document.fonts
+      ?.load("16px 'Jost Variable'")
+      .then(() => {
+        if (!cancelled) setFontKey('loaded')
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const applyView = useCallback((view: View) => {
+    const stage = stageRef.current
+    if (!stage) return
+    viewRef.current = view
+    const s = viewScale(view)
+    stage.position({ x: view.x, y: view.y })
+    stage.scale({ x: s, y: s })
+    if (zoomFrame.current === null) {
+      zoomFrame.current = requestAnimationFrame(() => {
+        zoomFrame.current = null
+        if (viewRef.current) setZoom(viewRef.current.zoom)
+      })
+    }
+  }, [])
+
+  const commitView = useCallback((sceneId: string) => {
+    if (commitTimer.current !== null) {
+      window.clearTimeout(commitTimer.current)
+      commitTimer.current = null
+    }
+    if (viewRef.current) useEditorStore.getState().setView(sceneId, viewRef.current)
+  }, [])
+
+  const getView = useCallback(() => viewRef.current ?? { x: 0, y: 0, zoom: 1 }, [])
+  const scheduleCommit = useCallback(() => {
+    if (commitTimer.current !== null) return
+    commitTimer.current = window.setTimeout(() => commitView(sceneRef.current.id), COMMIT_THROTTLE_MS)
+  }, [commitView])
+  const flushCommit = useCallback(() => commitView(sceneRef.current.id), [commitView])
+
+  // Container resize: keep the world point at the viewport centre fixed.
+  const prevSize = useRef<Size | null>(null)
+  useEffect(() => {
+    const prev = prevSize.current
+    prevSize.current = size
+    if (!prev || !size || !viewRef.current) return
+    if (prev.width === size.width && prev.height === size.height) return
+    applyView(resizeView(viewRef.current, prev, size))
+    scheduleCommit()
+  }, [size, applyView, scheduleCommit])
+
+  usePanZoom({ containerRef, tool, getView, applyView, scheduleCommit, flushCommit })
+
+  // Scene switch (or first size): restore the stored view, otherwise fit to content.
+  const hasSize = size !== null
+  const sceneId = scene.id
+  useLayoutEffect(() => {
+    if (!hasSize) return
+    const current = sizeRef.current
+    if (!current) return
+    const stored = useEditorStore.getState().getView(sceneId)
+    applyView(stored ?? fitView(contentBBox(sceneRef.current.map), current))
+    return () => commitView(sceneId)
+  }, [sceneId, hasSize, applyView, commitView])
+  useEffect(
+    () => () => {
+      if (zoomFrame.current !== null) cancelAnimationFrame(zoomFrame.current)
+    },
+    [],
+  )
+
+  const zoomBy = (factor: number) => {
+    if (!size) return
+    applyView(zoomAt(getView(), { x: size.width / 2, y: size.height / 2 }, factor))
+    flushCommit()
+  }
+  const reset = () => {
+    if (!size) return
+    const view = getView()
+    applyView(zoomAt(view, { x: size.width / 2, y: size.height / 2 }, 1 / view.zoom))
+    flushCommit()
+  }
+  const fit = () => {
+    if (!size) return
+    applyView(fitView(contentBBox(scene.map), size))
+    flushCommit()
+  }
+
+  const layers = useMemo(
+    () => <SceneLayers map={scene.map} assets={assets} colors={colors} fontKey={fontKey} />,
+    [scene.map, assets, colors, fontKey],
+  )
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative size-full touch-none overflow-hidden bg-background select-none"
+      data-testid="map-canvas"
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {size && (
+        <Stage ref={stageRef} width={size.width} height={size.height}>
+          {layers}
+        </Stage>
+      )}
+      <ZoomControls
+        zoom={zoom}
+        onZoomIn={() => zoomBy(BUTTON_ZOOM_FACTOR)}
+        onZoomOut={() => zoomBy(1 / BUTTON_ZOOM_FACTOR)}
+        onReset={reset}
+        onFit={fit}
+      />
+    </div>
+  )
+}
