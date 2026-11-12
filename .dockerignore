@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+.git
+.gitignore
+.gitattributes
+.claude
+.playwright-mcp
+.vscode
+.idea
+*.log
+.DS_Store
+Dockerfile
+docker-compose.yml
+.dockerignore
