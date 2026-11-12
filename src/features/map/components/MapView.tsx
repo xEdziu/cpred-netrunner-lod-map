@@ -1,9 +1,13 @@
-import { useEffect } from 'react'
 import { Hand, MousePointer2, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore, type Tool } from '../editorStore'
+import { MapSidePanel, PanelToggleButton } from '../panels/MapSidePanel'
+import { useMapShortcuts } from '../shortcuts'
+import { useEditorSync } from '../useEditorSync'
 import { MapCanvas } from './MapCanvas'
 
 const TOOLS: { tool: Tool; label: string; shortcut: string; Icon: LucideIcon }[] = [
@@ -35,6 +39,7 @@ function ToolbarStub() {
           <Icon />
         </Button>
       ))}
+      <PanelToggleButton className="size-10 shrink-0 pointer-coarse:size-11 lg:hidden md:mt-auto" />
     </div>
   )
 }
@@ -42,12 +47,13 @@ function ToolbarStub() {
 export function MapView() {
   const project = useProjectStore((s) => s.project)
   const scene = project?.scenes.find((s) => s.id === project.activeSceneId)
-  const sceneId = scene?.id
+  const isLg = useMediaQuery('(min-width: 1024px)')
+  const isMd = useMediaQuery('(min-width: 768px)')
+  const panelOpen = useEditorStore((s) => s.panelOpen)
+  const setPanelOpen = useEditorStore((s) => s.setPanelOpen)
 
-  // Selection belongs to a scene.
-  useEffect(() => {
-    useEditorStore.getState().setSelectedIds([])
-  }, [sceneId])
+  useEditorSync(project)
+  useMapShortcuts()
 
   if (!project || !scene) return null
   return (
@@ -56,6 +62,24 @@ export function MapView() {
       <div className="relative min-h-0 min-w-0 flex-1">
         <MapCanvas scene={scene} assets={project.assets} />
       </div>
+      {isLg ? (
+        <aside aria-label="Panel mapy" className="w-72 shrink-0 border-l bg-card">
+          <MapSidePanel />
+        </aside>
+      ) : (
+        <Sheet open={panelOpen} onOpenChange={setPanelOpen}>
+          <SheetContent
+            side={isMd ? 'right' : 'bottom'}
+            className="gap-0 p-0 data-[side=bottom]:h-[60dvh] data-[side=right]:w-80"
+          >
+            <SheetHeader className="sr-only">
+              <SheetTitle>Panel mapy</SheetTitle>
+              <SheetDescription>Właściwości zaznaczenia i warstwy mapy</SheetDescription>
+            </SheetHeader>
+            <MapSidePanel />
+          </SheetContent>
+        </Sheet>
+      )}
     </div>
   )
 }

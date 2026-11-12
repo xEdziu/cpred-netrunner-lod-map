@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import Konva from 'konva'
 import { Layer, Stage } from 'react-konva'
 import type { Project, Scene } from '@/model'
@@ -16,6 +16,8 @@ import {
 } from '../geometry'
 import { useThemeColors, type ThemeColors } from '../useThemeColors'
 import { ElementNode } from './ElementNode'
+import { SelectionLayer } from './SelectionLayer'
+import { useSelectionController } from './useSelectionController'
 import { GridLayer } from './GridLayer'
 import { usePanZoom } from './usePanZoom'
 import { ZoomControls } from './ZoomControls'
@@ -31,14 +33,15 @@ interface SceneLayersProps {
   assets: Project['assets']
   colors: ThemeColors
   fontKey: string
+  elementsLayerRef: RefObject<Konva.Layer | null>
 }
 
 /** Grid layer + element layer; memoised so zoom/pan label updates never re-render elements. */
-const SceneLayers = memo(function SceneLayers({ map, assets, colors, fontKey }: SceneLayersProps) {
+const SceneLayers = memo(function SceneLayers({ map, assets, colors, fontKey, elementsLayerRef }: SceneLayersProps) {
   return (
     <>
       <GridLayer grid={map.grid} background={map.background} />
-      <Layer>
+      <Layer ref={elementsLayerRef}>
         {map.layers
           .filter((layer) => layer.visible)
           .flatMap((layer) =>
@@ -48,6 +51,7 @@ const SceneLayers = memo(function SceneLayers({ map, assets, colors, fontKey }: 
                 element={el}
                 colors={colors}
                 fontKey={fontKey}
+                interactive={!layer.locked && !el.locked}
                 assetDataUrl={el.type === 'image' ? assets[el.assetId]?.dataUrl : undefined}
               />
             )),
@@ -86,8 +90,18 @@ export function MapCanvas({ scene, assets }: MapCanvasProps) {
     return { ...themeColors, foreground: ink, mutedForeground: ink, background }
   }, [themeColors, background])
   const tool = useEditorStore((s) => s.tool)
+  const selectedIds = useEditorStore((s) => s.selectedIds)
+  const elementsLayerRef = useRef<Konva.Layer>(null)
+  const selectionLayerRef = useRef<Konva.Layer>(null)
+  const transformerRef = useRef<Konva.Transformer>(null)
+  const marqueeRef = useRef<Konva.Rect>(null)
+  const coarsePointer = useMemo(
+    () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches,
+    [],
+  )
 
-  useEffect(() => {
+  // Layout effect so the refs are current before the view-restoring layout effect below runs.
+  useLayoutEffect(() => {
     sceneRef.current = scene
     sizeRef.current = size
   })
@@ -163,6 +177,17 @@ export function MapCanvas({ scene, assets }: MapCanvasProps) {
   }, [size, applyView, scheduleCommit])
 
   usePanZoom({ containerRef, tool, getView, applyView, scheduleCommit, flushCommit })
+  const getScene = useCallback(() => sceneRef.current, [])
+  const { onTransformStart, onTransformEnd } = useSelectionController({
+    containerRef,
+    stageRef,
+    elementsLayerRef,
+    selectionLayerRef,
+    transformerRef,
+    marqueeRef,
+    getView,
+    getScene,
+  })
 
   // Scene switch (or first size): restore the stored view, otherwise fit to content.
   const hasSize = size !== null
@@ -200,7 +225,7 @@ export function MapCanvas({ scene, assets }: MapCanvasProps) {
   }
 
   const layers = useMemo(
-    () => <SceneLayers map={scene.map} assets={assets} colors={colors} fontKey={fontKey} />,
+    () => <SceneLayers map={scene.map} assets={assets} colors={colors} fontKey={fontKey} elementsLayerRef={elementsLayerRef} />,
     [scene.map, assets, colors, fontKey],
   )
 
@@ -214,6 +239,18 @@ export function MapCanvas({ scene, assets }: MapCanvasProps) {
       {size && (
         <Stage ref={stageRef} width={size.width} height={size.height}>
           {layers}
+          <SelectionLayer
+            layerRef={selectionLayerRef}
+            elementsLayerRef={elementsLayerRef}
+            transformerRef={transformerRef}
+            marqueeRef={marqueeRef}
+            map={scene.map}
+            selectedIds={selectedIds}
+            colors={colors}
+            coarsePointer={coarsePointer}
+            onTransformStart={onTransformStart}
+            onTransformEnd={onTransformEnd}
+          />
         </Stage>
       )}
       <ZoomControls

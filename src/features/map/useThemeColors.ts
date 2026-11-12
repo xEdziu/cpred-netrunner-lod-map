@@ -7,6 +7,7 @@ export interface ThemeColors {
   primary: string
   mutedForeground: string
   net: string
+  ring: string
 }
 
 const FALLBACK: ThemeColors = {
@@ -16,6 +17,7 @@ const FALLBACK: ThemeColors = {
   primary: '#CD2417',
   mutedForeground: '#A89C98',
   net: '#7FB0DC',
+  ring: '#E42318',
 }
 
 const VARS: Record<keyof ThemeColors, string> = {
@@ -25,6 +27,7 @@ const VARS: Record<keyof ThemeColors, string> = {
   primary: '--primary',
   mutedForeground: '--muted-foreground',
   net: '--net',
+  ring: '--ring',
 }
 
 function readColors(): ThemeColors {

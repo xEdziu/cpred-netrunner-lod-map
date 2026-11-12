@@ -23,3 +23,23 @@ it('wires the toolbar to the editor tool', async () => {
   expect(screen.getByRole('button', { name: 'Rączka' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByTestId('canvas')).toBeInTheDocument()
 })
+
+it('opens the properties/layers panel as a sheet below lg', async () => {
+  const user = userEvent.setup()
+  render(<MapView />)
+  await user.click(screen.getByRole('button', { name: 'Właściwości i warstwy' }))
+  expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: 'Warstwy' })).toBeInTheDocument()
+})
+
+it('prunes vanished selection and keeps an active layer', async () => {
+  const project = useProjectStore.getState().project!
+  const layer = project.scenes[0].map.layers[0]
+  render(<MapView />)
+  expect(useEditorStore.getState().activeLayerId).toBe(layer.id)
+  useEditorStore.getState().setSelectedIds(['ghost'])
+  useProjectStore.getState().updateProject((p) => {
+    p.scenes[0].map.background = '#101010'
+  })
+  await vi.waitFor(() => expect(useEditorStore.getState().selectedIds).toEqual([]))
+})

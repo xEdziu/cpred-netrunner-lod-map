@@ -22,3 +22,10 @@ export function gridColors(background: string): { minor: string; strong: string 
   const base = isLightColor(background) ? '0, 0, 0' : '255, 255, 255'
   return { minor: `rgba(${base}, 0.12)`, strong: `rgba(${base}, 0.25)` }
 }
+
+/** `#RRGGBB` as an rgba() string; other formats are returned unchanged. */
+export function withAlpha(color: string, alpha: number): string {
+  if (!/^#[0-9a-fA-F]{6}$/.test(color)) return color
+  const n = parseInt(color.slice(1), 16)
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`
+}
