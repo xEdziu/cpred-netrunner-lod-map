@@ -24,6 +24,7 @@ export interface ProjectState {
   importProject: (project: Project) => Promise<Project>
   deleteProject: (id: string) => Promise<void>
   reloadCurrentProject: () => Promise<void>
+  dismissLoadError: () => void
   renameProject: (name: string) => void
   addScene: (name?: string) => void
   renameScene: (id: string, name: string) => void
@@ -164,6 +165,10 @@ export const useProjectStore = create<ProjectState>()(
             const [next] = await db.listProjects()
             if (!next || !(await get().openProject(next.id))) await get().newProject()
           }
+        },
+
+        dismissLoadError() {
+          set({ loadError: null })
         },
 
         renameProject(name) {

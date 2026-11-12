@@ -32,7 +32,7 @@ export function ThemeToggle() {
           size="icon"
           aria-label={label}
           onClick={toggle}
-          className="text-primary-foreground hover:bg-black/20 hover:text-primary-foreground focus-visible:ring-primary-foreground/60"
+          className="size-8 text-primary-foreground hover:bg-black/20 hover:text-primary-foreground pointer-coarse:size-11 focus-visible:ring-primary-foreground/60"
         >
           {theme === 'dark' ? <Sun /> : <Moon />}
         </Button>

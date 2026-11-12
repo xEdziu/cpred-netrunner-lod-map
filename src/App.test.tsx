@@ -5,10 +5,13 @@ import App from './App'
 import { ThemeToggle } from '@/components/app/ThemeToggle'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { getInitialTheme } from '@/lib/theme'
+import { createProject } from '@/model'
+import { useProjectStore } from '@/store/projectStore'
 
 beforeEach(() => {
   localStorage.clear()
   document.documentElement.classList.add('dark')
+  useProjectStore.setState({ project: createProject('Test'), status: 'ready' })
 })
 
 afterEach(() => {

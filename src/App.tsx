@@ -1,16 +1,28 @@
+import { AppBanners } from '@/components/app/AppBanners'
 import { AppHeader } from '@/components/app/AppHeader'
 import { ViewPlaceholder } from '@/components/app/ViewPlaceholder'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { useUndoRedoShortcuts } from '@/hooks/useUndoRedoShortcuts'
+import { useProjectStore } from '@/store/projectStore'
 
 const triggerClass =
   'h-full flex-none rounded-none px-5 font-heading text-base tracking-wide uppercase after:bg-primary group-data-horizontal/tabs:after:bottom-0'
 
 export default function App() {
+  useUndoRedoShortcuts()
+  const loading = useProjectStore((s) => s.status === 'loading')
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col overflow-hidden">
         <AppHeader />
+        <AppBanners />
+        {loading ? (
+          <div className="flex min-h-0 flex-1 items-center justify-center p-6 text-center font-heading text-xl tracking-wide uppercase" role="status">
+            Wczytywanie projektu…
+          </div>
+        ) : (
         <Tabs defaultValue="mapa" className="min-h-0 flex-1 gap-0">
           <TabsList
             variant="line"
@@ -46,7 +58,9 @@ export default function App() {
             />
           </TabsContent>
         </Tabs>
+        )}
       </div>
+      <Toaster position="bottom-center" />
     </TooltipProvider>
   )
 }
