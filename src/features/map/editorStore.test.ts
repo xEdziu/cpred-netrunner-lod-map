@@ -24,3 +24,38 @@ describe('editorStore', () => {
     expect(useEditorStore.getState().selectedIds).toEqual(['x'])
   })
 })
+
+describe('selection helpers', () => {
+  it('toggles and clears', () => {
+    const s = useEditorStore.getState()
+    s.toggleSelected('a')
+    s.toggleSelected('b')
+    s.toggleSelected('a')
+    expect(useEditorStore.getState().selectedIds).toEqual(['b'])
+    useEditorStore.getState().clearSelection()
+    expect(useEditorStore.getState().selectedIds).toEqual([])
+  })
+  it('prunes vanished ids and keeps the array identity when nothing changed', () => {
+    useEditorStore.getState().setSelectedIds(['a', 'b', 'c'])
+    const before = useEditorStore.getState().selectedIds
+    useEditorStore.getState().pruneSelection(new Set(['a', 'b', 'c', 'd']))
+    expect(useEditorStore.getState().selectedIds).toBe(before)
+    useEditorStore.getState().pruneSelection(new Set(['b']))
+    expect(useEditorStore.getState().selectedIds).toEqual(['b'])
+  })
+  it('keeps a clipboard with a paste counter and clears it on reset', () => {
+    useEditorStore.getState().bumpPasteCount() // no clipboard: no-op
+    expect(useEditorStore.getState().clipboard).toBeNull()
+    useEditorStore.getState().setClipboard({ elements: [], pasteCount: 0 })
+    useEditorStore.getState().bumpPasteCount()
+    expect(useEditorStore.getState().clipboard?.pasteCount).toBe(1)
+    useEditorStore.getState().reset()
+    expect(useEditorStore.getState().clipboard).toBeNull()
+  })
+  it('tracks the side panel', () => {
+    useEditorStore.getState().setPanelOpen(true)
+    useEditorStore.getState().setPanelTab('layers')
+    expect(useEditorStore.getState().panelOpen).toBe(true)
+    expect(useEditorStore.getState().panelTab).toBe('layers')
+  })
+})

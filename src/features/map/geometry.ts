@@ -36,6 +36,8 @@ export const DEVICE_SIZE = 1
 export const ACCESS_POINT_RADIUS = 0.3
 /** Konva Text line height multiplier used by the text renderer. */
 export const TEXT_LINE_HEIGHT = 1.2
+/** Text nodes are drawn at this multiple of the font size under a 1/TEXT_SUPER scale. */
+export const TEXT_SUPER = 100
 const TEXT_CHAR_WIDTH = 0.55
 
 export function clampZoom(zoom: number): number {
