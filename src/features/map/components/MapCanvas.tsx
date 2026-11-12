@@ -25,6 +25,8 @@ import { useDrawingController } from './useDrawingController'
 import { useImageInput } from './useImageInput'
 import { TextEditorOverlay } from './TextEditorOverlay'
 import { ZoomControls } from './ZoomControls'
+import { ContextMenuHost } from '@/components/context-menu'
+import { useMapContextMenu } from '../contextMenu/useMapContextMenu'
 
 // Touch drags (pinch, two-finger pan) keep producing events outside the dragged node.
 Konva.hitOnDragEnabled = true
@@ -185,8 +187,23 @@ export function MapCanvas({ scene, assets }: MapCanvasProps) {
     scheduleCommit()
   }, [size, applyView, scheduleCommit])
 
-  usePanZoom({ containerRef, tool, getView, applyView, scheduleCommit, flushCommit })
   const getScene = useCallback(() => sceneRef.current, [])
+  const fit = () => {
+    if (!size) return
+    applyView(fitView(contentBBox(scene.map), size))
+    flushCommit()
+  }
+  // before the other pointer hooks: the long-press must see pointerdown first
+  const { menu, close: closeMenu } = useMapContextMenu({
+    containerRef,
+    stageRef,
+    elementsLayerRef,
+    getView,
+    getScene,
+    fitView: fit,
+  })
+
+  usePanZoom({ containerRef, tool, getView, applyView, scheduleCommit, flushCommit })
   const { onTransformStart, onTransformEnd } = useSelectionController({
     containerRef,
     stageRef,
@@ -239,12 +256,6 @@ export function MapCanvas({ scene, assets }: MapCanvasProps) {
     applyView(zoomAt(view, { x: size.width / 2, y: size.height / 2 }, 1 / view.zoom))
     flushCommit()
   }
-  const fit = () => {
-    if (!size) return
-    applyView(fitView(contentBBox(scene.map), size))
-    flushCommit()
-  }
-
   const layers = useMemo(
     () => <SceneLayers map={scene.map} assets={assets} colors={colors} fontKey={fontKey} elementsLayerRef={elementsLayerRef} />,
     [scene.map, assets, colors, fontKey],
@@ -255,7 +266,6 @@ export function MapCanvas({ scene, assets }: MapCanvasProps) {
       ref={containerRef}
       className="relative size-full touch-none overflow-hidden bg-background select-none"
       data-testid="map-canvas"
-      onContextMenu={(e) => e.preventDefault()}
     >
       {size && (
         <Stage ref={stageRef} width={size.width} height={size.height}>
@@ -276,6 +286,12 @@ export function MapCanvas({ scene, assets }: MapCanvasProps) {
         </Stage>
       )}
       <TextEditorOverlay elementsLayerRef={elementsLayerRef} />
+      <ContextMenuHost
+        position={menu?.position ?? null}
+        items={menu?.items ?? []}
+        ignoreSelectMs={menu?.ignoreSelectMs}
+        onClose={closeMenu}
+      />
       <ZoomControls
         zoom={zoom}
         onZoomIn={() => zoomBy(BUTTON_ZOOM_FACTOR)}

@@ -338,6 +338,18 @@ export function alignElements(ids: readonly string[], mode: AlignMode): boolean 
   }, undefined).changed
 }
 
+// ------------------------------------------------------------------ grid
+
+/** Toggles grid visibility / snapping of the active scene (one undo step). */
+export function setGridOptions(options: { visible?: boolean; snap?: boolean }): boolean {
+  return edit((draft) => {
+    const scene = activeScene(draft)
+    if (!scene) return
+    if (options.visible !== undefined) scene.map.grid.visible = options.visible
+    if (options.snap !== undefined) scene.map.grid.snap = options.snap
+  }, undefined).changed
+}
+
 // ------------------------------------------------------------------ clipboard
 
 /** Copies elements (z-order) into the editor clipboard. Not a project edit. */

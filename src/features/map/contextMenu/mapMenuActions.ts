@@ -1,0 +1,109 @@
+import { useEditorStore } from '../editorStore'
+import { defaultInk, DEFAULT_TEXT_SIZE_M } from '../drawing'
+import {
+  alignElements,
+  copyElements,
+  deleteElements,
+  duplicateElements,
+  moveToLayer,
+  reorderElements,
+  setGridOptions,
+  setHidden,
+  setLocked,
+} from '../mapActions'
+import { getActiveScene, pasteClipboard, selectAllOnActiveLayer } from '../mapCommands'
+import { editableIds, findElement } from '../selection'
+import type { MapMenuActions } from './mapMenu'
+
+/** Ids of `ids` the GM may edit right now (visible/unlocked layer, unlocked element). */
+function editable(ids: string[]): string[] {
+  const scene = getActiveScene()
+  return scene ? editableIds(scene.map, ids) : []
+}
+
+/** Menu actions over the project / editor stores; `fitView` belongs to the canvas, so it is passed in. */
+export function createMapMenuActions(fitView: () => void): MapMenuActions {
+  return {
+    paste: (at) => {
+      pasteClipboard(at)
+    },
+    addText: (at) => {
+      const scene = getActiveScene()
+      if (!scene) return
+      useEditorStore.getState().setTextEdit({
+        elementId: null,
+        at,
+        text: '',
+        fontSize: DEFAULT_TEXT_SIZE_M,
+        color: defaultInk(scene.map.background),
+        rotation: 0,
+      })
+    },
+    setGridVisible: (visible) => {
+      setGridOptions({ visible })
+    },
+    setSnap: (snap) => {
+      setGridOptions({ snap })
+    },
+    selectAll: () => {
+      selectAllOnActiveLayer()
+    },
+    fitView,
+    openProperties: () => {
+      const editor = useEditorStore.getState()
+      editor.setPanelTab('properties')
+      editor.setPanelOpen(true)
+    },
+    editText: (id) => {
+      const scene = getActiveScene()
+      const found = scene ? findElement(scene.map, id) : undefined
+      if (!found || found.el.type !== 'text') return
+      const { el } = found
+      const editor = useEditorStore.getState()
+      editor.setSelectedIds([id])
+      editor.setTextEdit({
+        elementId: id,
+        at: { x: el.x, y: el.y },
+        text: el.text,
+        fontSize: el.fontSize,
+        color: el.color,
+        rotation: el.rotation,
+      })
+    },
+    duplicate: (ids) => {
+      const scene = getActiveScene()
+      const ok = editable(ids)
+      if (!scene || ok.length === 0) return
+      const cell = scene.map.grid.metersPerCell
+      const created = duplicateElements(ok, { x: cell, y: cell })
+      if (created.length > 0) useEditorStore.getState().setSelectedIds(created)
+    },
+    copy: (ids) => {
+      const ok = editable(ids)
+      if (ok.length > 0) copyElements(ok)
+    },
+    reorder: (ids, mode) => {
+      const ok = editable(ids)
+      if (ok.length > 0) reorderElements(ok, mode)
+    },
+    setLocked: (ids, locked) => {
+      setLocked(ids, locked)
+    },
+    setHidden: (ids, hidden) => {
+      setHidden(ids, hidden)
+    },
+    moveToLayer: (ids, layerId) => {
+      const ok = editable(ids)
+      if (ok.length > 0) moveToLayer(ok, layerId)
+    },
+    align: (ids, mode) => {
+      alignElements(editable(ids), mode)
+    },
+    remove: (ids) => {
+      const ok = editable(ids)
+      if (ok.length === 0) return
+      deleteElements(ok)
+      useEditorStore.getState().clearSelection()
+    },
+  }
+}

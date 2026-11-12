@@ -1,0 +1,215 @@
+import { describe, expect, it, vi } from 'vitest'
+import { isAction, isLabel, isSeparator, isSubmenu, type MenuItem } from '@/components/context-menu'
+import { createProject, type MapElement, type TacticalMap } from '@/model'
+import { buildMapMenu, type MapMenuActions, type MapMenuContext, type MapMenuTarget } from './mapMenu'
+import { hitLockedElement, resolveMenuTarget } from './menuTarget'
+
+const rect = (id: string, x = 0, y = 0, extra: Partial<MapElement> = {}): MapElement =>
+  ({
+    id,
+    type: 'rect',
+    x,
+    y,
+    rotation: 0,
+    locked: false,
+    hiddenFromPlayers: false,
+    width: 2,
+    height: 2,
+    stroke: '#ffffff',
+    fill: null,
+    strokeWidth: 0.1,
+    ...extra,
+  }) as MapElement
+
+const text = (id: string): MapElement =>
+  ({
+    id,
+    type: 'text',
+    x: 0,
+    y: 0,
+    rotation: 0,
+    locked: false,
+    hiddenFromPlayers: false,
+    text: 'hej',
+    fontSize: 0.6,
+    color: '#fff',
+  }) as MapElement
+
+function makeMap(elements: MapElement[], extraLayer = true): TacticalMap {
+  const map = structuredClone(createProject('T').scenes[0].map)
+  map.layers[0].elements = elements
+  if (extraLayer) map.layers.push({ id: 'L2', name: 'Druga', visible: true, locked: false, elements: [] })
+  return map
+}
+
+const actions = (): MapMenuActions =>
+  Object.fromEntries(
+    [
+      'paste', 'addText', 'setGridVisible', 'setSnap', 'selectAll', 'fitView', 'openProperties', 'editText',
+      'duplicate', 'copy', 'reorder', 'setLocked', 'setHidden', 'moveToLayer', 'align', 'remove',
+    ].map((k) => [k, vi.fn()]),
+  ) as unknown as MapMenuActions
+
+const ctx = (map: TacticalMap, hasClipboard = false, a = actions()): MapMenuContext => ({ map, hasClipboard, actions: a })
+const labels = (items: MenuItem[]) =>
+  items.map((i) => (isSeparator(i) ? '---' : isLabel(i) ? `[${i.label}]` : i.label))
+const find = (items: MenuItem[], id: string): MenuItem | undefined =>
+  items.find((i) => 'id' in i && i.id === id)
+const canvas: MapMenuTarget = { kind: 'canvas', world: { x: 3, y: 4 } }
+
+describe('canvas menu', () => {
+  it('lists the canvas items in order', () => {
+    const items = buildMapMenu(canvas, ctx(makeMap([])))
+    expect(labels(items)).toEqual([
+      'Wklej', 'Dodaj tekst tutaj', '---', 'Ukryj siatkę', 'Przyciąganie do siatki', '---', 'Zaznacz wszystko', 'Dopasuj widok',
+    ])
+  })
+
+  it('disables Wklej for an empty clipboard and pastes at the click point otherwise', () => {
+    const empty = find(buildMapMenu(canvas, ctx(makeMap([]), false)), 'paste')
+    expect(empty && isAction(empty) && empty.disabled).toBe(true)
+
+    const a = actions()
+    const full = find(buildMapMenu(canvas, ctx(makeMap([]), true, a)), 'paste')
+    expect(full && isAction(full)).toBe(true)
+    if (full && isAction(full)) {
+      expect(full.disabled).toBeFalsy()
+      expect(full.shortcut).toBe('Ctrl+V')
+      full.onSelect()
+    }
+    expect(a.paste).toHaveBeenCalledWith({ x: 3, y: 4 })
+  })
+
+  it('toggles grid visibility and snapping with a check state', () => {
+    const map = makeMap([])
+    map.grid.visible = false
+    map.grid.snap = true
+    const a = actions()
+    const items = buildMapMenu(canvas, ctx(map, false, a))
+    const grid = find(items, 'grid-visible')
+    const snap = find(items, 'grid-snap')
+    expect(grid && isAction(grid) && grid.label).toBe('Pokaż siatkę')
+    expect(snap && isAction(snap) && snap.checked).toBe(true)
+    if (grid && isAction(grid)) grid.onSelect()
+    if (snap && isAction(snap)) snap.onSelect()
+    expect(a.setGridVisible).toHaveBeenCalledWith(true)
+    expect(a.setSnap).toHaveBeenCalledWith(false)
+  })
+})
+
+describe('single element menu', () => {
+  const map = makeMap([rect('r1')])
+  const target: MapMenuTarget = { kind: 'elements', ids: ['r1'] }
+
+  it('lists the element items with Usuń last after a separator', () => {
+    const items = buildMapMenu(target, ctx(map))
+    expect(labels(items)).toEqual([
+      'Właściwości', '---', 'Duplikuj', 'Kopiuj', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
+    ])
+    const del = items[items.length - 1]
+    expect(isAction(del) && del.destructive).toBe(true)
+    expect(isAction(del) && del.shortcut).toBe('Delete')
+  })
+
+  it('has the order submenu with shortcut hints', () => {
+    const order = find(buildMapMenu(target, ctx(map)), 'order')
+    expect(order && isSubmenu(order)).toBe(true)
+    if (order && isSubmenu(order)) {
+      expect(labels(order.items)).toEqual(['Na wierzch', 'Wyżej', 'Niżej', 'Na spód'])
+    }
+  })
+
+  it('lists layers top first and disables the current one', () => {
+    const sub = find(buildMapMenu(target, ctx(map)), 'move-layer')
+    if (!sub || !isSubmenu(sub)) throw new Error('no submenu')
+    expect(labels(sub.items)).toEqual(['Druga', map.layers[0].name])
+    expect(sub.items.map((i) => isAction(i) && !!i.disabled)).toEqual([false, true])
+  })
+
+  it('wires actions with the target ids', () => {
+    const a = actions()
+    const items = buildMapMenu(target, ctx(map, false, a))
+    for (const id of ['properties', 'duplicate', 'copy', 'lock', 'hide', 'delete']) {
+      const it = find(items, id)
+      if (it && isAction(it)) it.onSelect()
+    }
+    expect(a.openProperties).toHaveBeenCalled()
+    expect(a.duplicate).toHaveBeenCalledWith(['r1'])
+    expect(a.copy).toHaveBeenCalledWith(['r1'])
+    expect(a.setLocked).toHaveBeenCalledWith(['r1'], true)
+    expect(a.setHidden).toHaveBeenCalledWith(['r1'], true)
+    expect(a.remove).toHaveBeenCalledWith(['r1'])
+  })
+
+  it('offers Odblokuj / Pokaż graczom for locked / hidden elements and disables editing', () => {
+    const locked = makeMap([rect('r1', 0, 0, { locked: true, hiddenFromPlayers: true })])
+    const items = buildMapMenu(target, ctx(locked))
+    const lock = find(items, 'lock')
+    const hide = find(items, 'hide')
+    const dup = find(items, 'duplicate')
+    expect(lock && isAction(lock) && lock.label).toBe('Odblokuj')
+    expect(lock && isAction(lock) && lock.disabled).toBeFalsy()
+    expect(hide && isAction(hide) && hide.label).toBe('Pokaż graczom')
+    expect(dup && isAction(dup) && dup.disabled).toBe(true)
+  })
+
+  it('adds Edytuj tekst for text elements only', () => {
+    const t = makeMap([text('t1')])
+    const a = actions()
+    const items = buildMapMenu({ kind: 'elements', ids: ['t1'] }, ctx(t, false, a))
+    const edit = find(items, 'edit-text')
+    expect(edit && isAction(edit)).toBe(true)
+    if (edit && isAction(edit)) edit.onSelect()
+    expect(a.editText).toHaveBeenCalledWith('t1')
+    expect(find(buildMapMenu(target, ctx(map)), 'edit-text')).toBeUndefined()
+  })
+})
+
+describe('multi-selection menu', () => {
+  const map = makeMap([rect('r1'), rect('r2', 5, 5)])
+  const target: MapMenuTarget = { kind: 'elements', ids: ['r1', 'r2'] }
+
+  it('starts with the count and has no Właściwości', () => {
+    const items = buildMapMenu(target, ctx(map))
+    expect(labels(items)).toEqual([
+      '[Zaznaczono: 2]', '---', 'Wyrównaj', 'Duplikuj', 'Kopiuj', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
+    ])
+  })
+
+  it('aligns through the submenu', () => {
+    const a = actions()
+    const align = find(buildMapMenu(target, ctx(map, false, a)), 'align')
+    if (!align || !isSubmenu(align)) throw new Error('no align')
+    expect(labels(align.items)).toEqual([
+      'Do lewej', 'Do środka w poziomie', 'Do prawej', 'Do góry', 'Do środka w pionie', 'Do dołu',
+    ])
+    const bottom = align.items[5]
+    if (isAction(bottom)) bottom.onSelect()
+    expect(a.align).toHaveBeenCalledWith(['r1', 'r2'], 'bottom')
+  })
+})
+
+describe('menu target resolution', () => {
+  const existing = new Set(['a', 'b', 'c'])
+  const world = { x: 1, y: 2 }
+
+  it('empty ground is the canvas with the world point', () => {
+    expect(resolveMenuTarget(null, ['a'], world, existing)).toEqual({ target: { kind: 'canvas', world } })
+  })
+  it('a hit inside the selection targets the whole selection', () => {
+    expect(resolveMenuTarget('a', ['a', 'b'], world, existing)).toEqual({ target: { kind: 'elements', ids: ['a', 'b'] } })
+  })
+  it('a hit outside the selection selects it first', () => {
+    expect(resolveMenuTarget('c', ['a', 'b'], world, existing)).toEqual({
+      target: { kind: 'elements', ids: ['c'] },
+      select: ['c'],
+    })
+  })
+  it('finds locked elements by box, topmost first, and ignores selectable ones', () => {
+    const map = makeMap([rect('free', 0, 0), rect('lockedLow', 10, 10, { locked: true }), rect('lockedTop', 10, 10, { locked: true })])
+    expect(hitLockedElement(map, { x: 11, y: 11 }, 0)).toBe('lockedTop')
+    expect(hitLockedElement(map, { x: 1, y: 1 }, 0)).toBeNull()
+    expect(hitLockedElement(map, { x: 13, y: 11 }, 0)).toBeNull()
+    expect(hitLockedElement(map, { x: 12.2, y: 11 }, 0.5)).toBe('lockedTop')
+  })
+})
