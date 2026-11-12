@@ -24,7 +24,7 @@ function activeScene(project: Project): Scene | undefined {
  * Runs `recipe` on a throwaway copy first; only when it changes something is it committed
  * through `updateProject`. Recipes therefore must be repeatable; the value of the committed run wins.
  */
-function edit<T>(recipe: (draft: Project) => T, empty: T): { changed: boolean; result: T } {
+export function edit<T>(recipe: (draft: Project) => T, empty: T): { changed: boolean; result: T } {
   const store = useProjectStore.getState()
   const project = store.project
   if (!project) return { changed: false, result: empty }
