@@ -1,0 +1,32 @@
+# Dependencies / build
+node_modules
+dist
+dist-ssr
+coverage
+*.local
+.vite
+*.tsbuildinfo
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Playwright
+playwright-report
+test-results
+blob-report
+.playwright
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
