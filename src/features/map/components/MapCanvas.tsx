@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import Konva from 'konva'
 import { Layer, Stage } from 'react-konva'
-import type { Project, Scene } from '@/model'
+import type { ArchetypeSource, Project, Scene } from '@/model'
 import { canvasInk } from '../canvasColors'
 import { useEditorStore } from '../editorStore'
 import {
@@ -37,13 +37,14 @@ const BUTTON_ZOOM_FACTOR = 1.25
 interface SceneLayersProps {
   map: Scene['map']
   assets: Project['assets']
+  archetypes: ArchetypeSource
   colors: ThemeColors
   fontKey: string
   elementsLayerRef: RefObject<Konva.Layer | null>
 }
 
 /** Grid layer + element layer; memoised so zoom/pan label updates never re-render elements. */
-const SceneLayers = memo(function SceneLayers({ map, assets, colors, fontKey, elementsLayerRef }: SceneLayersProps) {
+const SceneLayers = memo(function SceneLayers({ map, assets, archetypes, colors, fontKey, elementsLayerRef }: SceneLayersProps) {
   return (
     <>
       <GridLayer grid={map.grid} background={map.background} />
@@ -57,6 +58,7 @@ const SceneLayers = memo(function SceneLayers({ map, assets, colors, fontKey, el
                 element={el}
                 colors={colors}
                 fontKey={fontKey}
+                archetypes={archetypes}
                 interactive={!layer.locked && !el.locked}
                 assetDataUrl={el.type === 'image' ? assets[el.assetId]?.dataUrl : undefined}
               />
@@ -76,9 +78,10 @@ function contentBBox(map: Scene['map']) {
 interface MapCanvasProps {
   scene: Scene
   assets: Project['assets']
+  archetypes: ArchetypeSource
 }
 
-export function MapCanvas({ scene, assets }: MapCanvasProps) {
+export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<Konva.Stage>(null)
   const viewRef = useRef<View | null>(null)
@@ -257,8 +260,17 @@ export function MapCanvas({ scene, assets }: MapCanvasProps) {
     flushCommit()
   }
   const layers = useMemo(
-    () => <SceneLayers map={scene.map} assets={assets} colors={colors} fontKey={fontKey} elementsLayerRef={elementsLayerRef} />,
-    [scene.map, assets, colors, fontKey],
+    () => (
+      <SceneLayers
+        map={scene.map}
+        assets={assets}
+        archetypes={archetypes}
+        colors={colors}
+        fontKey={fontKey}
+        elementsLayerRef={elementsLayerRef}
+      />
+    ),
+    [scene.map, assets, archetypes, colors, fontKey],
   )
 
   return (

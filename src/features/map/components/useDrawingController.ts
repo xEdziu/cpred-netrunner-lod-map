@@ -16,7 +16,8 @@ import {
   boxFromDrag,
   snapPoint,
 } from '../drawing'
-import { commitNewElement, requireEditableLayer } from '../drawingCommands'
+import { buildAreaCircle, buildAreaPolygon, buildAreaRect, circleCentre, circleRadiusFromDrag } from '../areas'
+import { commitNewElement, placeToken, requireEditableLayer } from '../drawingCommands'
 import { useEditorStore, type Tool } from '../editorStore'
 import { screenToWorld, viewScale, type Point, type View } from '../geometry'
 import { exceedsDragThreshold } from '../interaction'
@@ -35,7 +36,9 @@ interface Options {
 }
 
 type Press =
-  | { kind: 'box'; shape: 'rect' | 'ellipse'; pointerId: number; startScreen: Point; startWorld: Point }
+  | { kind: 'box'; shape: 'rect' | 'ellipse'; area: boolean; pointerId: number; startScreen: Point; startWorld: Point }
+  | { kind: 'radius'; pointerId: number; centre: Point }
+  | { kind: 'token'; pointerId: number; startScreen: Point }
   | { kind: 'pen'; pointerId: number; points: Point[] }
   | { kind: 'polygon'; pointerId: number }
   | { kind: 'text'; pointerId: number; startScreen: Point }
@@ -103,13 +106,23 @@ export function useDrawingController(options: Options): void {
       editor().setDraft({ kind: 'polygon', points: [...polygon], cursor, closeHint: near })
     }
 
+    /** Line/polygon tool, or the area tool in polygon mode: both collect clicks. */
+    const isPolygonTool = (tool: Tool) => tool === 'line' || (tool === 'area' && editor().areaMode === 'polygon')
+
     const finishPolygon = (closed: boolean) => {
-      const element = buildLine(polygon, closed, background())
+      const isArea = editor().tool === 'area'
+      const points = polygon
       polygon = []
       press = null
       clearDraft()
-      if (element) commitNewElement(element)
+      if (isArea) {
+        commitNewElement(buildAreaPolygon(points, editor().areaKind), { position: 'bottom' })
+      } else {
+        commitNewElement(buildLine(points, closed, background()))
+      }
     }
+    /** Minimum points to finish with Enter / double click. */
+    const minPoints = () => (editor().tool === 'area' ? 3 : 2)
 
     /** Selectable text element under the pointer (select tool double-click). */
     const textUnder = (pos: Point) => {
@@ -170,13 +183,26 @@ export function useDrawingController(options: Options): void {
       if (!requireEditableLayer()) return
       const world = worldOf(pos)
 
-      if (tool === 'rect' || tool === 'ellipse') {
-        press = { kind: 'box', shape: tool, pointerId: e.pointerId, startScreen: pos, startWorld: world }
+      if (tool === 'rect' || tool === 'ellipse' || (tool === 'area' && editor().areaMode === 'rect')) {
+        press = {
+          kind: 'box',
+          shape: tool === 'ellipse' ? 'ellipse' : 'rect',
+          area: tool === 'area',
+          pointerId: e.pointerId,
+          startScreen: pos,
+          startWorld: world,
+        }
+        el.setPointerCapture?.(e.pointerId)
+      } else if (tool === 'area' && editor().areaMode === 'circle') {
+        press = { kind: 'radius', pointerId: e.pointerId, centre: circleCentre(world, gridSnap(), e.altKey) }
+        el.setPointerCapture?.(e.pointerId)
+      } else if (tool === 'token') {
+        press = { kind: 'token', pointerId: e.pointerId, startScreen: pos }
         el.setPointerCapture?.(e.pointerId)
       } else if (tool === 'pen') {
         press = { kind: 'pen', pointerId: e.pointerId, points: [world] }
         el.setPointerCapture?.(e.pointerId)
-      } else if (tool === 'line') {
+      } else if (isPolygonTool(tool)) {
         press = { kind: 'polygon', pointerId: e.pointerId }
         el.setPointerCapture?.(e.pointerId)
       } else if (tool === 'text') {
@@ -189,7 +215,7 @@ export function useDrawingController(options: Options): void {
       const tool = editor().tool
       const pos = local(e)
 
-      if (tool === 'line' && polygon.length > 0 && (!press || press.pointerId === e.pointerId)) {
+      if (isPolygonTool(tool) && polygon.length > 0 && (!press || press.pointerId === e.pointerId)) {
         const raw = worldOf(pos)
         showPolygon(snapPoint(raw, gridSnap(), e.altKey), raw)
         return
@@ -206,6 +232,10 @@ export function useDrawingController(options: Options): void {
         }
         const box = boxFromDrag(start, end, { grid: gridSnap(), bypass: e.altKey, square: e.shiftKey })
         editor().setDraft({ kind: 'box', shape: p.shape, ...box })
+      } else if (p.kind === 'radius') {
+        const radius = circleRadiusFromDrag(p.centre, worldOf(pos), gridSnap(), e.altKey)
+        if (isTinyDrag(p.centre, worldOf(pos))) clearDraft()
+        else editor().setDraft({ kind: 'circle', x: p.centre.x, y: p.centre.y, radius })
       } else if (p.kind === 'pen') {
         const events = e.getCoalescedEvents?.() ?? []
         const sources = events.length > 0 ? events : [e]
@@ -262,7 +292,15 @@ export function useDrawingController(options: Options): void {
           bypass: e.altKey,
           square: e.shiftKey,
         })
-        commitNewElement(p.shape === 'rect' ? buildRect(box, background()) : buildEllipse(box, background()))
+        if (p.area) commitNewElement(buildAreaRect(box, editor().areaKind), { position: 'bottom' })
+        else commitNewElement(p.shape === 'rect' ? buildRect(box, background()) : buildEllipse(box, background()))
+      } else if (p.kind === 'radius') {
+        clearDraft()
+        const radius = circleRadiusFromDrag(p.centre, worldOf(pos), gridSnap(), e.altKey)
+        commitNewElement(buildAreaCircle(p.centre, radius, editor().areaKind), { position: 'bottom' })
+      } else if (p.kind === 'token') {
+        if (exceedsDragThreshold(p.startScreen, pos)) return
+        placeToken(editor().tokenArchetypeId, worldOf(pos), e.altKey)
       } else if (p.kind === 'pen') {
         clearDraft()
         commitNewElement(buildFreehand(p.points, background()))
@@ -291,8 +329,8 @@ export function useDrawingController(options: Options): void {
           finishPolygon(true)
           return
         }
-        if (isDoubleTap(pos) && polygon.length >= 2) {
-          finishPolygon(false)
+        if (isDoubleTap(pos) && polygon.length >= minPoints()) {
+          finishPolygon(editor().tool === 'area')
           return
         }
         const last = polygon[polygon.length - 1]
@@ -311,7 +349,7 @@ export function useDrawingController(options: Options): void {
         cancelAll()
       } else if (polygon.length > 0 && e.key === 'Enter') {
         e.preventDefault()
-        if (polygon.length >= 2) finishPolygon(false)
+        if (polygon.length >= minPoints()) finishPolygon(editor().tool === 'area')
         else cancelAll()
       } else if (polygon.length > 0 && e.key === 'Backspace') {
         e.preventDefault()
@@ -329,7 +367,7 @@ export function useDrawingController(options: Options): void {
     }
 
     const unsubscribe = useEditorStore.subscribe((s, prev) => {
-      if (s.tool !== prev.tool) cancelAll()
+      if (s.tool !== prev.tool || s.areaMode !== prev.areaMode) cancelAll()
     })
 
     el.addEventListener('pointerdown', onPointerDown, true)

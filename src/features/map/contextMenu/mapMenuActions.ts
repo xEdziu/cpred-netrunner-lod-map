@@ -10,7 +10,10 @@ import {
   setGridOptions,
   setHidden,
   setLocked,
+  updateElements,
 } from '../mapActions'
+import { placeToken } from '../drawingCommands'
+import { visionFor } from '../tokens'
 import { getActiveScene, pasteClipboard, selectAllOnActiveLayer } from '../mapCommands'
 import { editableIds, findElement } from '../selection'
 import type { MapMenuActions } from './mapMenu'
@@ -38,6 +41,22 @@ export function createMapMenuActions(fitView: () => void): MapMenuActions {
         color: defaultInk(scene.map.background),
         rotation: 0,
       })
+    },
+    addToken: (at, archetypeId) => {
+      placeToken(archetypeId, at)
+    },
+    setArchetype: (ids, archetypeId) => {
+      const ok = editable(ids)
+      if (ok.length > 0) updateElements(ok, (el) => (el.type === 'token' ? { archetypeId } : undefined))
+    },
+    setSide: (ids, side) => {
+      const ok = editable(ids)
+      if (ok.length > 0) updateElements(ok, (el) => (el.type === 'token' ? { side } : undefined))
+    },
+    setVision: (ids, on) => {
+      const ok = editable(ids)
+      if (ok.length === 0) return
+      updateElements(ok, (el) => (el.type === 'token' ? { vision: on ? (el.vision ?? visionFor(el.archetypeId)) : null } : undefined))
     },
     setGridVisible: (visible) => {
       setGridOptions({ visible })

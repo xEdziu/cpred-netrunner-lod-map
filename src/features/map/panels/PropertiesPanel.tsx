@@ -8,13 +8,16 @@ import {
   DEVICE_KIND_LABELS,
   MAP_ELEMENT_TYPE_LABELS,
   TOKEN_SIDES,
-  TOKEN_SIDE_LABELS,
+  TOKEN_SIDE_NAMES,
 } from '@/model'
 import type { MapElement } from '@/model'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from '../editorStore'
 import { normalizeRotation, type ElementPatch } from '../interaction'
+import { kindChangePatch } from '../areas'
 import { updateElements } from '../mapActions'
+import { MAX_TOKEN_SIZE_M, MIN_TOKEN_SIZE_M, visionFor } from '../tokens'
+import { ArchetypeSelectField } from './ArchetypeSelectField'
 import { selectedElements } from '../selection'
 import {
   CheckField,
@@ -120,6 +123,16 @@ function PositionFields({ el }: { el: MapElement }) {
             <NumberField label="Promień Y (m)" value={el.radiusY} min={MIN_SIZE} onCommit={(radiusY) => set({ radiusY })} />
           </>
         )
+      case 'token':
+        return (
+          <NumberField
+            label="Rozmiar (m)"
+            value={el.size}
+            min={MIN_TOKEN_SIZE_M}
+            max={MAX_TOKEN_SIZE_M}
+            onCommit={(size) => set({ size })}
+          />
+        )
       case 'area': {
         const g = el.geometry
         if (g.shape === 'rect') {
@@ -197,39 +210,76 @@ function TypeFields({ el }: { el: MapElement }) {
       )
     case 'token':
       return (
-        <Section title="Żeton">
-          <TextField label="Etykieta" maxLength={60} value={el.label} onCommit={(label) => set({ label })} />
-          <SelectField
-            label="Strona"
-            value={el.side}
-            options={options(TOKEN_SIDES, TOKEN_SIDE_LABELS)}
-            onChange={(side) => set({ side })}
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <NumberField
-              label="HP"
-              value={el.hp.current}
-              decimals={0}
-              min={0}
-              max={el.hp.max}
-              onCommit={(current) => set({ hp: { ...el.hp, current } })}
+        <>
+          <Section title="Token">
+            <TextField label="Etykieta" maxLength={60} value={el.label} onCommit={(label) => set({ label })} />
+            <ArchetypeSelectField
+              value={el.archetypeId}
+              label={el.label}
+              onChange={(archetypeId) => set({ archetypeId })}
             />
-            <NumberField
-              label="HP maks."
-              value={el.hp.max}
-              decimals={0}
-              min={1}
-              onCommit={(max) => set({ hp: { current: Math.min(el.hp.current, max), max } })}
+            <SelectField
+              label="Strona"
+              value={el.side}
+              options={options(TOKEN_SIDES, TOKEN_SIDE_NAMES)}
+              onChange={(side) => set({ side })}
             />
-          </div>
-          <NullableColorField
-            label="Kolor"
-            noneLabel="Domyślny"
-            value={el.color}
-            fallback="#808080"
-            onCommit={(color) => set({ color })}
-          />
-        </Section>
+            {el.side === 'player' && (
+              <NullableColorField
+                label="Kolor gracza"
+                noneLabel="Domyślny"
+                value={el.color}
+                fallback="#E8E2DC"
+                onCommit={(color) => set({ color })}
+              />
+            )}
+          </Section>
+          <Section title="Pole widzenia">
+            <CheckField
+              label="Pokaż stożek widzenia"
+              checked={el.vision !== null}
+              onChange={(on) => set({ vision: on ? visionFor(el.archetypeId) : null })}
+            />
+            {el.vision && (
+              <div className="grid grid-cols-2 gap-2">
+                <NumberField
+                  label="Kąt (°)"
+                  value={el.vision.angleDeg}
+                  min={10}
+                  max={360}
+                  decimals={0}
+                  onCommit={(angleDeg) => el.vision && set({ vision: { ...el.vision, angleDeg } })}
+                />
+                <NumberField
+                  label="Zasięg (m)"
+                  value={el.vision.rangeM}
+                  min={0.5}
+                  onCommit={(rangeM) => el.vision && set({ vision: { ...el.vision, rangeM } })}
+                />
+              </div>
+            )}
+          </Section>
+          <Section title="Statystyki">
+            <div className="grid grid-cols-2 gap-2">
+              <NumberField
+                label="HP"
+                value={el.hp.current}
+                decimals={0}
+                min={0}
+                max={el.hp.max}
+                onCommit={(current) => set({ hp: { ...el.hp, current } })}
+              />
+              <NumberField
+                label="HP maks."
+                value={el.hp.max}
+                decimals={0}
+                min={1}
+                onCommit={(max) => set({ hp: { current: Math.min(el.hp.current, max), max } })}
+              />
+            </div>
+            <TextField label="Notatki" multiline maxLength={4000} value={el.notes} onCommit={(notes) => set({ notes })} />
+          </Section>
+        </>
       )
     case 'area':
       return (
@@ -239,7 +289,7 @@ function TypeFields({ el }: { el: MapElement }) {
             label="Rodzaj"
             value={el.kind}
             options={options(AREA_KINDS, AREA_KIND_LABELS)}
-            onChange={(kind) => set({ kind })}
+            onChange={(kind) => set(kindChangePatch(el, kind))}
           />
           <SelectField
             label="Wzór"

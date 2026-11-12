@@ -1,4 +1,5 @@
 import type { MapElement, MapElementType } from '@/model'
+import { MAX_TOKEN_SIZE_M, MIN_TOKEN_SIZE_M } from './tokens'
 import { snapToGrid, TEXT_SUPER, type Point } from './geometry'
 
 /** Pointer travel (screen px) before a press turns into a drag / marquee. */
@@ -57,7 +58,7 @@ export function nudgeDelta(key: ArrowKey, shift: boolean, cellM: number): Point 
 
 /** Types that get a Konva Transformer; the others are only highlighted (they have no size). */
 export function isTransformable(type: MapElementType): boolean {
-  return type !== 'token' && type !== 'device' && type !== 'accessPoint'
+  return type !== 'device' && type !== 'accessPoint'
 }
 
 /** Scale applied to the Konva node of an element when it is at rest. */
@@ -73,10 +74,10 @@ export interface TransformerConfig {
 const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
 const ALL_ANCHORS = [...CORNERS, 'top-center', 'middle-left', 'middle-right', 'bottom-center']
 
-/** Text and circular areas keep their aspect ratio (corner anchors only). */
+/** Text, tokens and circular areas keep their aspect ratio (corner anchors only). */
 export function transformerConfig(elements: readonly MapElement[]): TransformerConfig {
   const keepRatio = elements.some(
-    (el) => el.type === 'text' || (el.type === 'area' && el.geometry.shape === 'circle'),
+    (el) => el.type === 'text' || el.type === 'token' || (el.type === 'area' && el.geometry.shape === 'circle'),
   )
   return { keepRatio, enabledAnchors: keepRatio ? CORNERS : ALL_ANCHORS }
 }
@@ -135,6 +136,10 @@ export function bakeTransform(el: MapElement, t: NodeTransform, baseScale = 1): 
       return { ...pose, geometry: { shape: 'polygon', points: scaleList(g.points, sx, sy) } }
     }
     case 'token':
+      return {
+        ...pose,
+        size: round(Math.min(Math.max(el.size * ((sx + sy) / 2), MIN_TOKEN_SIZE_M), MAX_TOKEN_SIZE_M), 4),
+      }
     case 'device':
     case 'accessPoint':
       return pose

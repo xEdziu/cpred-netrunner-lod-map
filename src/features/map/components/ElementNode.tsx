@@ -1,7 +1,9 @@
 import { memo } from 'react'
 import { Circle, Ellipse, Group, Image as KonvaImage, Line, Rect, Text } from 'react-konva'
-import type { MapElement } from '@/model'
-import { ACCESS_POINT_RADIUS, DEVICE_SIZE, TEXT_LINE_HEIGHT, TEXT_SUPER, TOKEN_RADIUS } from '../geometry'
+import type { ArchetypeSource, MapElement } from '@/model'
+import { ACCESS_POINT_RADIUS, DEVICE_SIZE, TEXT_LINE_HEIGHT, TEXT_SUPER } from '../geometry'
+import { AreaNode } from './AreaNode'
+import { TokenNode } from './TokenNode'
 import type { ThemeColors } from '../useThemeColors'
 import { useAssetImage } from './useAssetImage'
 
@@ -17,6 +19,8 @@ interface ElementNodeProps {
   assetDataUrl?: string
   /** Changes when webfonts finish loading so text is re-measured. */
   fontKey: string
+  /** Built-in overrides + custom archetypes of the project (tokens resolve their look from it). */
+  archetypes: ArchetypeSource
   /** False for locked elements / locked layers: they are drawn but never hit-tested. */
   interactive?: boolean
 }
@@ -63,46 +67,7 @@ function ImageNode({ element, dataUrl, interactive }: { element: Extract<MapElem
   )
 }
 
-function TokenNode({ element, colors, fontKey, interactive }: { element: Extract<MapElement, { type: 'token' }>; colors: ThemeColors; fontKey: string; interactive: boolean }) {
-  const side = { player: colors.foreground, enemy: colors.primary, neutral: colors.mutedForeground }[element.side]
-  return (
-    <Group {...common(element, interactive)}>
-      <Circle radius={TOKEN_RADIUS} fill={element.color ?? side} stroke={colors.foreground} strokeWidth={0.06} perfectDrawEnabled={false} />
-      <Label text={element.label} y={TOKEN_RADIUS + 0.15} size={0.4} color={colors.foreground} fontKey={fontKey} />
-    </Group>
-  )
-}
-
-function withAlpha(hex: string, alpha: number): string {
-  const n = parseInt(hex.slice(1), 16)
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`
-}
-
-function AreaNode({ element, colors, fontKey, interactive }: { element: Extract<MapElement, { type: 'area' }>; colors: ThemeColors; fontKey: string; interactive: boolean }) {
-  const g = element.geometry
-  const shapeProps = {
-    fill: element.pattern === 'outline' ? undefined : withAlpha(element.color, element.pattern === 'solid' ? 0.35 : 0.18),
-    stroke: element.color,
-    strokeWidth: 0.1,
-    hitStrokeWidth: HIT_WIDTH,
-    dash: element.pattern === 'hatched' ? [0.3, 0.2] : undefined,
-    perfectDrawEnabled: false,
-  }
-  return (
-    <Group {...common(element, interactive)}>
-      {g.shape === 'rect' ? (
-        <Rect width={g.width} height={g.height} {...shapeProps} />
-      ) : g.shape === 'circle' ? (
-        <Circle radius={g.radius} {...shapeProps} />
-      ) : (
-        <Line points={g.points} closed {...shapeProps} />
-      )}
-      <Label text={element.label} y={-0.6} size={0.5} color={colors.foreground} fontKey={fontKey} />
-    </Group>
-  )
-}
-
-function ElementNodeImpl({ element: el, colors, assetDataUrl, fontKey, interactive = true }: ElementNodeProps) {
+function ElementNodeImpl({ element: el, colors, assetDataUrl, fontKey, archetypes, interactive = true }: ElementNodeProps) {
   switch (el.type) {
     case 'rect':
       return (
@@ -175,7 +140,7 @@ function ElementNodeImpl({ element: el, colors, assetDataUrl, fontKey, interacti
     case 'image':
       return <ImageNode element={el} dataUrl={assetDataUrl} interactive={interactive} />
     case 'token':
-      return <TokenNode element={el} colors={colors} fontKey={fontKey} interactive={interactive} />
+      return <TokenNode element={el} archetypes={archetypes} colors={colors} fontKey={fontKey} interactive={interactive} />
     case 'area':
       return <AreaNode element={el} colors={colors} fontKey={fontKey} interactive={interactive} />
     case 'device':

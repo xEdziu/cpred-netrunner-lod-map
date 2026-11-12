@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type Konva from 'konva'
 import { useLongPress, type MenuItem, type MenuPosition } from '@/components/context-menu'
+import { listArchetypes } from '@/model'
 import type { Scene } from '@/model'
+import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from '../editorStore'
 import { screenToWorld, viewScale, type Point, type View } from '../geometry'
 import { allElementIds, selectableIds } from '../selection'
@@ -96,8 +98,10 @@ export function useMapContextMenu(options: Options): { menu: OpenMenu | null; cl
     if (resolved.target.kind === 'elements' && resolved.target.ids.length === 0) return
     if (resolved.select) editor.setSelectedIds(resolved.select)
 
+    const project = useProjectStore.getState().project
     const items = buildMapMenu(resolved.target, {
       map: scene.map,
+      archetypes: project ? listArchetypes(project) : [],
       hasClipboard: (useEditorStore.getState().clipboard?.elements.length ?? 0) > 0,
       actions: createMapMenuActions(o.fitView),
     })

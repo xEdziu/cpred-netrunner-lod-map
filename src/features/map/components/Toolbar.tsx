@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   Circle,
   Hand,
@@ -6,16 +7,21 @@ import {
   Pencil,
   Spline,
   Square,
+  SquareDashed,
   Type,
+  UserRound,
   type LucideIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { useEditorStore, type Tool } from '../editorStore'
 import { PanelToggleButton } from '../panels/MapSidePanel'
 import { chooseTool } from '../toolActions'
+import { AreaFlyoutBody, TokenFlyoutBody } from './ToolFlyouts'
 
 interface ToolDef {
   tool: Tool
@@ -32,8 +38,14 @@ const TOOLS: readonly ToolDef[] = [
   { tool: 'line', label: 'Linia / wielokąt', shortcut: 'L', Icon: Spline },
   { tool: 'pen', label: 'Pióro', shortcut: 'P', Icon: Pencil },
   { tool: 'text', label: 'Tekst', shortcut: 'T', Icon: Type },
+  { tool: 'token', label: 'Token', shortcut: 'K', Icon: UserRound },
+  { tool: 'area', label: 'Obszar', shortcut: 'A', Icon: SquareDashed },
   { tool: 'image', label: 'Obraz', shortcut: 'I', Icon: ImagePlus },
 ]
+
+/** Tools with a flyout (archetype / area options) next to the button. */
+type FlyoutTool = 'token' | 'area'
+const FLYOUT_TITLES: Record<FlyoutTool, string> = { token: 'Token', area: 'Obszar' }
 
 const BUTTON = 'size-10 shrink-0 pointer-coarse:size-11'
 
@@ -41,6 +53,28 @@ const BUTTON = 'size-10 shrink-0 pointer-coarse:size-11'
 export function Toolbar() {
   const tool = useEditorStore((s) => s.tool)
   const isMd = useMediaQuery('(min-width: 768px)')
+  const [flyout, setFlyout] = useState<FlyoutTool | null>(null)
+
+  const press = (id: Tool) => {
+    if (id === 'token' || id === 'area') {
+      // first press picks the tool and offers its options, the next one toggles them
+      if (tool !== id) {
+        chooseTool(id)
+        setFlyout(id)
+      } else setFlyout((f) => (f === id ? null : id))
+      return
+    }
+    setFlyout(null)
+    chooseTool(id)
+  }
+
+  const body = (id: FlyoutTool) =>
+    id === 'token' ? (
+      <TokenFlyoutBody onDone={() => setFlyout(null)} />
+    ) : (
+      <AreaFlyoutBody onDone={() => setFlyout(null)} />
+    )
+
   return (
     <TooltipProvider delayDuration={300}>
       <div
@@ -53,16 +87,20 @@ export function Toolbar() {
         <div className="mx-auto flex w-max gap-1 md:mx-0 md:min-h-full md:w-auto md:flex-col">
           {TOOLS.map(({ tool: id, label, shortcut, Icon }) => {
             const active = tool === id
-            return (
-              <Tooltip key={id}>
+            const hasFlyout = id === 'token' || id === 'area'
+            const button = (
+              <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
                     variant={active ? 'default' : 'ghost'}
                     className={cn(BUTTON)}
                     aria-label={label}
                     aria-pressed={id === 'image' ? undefined : active}
+                    aria-haspopup={hasFlyout ? 'dialog' : undefined}
+                    aria-expanded={hasFlyout ? flyout === id : undefined}
                     aria-keyshortcuts={shortcut}
-                    onClick={() => chooseTool(id)}
+                    data-flyout-trigger={hasFlyout ? '' : undefined}
+                    onClick={() => press(id)}
                   >
                     <Icon />
                   </Button>
@@ -72,10 +110,47 @@ export function Toolbar() {
                 </TooltipContent>
               </Tooltip>
             )
+            if (!hasFlyout) return <span key={id} className="contents">{button}</span>
+            const fid: FlyoutTool = id
+            return (
+              <div key={id} className="contents">
+                {isMd ? (
+                  <Popover open={flyout === fid} onOpenChange={(o) => !o && setFlyout((f) => (f === fid ? null : f))}>
+                    <PopoverAnchor asChild>
+                      <div className="shrink-0">{button}</div>
+                    </PopoverAnchor>
+                    <PopoverContent
+                      side="right"
+                      align="start"
+                      aria-label={FLYOUT_TITLES[fid]}
+                      onInteractOutside={(e) => {
+                        // the button itself toggles; do not close-and-reopen
+                        if ((e.target as Element).closest?.('[data-flyout-trigger]')) e.preventDefault()
+                      }}
+                    >
+                      {body(fid)}
+                    </PopoverContent>
+                  </Popover>
+                ) : (
+                  button
+                )}
+              </div>
+            )
           })}
           <PanelToggleButton className={cn(BUTTON, 'lg:hidden md:mt-auto')} />
         </div>
       </div>
+      {!isMd && (
+        <Sheet open={flyout !== null} onOpenChange={(o) => !o && setFlyout(null)}>
+          <SheetContent side="bottom" className="max-h-[70dvh] gap-0 overflow-y-auto p-3 pb-6">
+            <SheetHeader className="p-0 pb-2">
+              <SheetTitle className="uppercase">{flyout ? FLYOUT_TITLES[flyout] : ''}</SheetTitle>
+              <SheetDescription className="sr-only">Opcje narzędzia</SheetDescription>
+            </SheetHeader>
+            {flyout && body(flyout)}
+          </SheetContent>
+        </Sheet>
+      )}
     </TooltipProvider>
   )
 }

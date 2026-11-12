@@ -1,11 +1,12 @@
 import { create } from 'zustand'
-import type { MapElement } from '@/model'
+import type { AreaKind, MapElement } from '@/model'
+import type { AreaMode } from './areas'
 import type { Point, Size, View } from './geometry'
 
-export type Tool = 'select' | 'hand' | 'rect' | 'ellipse' | 'line' | 'pen' | 'text' | 'image'
+export type Tool = 'select' | 'hand' | 'rect' | 'ellipse' | 'line' | 'pen' | 'text' | 'image' | 'token' | 'area'
 
 /** Tools that create content by drawing on the canvas. */
-export const DRAWING_TOOLS: readonly Tool[] = ['rect', 'ellipse', 'line', 'pen', 'text']
+export const DRAWING_TOOLS: readonly Tool[] = ['rect', 'ellipse', 'line', 'pen', 'text', 'token', 'area']
 export type PanelTab = 'properties' | 'layers'
 
 /** Internal copy buffer (not the system clipboard). */
@@ -19,6 +20,7 @@ export interface Clipboard {
 export type Draft =
   | { kind: 'box'; shape: 'rect' | 'ellipse'; x: number; y: number; width: number; height: number }
   | { kind: 'polygon'; points: Point[]; cursor: Point | null; closeHint: boolean }
+  | { kind: 'circle'; x: number; y: number; radius: number }
   | { kind: 'pen'; points: number[] }
 
 /** Open in-canvas text editor: a new text at `at`, or the existing element `elementId`. */
@@ -46,6 +48,12 @@ export interface EditorState {
   textEdit: TextEdit | null
   /** Pixel size of the canvas (for placing things in the middle of the viewport). */
   canvasSize: Size | null
+  /** Archetype placed by the token tool. */
+  tokenArchetypeId: string
+  /** Shape and kind of the next area drawn by the area tool. */
+  areaMode: AreaMode
+  areaKind: AreaKind
+  archetypeDialogOpen: boolean
 
   setTool: (tool: Tool) => void
   setSelectedIds: (ids: string[]) => void
@@ -65,6 +73,10 @@ export interface EditorState {
   setDraft: (draft: Draft | null) => void
   setTextEdit: (edit: TextEdit | null) => void
   setCanvasSize: (size: Size | null) => void
+  setTokenArchetypeId: (id: string) => void
+  setAreaMode: (mode: AreaMode) => void
+  setAreaKind: (kind: AreaKind) => void
+  setArchetypeDialogOpen: (open: boolean) => void
   reset: () => void
 }
 
@@ -79,6 +91,10 @@ const initial = {
   draft: null as Draft | null,
   textEdit: null as TextEdit | null,
   canvasSize: null as Size | null,
+  tokenArchetypeId: 'mook',
+  areaMode: 'rect' as AreaMode,
+  areaKind: 'zone' as AreaKind,
+  archetypeDialogOpen: false,
 }
 
 export const useEditorStore = create<EditorState>()((set, get) => ({
@@ -108,5 +124,9 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   setDraft: (draft) => set({ draft }),
   setTextEdit: (textEdit) => set({ textEdit }),
   setCanvasSize: (canvasSize) => set({ canvasSize }),
+  setTokenArchetypeId: (tokenArchetypeId) => set({ tokenArchetypeId }),
+  setAreaMode: (areaMode) => set({ areaMode }),
+  setAreaKind: (areaKind) => set({ areaKind }),
+  setArchetypeDialogOpen: (archetypeDialogOpen) => set({ archetypeDialogOpen }),
   reset: () => set({ ...initial, views: {} }),
 }))

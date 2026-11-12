@@ -16,7 +16,8 @@ const rect = { ...base, id: 'r', type: 'rect', x: 1, y: 2, width: 4, height: 2, 
 const ellipse = { ...base, id: 'e', type: 'ellipse', x: 5, y: 5, radiusX: 2, radiusY: 1, stroke: '#ffffff', fill: null, strokeWidth: 0.1 } as MapElement
 const line = { ...base, id: 'l', type: 'line', x: 0, y: 0, points: [0, 0, 2, 1], stroke: '#ffffff', strokeWidth: 0.1, dashed: false, closed: false, fill: null } as MapElement
 const text = { ...base, id: 't', type: 'text', x: 0, y: 0, text: 'Hi', fontSize: 0.5, color: '#ffffff' } as MapElement
-const token = { ...base, id: 'k', type: 'token', x: 3, y: 3, archetypeId: 'mook', label: '', side: 'enemy', notes: '', hp: { current: 1, max: 1 }, reflexes: null, showHpToPlayers: false, color: null } as MapElement
+const token = { ...base, id: 'k', type: 'token', size: 1, vision: null, x: 3, y: 3, archetypeId: 'mook', label: '', side: 'enemy', notes: '', hp: { current: 1, max: 1 }, reflexes: null, showHpToPlayers: false, color: null } as MapElement
+const device = { ...base, id: 'd', type: 'device', x: 0, y: 0, kind: 'camera', label: '', nodeRef: null } as MapElement
 const t = (o: Partial<{ x: number; y: number; rotation: number; scaleX: number; scaleY: number }> = {}) => ({
   x: 1,
   y: 2,
@@ -61,7 +62,7 @@ describe('transformer config', () => {
   it('only sized shapes get a Transformer', () => {
     expect(isTransformable('rect')).toBe(true)
     expect(isTransformable('text')).toBe(true)
-    expect(isTransformable('token')).toBe(false)
+    expect(isTransformable('token')).toBe(true)
     expect(isTransformable('device')).toBe(false)
     expect(isTransformable('accessPoint')).toBe(false)
   })
@@ -105,6 +106,10 @@ describe('bakeTransform', () => {
     expect(bakeTransform(poly, t({ scaleX: 2, scaleY: 3 }))).toMatchObject({ geometry: { points: [0, 0, 2, 0, 2, 3] } })
   })
   it('normalises rotation and leaves sizeless elements with the pose only', () => {
-    expect(bakeTransform(token, t({ rotation: -90, scaleX: 3, scaleY: 3 }))).toEqual({ x: 1, y: 2, rotation: 270 })
+    expect(bakeTransform(device, t({ rotation: -90, scaleX: 3, scaleY: 3 }))).toEqual({ x: 1, y: 2, rotation: 270 })
+  })
+  it('bakes the scale of a token into its size', () => {
+    expect(bakeTransform(token, t({ scaleX: 3, scaleY: 3 }))).toMatchObject({ size: 3 })
+    expect(bakeTransform(token, t({ scaleX: 0.01, scaleY: 0.01 }))).toMatchObject({ size: 0.3 })
   })
 })

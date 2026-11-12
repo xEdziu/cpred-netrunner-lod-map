@@ -116,7 +116,7 @@ describe('PropertiesPanel', () => {
     const label = screen.getByLabelText('Etykieta')
     await user.clear(label)
     await user.type(label, 'Boss{Enter}')
-    await user.selectOptions(screen.getByLabelText('Strona'), 'Neutralni')
+    await user.selectOptions(screen.getByLabelText('Strona'), 'Neutralny')
     const max = screen.getByLabelText('HP maks.')
     await user.clear(max)
     await user.type(max, '4{Enter}')

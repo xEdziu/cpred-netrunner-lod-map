@@ -43,6 +43,8 @@ export const TOOL_KEYS: Record<string, Tool> = {
   p: 'pen',
   t: 'text',
   i: 'image',
+  k: 'token',
+  a: 'area',
 }
 
 const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
@@ -106,7 +108,9 @@ export function runShortcut(action: ShortcutAction): boolean {
       selectAllOnActiveLayer()
       return true
     case 'deselect':
-      editor.clearSelection()
+      // placing tokens / drawing areas: Esc leaves the tool first
+      if (editor.tool === 'token' || editor.tool === 'area') editor.setTool('select')
+      else editor.clearSelection()
       return true
     case 'nudge':
       return nudgeSelection(action.key, action.shift)

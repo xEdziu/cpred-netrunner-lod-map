@@ -47,6 +47,7 @@ const actions = (): MapMenuActions =>
     [
       'paste', 'addText', 'setGridVisible', 'setSnap', 'selectAll', 'fitView', 'openProperties', 'editText',
       'duplicate', 'copy', 'reorder', 'setLocked', 'setHidden', 'moveToLayer', 'align', 'remove',
+      'addToken', 'setArchetype', 'setSide', 'setVision',
     ].map((k) => [k, vi.fn()]),
   ) as unknown as MapMenuActions
 
@@ -211,5 +212,81 @@ describe('menu target resolution', () => {
     expect(hitLockedElement(map, { x: 1, y: 1 }, 0)).toBeNull()
     expect(hitLockedElement(map, { x: 13, y: 11 }, 0)).toBeNull()
     expect(hitLockedElement(map, { x: 12.2, y: 11 }, 0.5)).toBe('lockedTop')
+  })
+})
+
+describe('token menu', () => {
+  const token = (id: string, extra: Record<string, unknown> = {}): MapElement =>
+    ({
+      id,
+      type: 'token',
+      x: 0,
+      y: 0,
+      rotation: 0,
+      locked: false,
+      hiddenFromPlayers: false,
+      size: 1.6,
+      vision: null,
+      archetypeId: 'mook',
+      label: '',
+      side: 'enemy',
+      notes: '',
+      hp: { current: 1, max: 1 },
+      reflexes: null,
+      showHpToPlayers: false,
+      color: null,
+      ...extra,
+    }) as MapElement
+  const archetypes = [
+    { id: 'mook', name: 'Cieć' },
+    { id: 'sniper', name: 'Snajper' },
+  ]
+  const withArch = (map: TacticalMap, a = actions()): MapMenuContext => ({ ...ctx(map, false, a), archetypes })
+
+  it('offers the archetypes on the empty canvas and places the chosen one at the click point', () => {
+    const a = actions()
+    const item = find(buildMapMenu(canvas, withArch(makeMap([]), a)), 'add-token')
+    expect(item && isSubmenu(item)).toBe(true)
+    if (item && isSubmenu(item)) {
+      expect(labels(item.items)).toEqual(['Cieć', 'Snajper'])
+      const pick = item.items[1]
+      if (isAction(pick)) pick.onSelect()
+      expect(a.addToken).toHaveBeenCalledWith({ x: 3, y: 4 }, 'sniper')
+    }
+  })
+
+  it('adds archetype, side and vision items for tokens only', () => {
+    const map = makeMap([token('k1'), rect('r1')])
+    const forToken = buildMapMenu({ kind: 'elements', ids: ['k1'] }, withArch(map))
+    expect(find(forToken, 'token-archetype')).toBeDefined()
+    expect(find(forToken, 'token-side')).toBeDefined()
+    expect(find(forToken, 'token-vision')).toBeDefined()
+    const mixed = buildMapMenu({ kind: 'elements', ids: ['k1', 'r1'] }, withArch(map))
+    expect(find(mixed, 'token-side')).toBeUndefined()
+    const rectOnly = buildMapMenu({ kind: 'elements', ids: ['r1'] }, withArch(map))
+    expect(find(rectOnly, 'token-vision')).toBeUndefined()
+  })
+
+  it('marks the current side, toggles vision and changes the archetype', () => {
+    const a = actions()
+    const map = makeMap([token('k1', { vision: { angleDeg: 30, rangeM: 40 } })])
+    const items = buildMapMenu({ kind: 'elements', ids: ['k1'] }, withArch(map, a))
+    const side = find(items, 'token-side')
+    if (side && isSubmenu(side)) {
+      expect(labels(side.items)).toEqual(['Gracz', 'Wróg', 'Neutralny'])
+      expect(side.items.map((i) => isAction(i) && i.checked)).toEqual([false, true, false])
+    }
+    const vision = find(items, 'token-vision')
+    if (vision && isAction(vision)) {
+      expect(vision.checked).toBe(true)
+      vision.onSelect()
+      expect(a.setVision).toHaveBeenCalledWith(['k1'], false)
+    }
+    const arch = find(items, 'token-archetype')
+    if (arch && isSubmenu(arch)) {
+      const sniper = arch.items[1]
+      if (isAction(sniper)) sniper.onSelect()
+      expect(a.setArchetype).toHaveBeenCalledWith(['k1'], 'sniper')
+    }
   })
 })

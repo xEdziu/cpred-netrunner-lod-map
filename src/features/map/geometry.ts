@@ -31,7 +31,6 @@ export interface BBox {
 }
 
 /** Placeholder sizes (metres) shared by renderers and bounding boxes. */
-export const TOKEN_RADIUS = 0.5
 export const DEVICE_SIZE = 1
 export const ACCESS_POINT_RADIUS = 0.3
 /** Konva Text line height multiplier used by the text renderer. */
@@ -145,7 +144,7 @@ export function elementBBox(el: MapElement): BBox {
       return rectBox(el, 0, 0, size.width, size.height)
     }
     case 'token':
-      return ellipseBox(el, TOKEN_RADIUS, TOKEN_RADIUS)
+      return ellipseBox(el, el.size / 2, el.size / 2)
     case 'area': {
       const g = el.geometry
       if (g.shape === 'rect') return rectBox(el, 0, 0, g.width, g.height)

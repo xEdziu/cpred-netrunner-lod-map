@@ -1,6 +1,7 @@
 import { produce } from 'immer'
 import { newId } from '@/model'
-import type { Asset, ImageElement, Layer, MapElement, Project, Scene } from '@/model'
+import type { ArchetypeOverride, Asset, ImageElement, Layer, MapElement, Project, Scene, TokenArchetype } from '@/model'
+import { BUILT_IN_ARCHETYPE_IDS } from '@/model'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from './editorStore'
 import { elementBBox, unionBBox, type BBox, type Point } from './geometry'
@@ -118,15 +119,24 @@ function sceneHasId(scene: Scene, id: string): boolean {
 
 // ------------------------------------------------------------------ elements
 
-/** Adds an element on top of a layer; returns its id (regenerated on a clash) or null. */
-export function addElement(sceneId: string, layerId: string, element: MapElement): string | null {
+/**
+ * Adds an element on top of a layer (or at its bottom with `position: 'bottom'`, e.g. areas that
+ * must stay under tokens and drawings); returns its id (regenerated on a clash) or null.
+ */
+export function addElement(
+  sceneId: string,
+  layerId: string,
+  element: MapElement,
+  position: 'top' | 'bottom' = 'top',
+): string | null {
   return edit<string | null>((draft) => {
     const scene = draft.scenes.find((s) => s.id === sceneId)
     const layer = findLayer(scene, layerId)
     if (!scene || !layer) return null
     const copy = plain(element)
     if (sceneHasId(scene, copy.id)) copy.id = newId()
-    layer.elements.push(copy)
+    if (position === 'bottom') layer.elements.unshift(copy)
+    else layer.elements.push(copy)
     return copy.id
   }, null).result
 }
@@ -472,4 +482,75 @@ export function setLayerLocked(layerId: string, locked: boolean): boolean {
   return editLayer(layerId, (layer) => {
     layer.locked = locked
   })
+}
+
+// ------------------------------------------------------------------ archetypes (project level)
+
+/**
+ * Adds or replaces a custom archetype (one undo step). Returns false for a built-in id or an
+ * unchanged archetype.
+ */
+export function saveCustomArchetype(archetype: TokenArchetype): boolean {
+  if (BUILT_IN_ARCHETYPE_IDS.includes(archetype.id)) return false
+  return edit((draft) => {
+    const i = draft.customArchetypes.findIndex((a) => a.id === archetype.id)
+    if (i >= 0) {
+      if (JSON.stringify(draft.customArchetypes[i]) !== JSON.stringify(archetype)) {
+        draft.customArchetypes[i] = { ...archetype }
+      }
+    } else draft.customArchetypes.push({ ...archetype })
+  }, undefined).changed
+}
+
+/** How many tokens (all scenes) use the archetype. */
+export function countTokensWithArchetype(project: Project, archetypeId: string): number {
+  let n = 0
+  for (const scene of project.scenes) {
+    for (const layer of scene.map.layers) {
+      for (const el of layer.elements) if (el.type === 'token' && el.archetypeId === archetypeId) n++
+    }
+  }
+  return n
+}
+
+/**
+ * Deletes a custom archetype and reassigns every token that used it to "mook" in the same
+ * undo step (the project schema rejects tokens with an unknown archetype). Built-ins cannot be deleted.
+ */
+export function deleteCustomArchetype(archetypeId: string): boolean {
+  if (BUILT_IN_ARCHETYPE_IDS.includes(archetypeId)) return false
+  return edit((draft) => {
+    const i = draft.customArchetypes.findIndex((a) => a.id === archetypeId)
+    if (i < 0) return
+    draft.customArchetypes.splice(i, 1)
+    for (const scene of draft.scenes) {
+      for (const layer of scene.map.layers) {
+        for (const el of layer.elements) {
+          if (el.type === 'token' && el.archetypeId === archetypeId) el.archetypeId = 'mook'
+        }
+      }
+    }
+  }, undefined).changed
+}
+
+/**
+ * Sets (replaces) the override of a built-in archetype; an empty override removes it.
+ * Returns false for a non built-in id or when nothing changes.
+ */
+export function setArchetypeOverride(archetypeId: string, override: ArchetypeOverride): boolean {
+  if (!BUILT_IN_ARCHETYPE_IDS.includes(archetypeId)) return false
+  const clean: ArchetypeOverride = {}
+  for (const [k, v] of Object.entries(override)) {
+    if (v !== undefined) (clean as Record<string, unknown>)[k] = v
+  }
+  return edit((draft) => {
+    const current = draft.archetypeOverrides[archetypeId]
+    if (Object.keys(clean).length === 0) delete draft.archetypeOverrides[archetypeId]
+    else if (JSON.stringify(current) !== JSON.stringify(clean)) draft.archetypeOverrides[archetypeId] = clean
+  }, undefined).changed
+}
+
+/** „Przywróć domyślne”: removes the override of a built-in archetype. */
+export function resetArchetypeOverride(archetypeId: string): boolean {
+  return setArchetypeOverride(archetypeId, {})
 }

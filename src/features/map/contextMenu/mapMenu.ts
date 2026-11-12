@@ -24,11 +24,15 @@ import {
   MousePointer2,
   Pencil,
   SlidersHorizontal,
+  Scan,
   Trash2,
   Type,
+  UserRound,
+  UsersRound,
 } from 'lucide-react'
 import { buildMenu, type MenuContributor, type MenuIcon, type MenuItem } from '@/components/context-menu'
-import type { TacticalMap } from '@/model'
+import { TOKEN_SIDES, TOKEN_SIDE_NAMES } from '@/model'
+import type { TacticalMap, TokenSide } from '@/model'
 import type { Point } from '../geometry'
 import type { AlignMode, ReorderMode } from '../mapActions'
 import { allElements, editableIds } from '../selection'
@@ -40,6 +44,10 @@ export type MapMenuTarget = { kind: 'canvas'; world: Point } | { kind: 'elements
 export interface MapMenuActions {
   paste: (at: Point) => void
   addText: (at: Point) => void
+  addToken: (at: Point, archetypeId: string) => void
+  setArchetype: (ids: string[], archetypeId: string) => void
+  setSide: (ids: string[], side: TokenSide) => void
+  setVision: (ids: string[], on: boolean) => void
   setGridVisible: (visible: boolean) => void
   setSnap: (snap: boolean) => void
   selectAll: () => void
@@ -60,6 +68,8 @@ export interface MapMenuActions {
 export interface MapMenuContext {
   map: TacticalMap
   hasClipboard: boolean
+  /** Archetypes offered by the token items (hidden built-ins already left out). */
+  archetypes?: readonly { id: string; name: string }[]
   actions: MapMenuActions
 }
 
@@ -83,7 +93,7 @@ const elementsOnly =
     target.kind === 'elements' && target.ids.length > 0 ? fn(target.ids) : []
 
 /** Contributors of the map, as sections (separators go between non-empty sections). */
-export function mapContributors({ map, hasClipboard, actions }: MapMenuContext): MenuContributor<MapMenuTarget>[][] {
+export function mapContributors({ map, hasClipboard, archetypes = [], actions }: MapMenuContext): MenuContributor<MapMenuTarget>[][] {
   const located = (ids: string[]) => {
     const wanted = new Set(ids)
     return allElements(map).filter((x) => wanted.has(x.el.id))
@@ -102,6 +112,17 @@ export function mapContributors({ map, hasClipboard, actions }: MapMenuContext):
           onSelect: () => actions.paste(t.world),
         },
         { id: 'add-text', label: 'Dodaj tekst tutaj', icon: Type, onSelect: () => actions.addText(t.world) },
+        {
+          id: 'add-token',
+          label: 'Dodaj token tutaj',
+          icon: UserRound,
+          disabled: archetypes.length === 0,
+          items: archetypes.map((a) => ({
+            id: `add-token-${a.id}`,
+            label: a.name,
+            onSelect: () => actions.addToken(t.world, a.id),
+          })),
+        },
       ]),
     ],
     [
@@ -148,6 +169,52 @@ export function mapContributors({ map, hasClipboard, actions }: MapMenuContext):
           }
         }
         return items
+      }),
+    ],
+
+    // ---- tokens: archetype / side / vision
+    [
+      elementsOnly((ids) => {
+        const tokens = located(ids).flatMap((x) => (x.el.type === 'token' ? [x.el] : []))
+        if (tokens.length === 0 || tokens.length !== ids.length) return []
+        const noEdit = editableIds(map, ids).length === 0
+        const sameArchetype = tokens.every((t) => t.archetypeId === tokens[0].archetypeId) ? tokens[0].archetypeId : null
+        const sameSide = tokens.every((t) => t.side === tokens[0].side) ? tokens[0].side : null
+        const allVision = tokens.every((t) => t.vision !== null)
+        return [
+          {
+            id: 'token-archetype',
+            label: 'Zmień archetyp',
+            icon: UsersRound,
+            disabled: noEdit || archetypes.length === 0,
+            items: archetypes.map((a) => ({
+              id: `token-archetype-${a.id}`,
+              label: a.name,
+              checked: sameArchetype === a.id,
+              onSelect: () => actions.setArchetype(ids, a.id),
+            })),
+          },
+          {
+            id: 'token-side',
+            label: 'Strona',
+            icon: UserRound,
+            disabled: noEdit,
+            items: TOKEN_SIDES.map((side) => ({
+              id: `token-side-${side}`,
+              label: TOKEN_SIDE_NAMES[side],
+              checked: sameSide === side,
+              onSelect: () => actions.setSide(ids, side),
+            })),
+          },
+          {
+            id: 'token-vision',
+            label: 'Pole widzenia',
+            icon: Scan,
+            checked: allVision,
+            disabled: noEdit,
+            onSelect: () => actions.setVision(ids, !allVision),
+          },
+        ]
       }),
     ],
 

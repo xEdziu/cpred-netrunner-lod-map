@@ -5,6 +5,8 @@ import { useEditorStore } from '../editorStore'
 import { MapSidePanel } from '../panels/MapSidePanel'
 import { useMapShortcuts } from '../shortcuts'
 import { useEditorSync } from '../useEditorSync'
+import { ArchetypeManagerDialog } from './ArchetypeManagerDialog'
+import { useArchetypeSource } from '../useArchetypes'
 import { MapCanvas } from './MapCanvas'
 import { Toolbar } from './Toolbar'
 
@@ -16,6 +18,7 @@ export function MapView() {
   const panelOpen = useEditorStore((s) => s.panelOpen)
   const setPanelOpen = useEditorStore((s) => s.setPanelOpen)
 
+  const archetypes = useArchetypeSource()
   useEditorSync(project)
   useMapShortcuts()
 
@@ -23,8 +26,9 @@ export function MapView() {
   return (
     <div className="flex h-full min-h-0 flex-col md:flex-row">
       <Toolbar />
+      <ArchetypeManagerDialog />
       <div className="relative min-h-0 min-w-0 flex-1">
-        <MapCanvas scene={scene} assets={project.assets} />
+        <MapCanvas scene={scene} assets={project.assets} archetypes={archetypes} />
       </div>
       {isLg ? (
         <aside aria-label="Panel mapy" className="w-72 shrink-0 border-l bg-card">

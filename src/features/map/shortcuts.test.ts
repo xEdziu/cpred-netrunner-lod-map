@@ -23,7 +23,7 @@ describe('resolveShortcut', () => {
     expect(resolveShortcut(key('Escape'))).toEqual({ type: 'deselect' })
   })
   it('maps the drawing tool keys', () => {
-    const tools = { v: 'select', h: 'hand', r: 'rect', e: 'ellipse', l: 'line', p: 'pen', t: 'text', i: 'image' }
+    const tools = { v: 'select', h: 'hand', r: 'rect', e: 'ellipse', l: 'line', p: 'pen', t: 'text', i: 'image', k: 'token', a: 'area' }
     for (const [k, tool] of Object.entries(tools)) {
       expect(resolveShortcut(key(k))).toEqual({ type: 'tool', tool })
       expect(resolveShortcut(key(k.toUpperCase()))).toEqual({ type: 'tool', tool })

@@ -35,6 +35,20 @@ export function DraftShape({ colors, scale }: DraftShapeProps) {
       />
     )
   }
+  if (draft.kind === 'circle') {
+    return (
+      <Circle
+        x={draft.x}
+        y={draft.y}
+        radius={draft.radius}
+        stroke={colors.ring}
+        strokeWidth={2}
+        strokeScaleEnabled={false}
+        dash={[6, 4]}
+        listening={false}
+      />
+    )
+  }
   if (draft.kind === 'pen') return <Line points={draft.points} {...line} />
   const path = draft.cursor ? [...draft.points, draft.cursor] : draft.points
   const marker = 4 / Math.max(scale, 1e-6)

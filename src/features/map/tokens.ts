@@ -1,0 +1,131 @@
+import { DEFAULT_ARCHETYPE_VISION, DEFAULT_TOKEN_SIZE_M, newId } from '@/model'
+import type { ArchetypeShape, TokenElement, TokenSide } from '@/model'
+import { snapToGrid, type Point } from './geometry'
+import type { GridSnap } from './interaction'
+
+/** Pure helpers of tokens (no stores, no DOM). */
+
+export const MIN_TOKEN_SIZE_M = 0.3
+export const MAX_TOKEN_SIZE_M = 20
+export const DEFAULT_VISION = { angleDeg: 90, rangeM: 20 } as const
+
+const r6 = (v: number): number => Math.round(v * 1e6) / 1e6
+
+/**
+ * Polygon of a silhouette as a flat [x, y, ...] list around the origin; null for the round
+ * shapes (circle, ring). A vertex (or flat side for square/octagon) faces +x, the facing direction.
+ */
+export function tokenShapePoints(shape: ArchetypeShape, radius: number): number[] | null {
+  const polygon = (sides: number, startDeg: number, r = radius): number[] => {
+    const out: number[] = []
+    for (let i = 0; i < sides; i++) {
+      const a = ((startDeg + (360 / sides) * i) * Math.PI) / 180
+      out.push(r6(Math.cos(a) * r), r6(Math.sin(a) * r))
+    }
+    return out
+  }
+  switch (shape) {
+    case 'square':
+      return polygon(4, 45, radius * Math.SQRT2 * 0.88)
+    case 'diamond':
+      return polygon(4, 0, radius * 1.08)
+    case 'triangle':
+      return polygon(3, 0, radius * 1.05)
+    case 'hexagon':
+      return polygon(6, 0)
+    case 'octagon':
+      return polygon(8, 22.5)
+    default:
+      return null
+  }
+}
+
+/** 1-2 capital letters from a label (Adam Kowal -> AK, Gracz 2 -> G2, Zed -> Z). */
+export function tokenInitials(label: string): string {
+  const words = label.trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return ''
+  const first = Array.from(words[0])[0] ?? ''
+  const second = words.length > 1 ? (Array.from(words[words.length - 1])[0] ?? '') : ''
+  return (first + second).toUpperCase()
+}
+
+/** "<name> <n>" with the smallest number not yet used among `existing` labels. */
+export function nextTokenLabel(name: string, existing: Iterable<string>): string {
+  const used = new Set<number>()
+  const prefix = `${name.trim().toLowerCase()} `
+  for (const label of existing) {
+    const l = label.trim().toLowerCase()
+    if (!l.startsWith(prefix)) continue
+    const rest = l.slice(prefix.length)
+    if (/^\d+$/.test(rest)) used.add(Number(rest))
+  }
+  let n = 1
+  while (used.has(n)) n++
+  return `${name.trim()} ${n}`
+}
+
+/** Centre of the grid cell containing `at` (snapping on), otherwise `at` itself. */
+export function placementPoint(at: Point, grid: GridSnap, bypass: boolean): Point {
+  if (!grid.enabled || bypass || !(grid.cellM > 0)) return { x: r6(at.x), y: r6(at.y) }
+  const cell = grid.cellM
+  return {
+    x: r6(snapToGrid(at.x - cell / 2, cell) + cell / 2),
+    y: r6(snapToGrid(at.y - cell / 2, cell) + cell / 2),
+  }
+}
+
+export function defaultSide(archetypeId: string): TokenSide {
+  return archetypeId === 'player' ? 'player' : 'enemy'
+}
+
+export interface BuildTokenInput {
+  archetypeId: string
+  archetypeName: string
+  at: Point
+  grid: GridSnap
+  bypass?: boolean
+  /** Labels of the tokens already in the scene (for numbering). */
+  existingLabels: Iterable<string>
+}
+
+export function buildToken(input: BuildTokenInput): TokenElement {
+  const side = defaultSide(input.archetypeId)
+  const at = placementPoint(input.at, input.grid, input.bypass ?? false)
+  const vision = DEFAULT_ARCHETYPE_VISION[input.archetypeId]
+  return {
+    id: newId(),
+    type: 'token',
+    x: at.x,
+    y: at.y,
+    rotation: 0,
+    locked: false,
+    hiddenFromPlayers: false,
+    size: DEFAULT_TOKEN_SIZE_M,
+    vision: vision ? { ...vision } : null,
+    archetypeId: input.archetypeId,
+    label: nextTokenLabel(input.archetypeName, input.existingLabels),
+    side,
+    notes: '',
+    hp: { current: 10, max: 10 },
+    reflexes: null,
+    showHpToPlayers: side === 'player',
+    color: null,
+  }
+}
+
+/** Fill colour of a token body by side (player: own colour or a light ink). */
+export function tokenFill(side: TokenSide, color: string | null, theme: { primary: string }): string {
+  if (side === 'enemy') return theme.primary
+  if (side === 'neutral') return '#8A8580'
+  return color ?? '#E8E2DC'
+}
+
+/** Rotation of a Konva Wedge so the cone is centred on the facing direction (+x). */
+export function visionWedgeRotation(angleDeg: number): number {
+  return -angleDeg / 2
+}
+
+/** Cone for a token whose vision is switched on (the archetype's default, else a generic one). */
+export function visionFor(archetypeId: string): { angleDeg: number; rangeM: number } {
+  return { ...(DEFAULT_ARCHETYPE_VISION[archetypeId] ?? DEFAULT_VISION) }
+}
