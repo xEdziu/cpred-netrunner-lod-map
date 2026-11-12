@@ -11,6 +11,7 @@ import {
   resizeView,
   unionBBox,
   viewScale,
+  worldToScreen,
   zoomAt,
   type Size,
   type View,
@@ -27,6 +28,7 @@ import { TextEditorOverlay } from './TextEditorOverlay'
 import { ZoomControls } from './ZoomControls'
 import { ContextMenuHost } from '@/components/context-menu'
 import { useMapContextMenu } from '../contextMenu/useMapContextMenu'
+import { activeTokenId, encounterTokenIds } from '../../encounter/encounter'
 
 // Touch drags (pinch, two-finger pan) keep producing events outside the dragged node.
 Konva.hitOnDragEnabled = true
@@ -36,6 +38,7 @@ const BUTTON_ZOOM_FACTOR = 1.25
 
 interface SceneLayersProps {
   map: Scene['map']
+  encounter: Scene['encounter']
   assets: Project['assets']
   archetypes: ArchetypeSource
   colors: ThemeColors
@@ -44,7 +47,9 @@ interface SceneLayersProps {
 }
 
 /** Grid layer + element layer; memoised so zoom/pan label updates never re-render elements. */
-const SceneLayers = memo(function SceneLayers({ map, assets, archetypes, colors, fontKey, elementsLayerRef }: SceneLayersProps) {
+const SceneLayers = memo(function SceneLayers({ map, encounter, assets, archetypes, colors, fontKey, elementsLayerRef }: SceneLayersProps) {
+  const inCombat = useMemo(() => encounterTokenIds({ encounter } as Scene), [encounter])
+  const activeToken = useMemo(() => activeTokenId({ encounter } as Scene), [encounter])
   return (
     <>
       <GridLayer grid={map.grid} background={map.background} />
@@ -60,6 +65,8 @@ const SceneLayers = memo(function SceneLayers({ map, assets, archetypes, colors,
                 fontKey={fontKey}
                 archetypes={archetypes}
                 interactive={!layer.locked && !el.locked}
+                inCombat={inCombat.has(el.id)}
+                activeTurn={activeToken === el.id}
                 assetDataUrl={el.type === 'image' ? assets[el.assetId]?.dataUrl : undefined}
               />
             )),
@@ -248,6 +255,18 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
     [],
   )
 
+  // Tracker row clicked: centre the view on the token.
+  const focusRequest = useEditorStore((s) => s.focusRequest)
+  useEffect(() => {
+    if (!focusRequest || !size) return
+    useEditorStore.getState().clearFocusRequest()
+    if (Date.now() - focusRequest.at > 2000) return
+    const view = getView()
+    const at = worldToScreen(view, focusRequest)
+    applyView({ ...view, x: view.x + size.width / 2 - at.x, y: view.y + size.height / 2 - at.y })
+    flushCommit()
+  }, [focusRequest, size, getView, applyView, flushCommit])
+
   const zoomBy = (factor: number) => {
     if (!size) return
     applyView(zoomAt(getView(), { x: size.width / 2, y: size.height / 2 }, factor))
@@ -263,6 +282,7 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
     () => (
       <SceneLayers
         map={scene.map}
+        encounter={scene.encounter}
         assets={assets}
         archetypes={archetypes}
         colors={colors}
@@ -270,7 +290,7 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
         elementsLayerRef={elementsLayerRef}
       />
     ),
-    [scene.map, assets, archetypes, colors, fontKey],
+    [scene.map, scene.encounter, assets, archetypes, colors, fontKey],
   )
 
   return (

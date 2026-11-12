@@ -45,6 +45,12 @@ describe('resolveShortcut', () => {
     expect(resolveShortcut(key('}', { code: 'BracketRight', shiftKey: true }))).toEqual({ type: 'reorder', mode: 'front' })
     expect(resolveShortcut(key('{', { code: 'BracketLeft', shiftKey: true }))).toEqual({ type: 'reorder', mode: 'back' })
   })
+  it('maps N / Shift+N to the next / previous turn', () => {
+    expect(resolveShortcut(key('n'))).toEqual({ type: 'nextTurn' })
+    expect(resolveShortcut(key('N', { shiftKey: true }))).toEqual({ type: 'prevTurn' })
+    expect(resolveShortcut(key('n', { ctrlKey: true }))).toBeNull()
+    expect(resolveShortcut(key('n', { altKey: true }))).toBeNull()
+  })
   it('ignores unrelated keys and alt combinations', () => {
     expect(resolveShortcut(key('q'))).toBeNull()
     expect(resolveShortcut(key('v', { altKey: true }))).toBeNull()

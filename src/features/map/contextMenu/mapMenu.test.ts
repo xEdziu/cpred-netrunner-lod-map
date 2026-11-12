@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { isAction, isLabel, isSeparator, isSubmenu, type MenuItem } from '@/components/context-menu'
-import { createProject, type MapElement, type TacticalMap } from '@/model'
+import { createProject, createToken, type MapElement, type TacticalMap } from '@/model'
 import { buildMapMenu, type MapMenuActions, type MapMenuContext, type MapMenuTarget } from './mapMenu'
 import { hitLockedElement, resolveMenuTarget } from './menuTarget'
 
@@ -48,6 +48,7 @@ const actions = (): MapMenuActions =>
       'paste', 'addText', 'setGridVisible', 'setSnap', 'selectAll', 'fitView', 'openProperties', 'editText',
       'duplicate', 'copy', 'reorder', 'setLocked', 'setHidden', 'moveToLayer', 'align', 'remove',
       'addToken', 'setArchetype', 'setSide', 'setVision',
+      'addToEncounter', 'removeFromEncounter', 'rollInitiative', 'openDamage',
     ].map((k) => [k, vi.fn()]),
   ) as unknown as MapMenuActions
 
@@ -288,5 +289,63 @@ describe('token menu', () => {
       if (isAction(sniper)) sniper.onSelect()
       expect(a.setArchetype).toHaveBeenCalledWith(['k1'], 'sniper')
     }
+  })
+})
+
+describe('combat menu', () => {
+  const labelOf = (item: MenuItem | undefined) => (item && 'label' in item ? item.label : undefined)
+  const mapOf = (...ids: [string, Record<string, unknown>?][]) =>
+    makeMap(ids.map(([id, extra]) => createToken('enemy', { id, ...extra }) as MapElement))
+  const withCombat = (map: TacticalMap, inCombat: string[], a = actions()): MapMenuContext => ({
+    ...ctx(map, false, a),
+    encounterTokenIds: new Set(inCombat),
+  })
+  const items = (map: TacticalMap, ids: string[], inCombat: string[], a = actions()) =>
+    buildMapMenu({ kind: 'elements', ids }, withCombat(map, inCombat, a))
+
+  it('offers „Dodaj do walki” for a token outside the encounter and wires it up', () => {
+    const a = actions()
+    const found = find(items(mapOf(['k1']), ['k1'], [], a), 'combat-add')
+    expect(labelOf(found)).toBe('Dodaj do walki')
+    if (found && isAction(found)) found.onSelect()
+    expect(a.addToEncounter).toHaveBeenCalledWith(['k1'])
+  })
+
+  it('offers „Usuń z walki” for a token already in', () => {
+    const a = actions()
+    const list = items(mapOf(['k1']), ['k1'], ['k1'], a)
+    expect(find(list, 'combat-add')).toBeUndefined()
+    const found = find(list, 'combat-remove')
+    expect(labelOf(found)).toBe('Usuń z walki')
+    if (found && isAction(found)) found.onSelect()
+    expect(a.removeFromEncounter).toHaveBeenCalledWith(['k1'])
+  })
+
+  it('counts only the tokens still outside for a multi-selection', () => {
+    const a = actions()
+    const map = mapOf(['k1'], ['k2'], ['k3'])
+    const found = find(items(map, ['k1', 'k2', 'k3'], ['k1'], a), 'combat-add')
+    expect(labelOf(found)).toBe('Dodaj do walki (2)')
+    if (found && isAction(found)) found.onSelect()
+    expect(a.addToEncounter).toHaveBeenCalledWith(['k2', 'k3'])
+    expect(find(items(map, ['k1', 'k2', 'k3'], ['k1']), 'combat-damage')).toBeUndefined()
+  })
+
+  it('offers damage for a single token and initiative only when REF is set', () => {
+    const a = actions()
+    const list = items(mapOf(['k1', { reflexes: 7 }], ['k2']), ['k1'], [], a)
+    const damage = find(list, 'combat-damage')
+    if (damage && isAction(damage)) damage.onSelect()
+    expect(a.openDamage).toHaveBeenCalledWith('k1')
+    const roll = find(list, 'combat-roll')
+    expect(labelOf(roll)).toBe('Rzuć inicjatywę')
+    if (roll && isAction(roll)) roll.onSelect()
+    expect(a.rollInitiative).toHaveBeenCalledWith(['k1'])
+    expect(find(items(mapOf(['k2']), ['k2'], []), 'combat-roll')).toBeUndefined()
+  })
+
+  it('has no combat items for non-tokens', () => {
+    const map = makeMap([rect('r1')])
+    expect(find(items(map, ['r1'], []), 'combat-add')).toBeUndefined()
   })
 })

@@ -12,6 +12,11 @@ import {
   setLocked,
   updateElements,
 } from '../mapActions'
+import {
+  addTokensToEncounter,
+  removeTokensFromEncounter,
+  rollForTokens,
+} from '../../encounter/encounterActions'
 import { placeToken } from '../drawingCommands'
 import { visionFor } from '../tokens'
 import { getActiveScene, pasteClipboard, selectAllOnActiveLayer } from '../mapCommands'
@@ -57,6 +62,18 @@ export function createMapMenuActions(fitView: () => void): MapMenuActions {
       const ok = editable(ids)
       if (ok.length === 0) return
       updateElements(ok, (el) => (el.type === 'token' ? { vision: on ? (el.vision ?? visionFor(el.archetypeId)) : null } : undefined))
+    },
+    addToEncounter: (ids) => {
+      addTokensToEncounter(ids)
+    },
+    removeFromEncounter: (ids) => {
+      removeTokensFromEncounter(ids)
+    },
+    rollInitiative: (ids) => {
+      rollForTokens(ids)
+    },
+    openDamage: (id) => {
+      useEditorStore.getState().setDamageTargetId(id)
     },
     setGridVisible: (visible) => {
       setGridOptions({ visible })

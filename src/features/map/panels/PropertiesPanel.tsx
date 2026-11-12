@@ -24,6 +24,7 @@ import {
   ColorField,
   NullableColorField,
   NumberField,
+  OptionalIntField,
   SegmentedField,
   Section,
   SelectField,
@@ -276,6 +277,20 @@ function TypeFields({ el }: { el: MapElement }) {
                 min={1}
                 onCommit={(max) => set({ hp: { current: Math.min(el.hp.current, max), max } })}
               />
+              <OptionalIntField
+                label="REF (inicjatywa)"
+                value={el.reflexes}
+                min={0}
+                max={30}
+                onCommit={(reflexes) => set({ reflexes })}
+              />
+              <div className="col-span-2">
+                <CheckField
+                  label="Pokaż HP graczom"
+                  checked={el.showHpToPlayers}
+                  onChange={(showHpToPlayers) => set({ showHpToPlayers })}
+                />
+              </div>
             </div>
             <TextField label="Notatki" multiline maxLength={4000} value={el.notes} onCommit={(notes) => set({ notes })} />
           </Section>

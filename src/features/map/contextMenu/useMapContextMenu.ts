@@ -6,6 +6,7 @@ import type { Scene } from '@/model'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from '../editorStore'
 import { screenToWorld, viewScale, type Point, type View } from '../geometry'
+import { encounterTokenIds } from '../../encounter/encounter'
 import { allElementIds, selectableIds } from '../selection'
 import { buildMapMenu } from './mapMenu'
 import { createMapMenuActions } from './mapMenuActions'
@@ -102,6 +103,7 @@ export function useMapContextMenu(options: Options): { menu: OpenMenu | null; cl
     const items = buildMapMenu(resolved.target, {
       map: scene.map,
       archetypes: project ? listArchetypes(project) : [],
+      encounterTokenIds: encounterTokenIds(scene),
       hasClipboard: (useEditorStore.getState().clipboard?.elements.length ?? 0) > 0,
       actions: createMapMenuActions(o.fitView),
     })

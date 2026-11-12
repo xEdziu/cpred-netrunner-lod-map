@@ -20,6 +20,7 @@ export function useEditorSync(project: Project | null): void {
     editor.setActiveLayerId(null)
     editor.setDraft(null)
     editor.setTextEdit(null)
+    editor.setDamageTargetId(null)
   }, [projectId, sceneId])
 
   useEffect(() => {

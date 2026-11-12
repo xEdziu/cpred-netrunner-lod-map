@@ -12,9 +12,11 @@ import {
   ClipboardPaste,
   Copy,
   CopyPlus,
+  Dices,
   Eye,
   EyeOff,
   Grid3x3,
+  HeartPulse,
   Layers,
   ListOrdered,
   Lock,
@@ -25,6 +27,7 @@ import {
   Pencil,
   SlidersHorizontal,
   Scan,
+  Swords,
   Trash2,
   Type,
   UserRound,
@@ -48,6 +51,11 @@ export interface MapMenuActions {
   setArchetype: (ids: string[], archetypeId: string) => void
   setSide: (ids: string[], side: TokenSide) => void
   setVision: (ids: string[], on: boolean) => void
+  addToEncounter: (ids: string[]) => void
+  removeFromEncounter: (ids: string[]) => void
+  /** Puts the tokens into the encounter if needed and rolls REF + 1d10 for those with REF. */
+  rollInitiative: (ids: string[]) => void
+  openDamage: (id: string) => void
   setGridVisible: (visible: boolean) => void
   setSnap: (snap: boolean) => void
   selectAll: () => void
@@ -70,6 +78,8 @@ export interface MapMenuContext {
   hasClipboard: boolean
   /** Archetypes offered by the token items (hidden built-ins already left out). */
   archetypes?: readonly { id: string; name: string }[]
+  /** Ids of the tokens that are in the scene's encounter. */
+  encounterTokenIds?: ReadonlySet<string>
   actions: MapMenuActions
 }
 
@@ -93,7 +103,7 @@ const elementsOnly =
     target.kind === 'elements' && target.ids.length > 0 ? fn(target.ids) : []
 
 /** Contributors of the map, as sections (separators go between non-empty sections). */
-export function mapContributors({ map, hasClipboard, archetypes = [], actions }: MapMenuContext): MenuContributor<MapMenuTarget>[][] {
+export function mapContributors({ map, hasClipboard, archetypes = [], encounterTokenIds, actions }: MapMenuContext): MenuContributor<MapMenuTarget>[][] {
   const located = (ids: string[]) => {
     const wanted = new Set(ids)
     return allElements(map).filter((x) => wanted.has(x.el.id))
@@ -215,6 +225,47 @@ export function mapContributors({ map, hasClipboard, archetypes = [], actions }:
             onSelect: () => actions.setVision(ids, !allVision),
           },
         ]
+      }),
+    ],
+
+    // ---- tokens: combat
+    [
+      elementsOnly((ids) => {
+        const tokens = located(ids).flatMap((x) => (x.el.type === 'token' ? [x.el] : []))
+        if (tokens.length === 0 || tokens.length !== ids.length) return []
+        const inCombat = encounterTokenIds ?? new Set<string>()
+        const outside = tokens.filter((t) => !inCombat.has(t.id))
+        const single = tokens.length === 1
+        const items: MenuItem[] = []
+        if (outside.length > 0) {
+          items.push({
+            id: 'combat-add',
+            label: single ? 'Dodaj do walki' : `Dodaj do walki (${outside.length})`,
+            icon: Swords,
+            onSelect: () => actions.addToEncounter(outside.map((t) => t.id)),
+          })
+        } else {
+          items.push({
+            id: 'combat-remove',
+            label: single ? 'Usuń z walki' : `Usuń z walki (${tokens.length})`,
+            icon: Swords,
+            onSelect: () => actions.removeFromEncounter(tokens.map((t) => t.id)),
+          })
+        }
+        if (single) {
+          const id = tokens[0].id
+          items.push({ id: 'combat-damage', label: 'Obrażenia / Leczenie…', icon: HeartPulse, onSelect: () => actions.openDamage(id) })
+        }
+        const withRef = tokens.filter((t) => t.reflexes !== null)
+        if (withRef.length > 0) {
+          items.push({
+            id: 'combat-roll',
+            label: single ? 'Rzuć inicjatywę' : `Rzuć inicjatywę (${withRef.length})`,
+            icon: Dices,
+            onSelect: () => actions.rollInitiative(withRef.map((t) => t.id)),
+          })
+        }
+        return items
       }),
     ],
 

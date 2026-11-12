@@ -23,6 +23,10 @@ interface ElementNodeProps {
   archetypes: ArchetypeSource
   /** False for locked elements / locked layers: they are drawn but never hit-tested. */
   interactive?: boolean
+  /** Token is a combatant of the encounter (shows its HP bar). */
+  inCombat?: boolean
+  /** It is this token's turn. */
+  activeTurn?: boolean
 }
 
 const common = (el: MapElement, interactive = true) => ({
@@ -67,7 +71,7 @@ function ImageNode({ element, dataUrl, interactive }: { element: Extract<MapElem
   )
 }
 
-function ElementNodeImpl({ element: el, colors, assetDataUrl, fontKey, archetypes, interactive = true }: ElementNodeProps) {
+function ElementNodeImpl({ element: el, colors, assetDataUrl, fontKey, archetypes, interactive = true, inCombat = false, activeTurn = false }: ElementNodeProps) {
   switch (el.type) {
     case 'rect':
       return (
@@ -140,7 +144,7 @@ function ElementNodeImpl({ element: el, colors, assetDataUrl, fontKey, archetype
     case 'image':
       return <ImageNode element={el} dataUrl={assetDataUrl} interactive={interactive} />
     case 'token':
-      return <TokenNode element={el} archetypes={archetypes} colors={colors} fontKey={fontKey} interactive={interactive} />
+      return <TokenNode element={el} archetypes={archetypes} colors={colors} fontKey={fontKey} interactive={interactive} inCombat={inCombat} activeTurn={activeTurn} />
     case 'area':
       return <AreaNode element={el} colors={colors} fontKey={fontKey} interactive={interactive} />
     case 'device':

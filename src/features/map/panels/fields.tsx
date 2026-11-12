@@ -66,6 +66,57 @@ export function NumberField({ label, value, onCommit, className, ...rules }: Num
   )
 }
 
+interface OptionalIntFieldProps {
+  label: string
+  /** null = not set. */
+  value: number | null
+  onCommit: (value: number | null) => void
+  min?: number
+  max?: number
+  placeholder?: string
+  className?: string
+}
+
+/** Whole-number input that may be empty (null); commits on blur / Enter, Escape or an invalid value reverts. */
+export function OptionalIntField({ label, value, onCommit, min, max, placeholder = 'brak', className }: OptionalIntFieldProps) {
+  const id = useId()
+  const [draft, setDraft] = useState<string | null>(null)
+  const shown = draft ?? (value === null ? '' : String(value))
+  const parse = (text: string): number | null | undefined =>
+    text.trim() === '' ? null : (parseNumberInput(text, { min, max, decimals: 0 }) ?? undefined)
+  const invalid = draft !== null && parse(draft) === undefined
+  const commit = () => {
+    if (draft === null) return
+    const parsed = parse(draft)
+    setDraft(null)
+    if (parsed !== undefined && parsed !== value) onCommit(parsed)
+  }
+  return (
+    <Field label={label} htmlFor={id} className={className}>
+      <Input
+        id={id}
+        inputMode="numeric"
+        placeholder={placeholder}
+        className={cn(CONTROL, 'tabular-nums')}
+        value={shown}
+        aria-invalid={invalid || undefined}
+        onChange={(e) => setDraft(e.target.value)}
+        onFocus={(e) => e.target.select()}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            commit()
+          } else if (e.key === 'Escape') {
+            e.preventDefault()
+            setDraft(null)
+          }
+        }}
+      />
+    </Field>
+  )
+}
+
 interface TextFieldProps {
   label: string
   value: string

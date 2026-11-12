@@ -1,4 +1,5 @@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { DamageDialog } from '../../encounter/DamageDialog'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from '../editorStore'
@@ -27,6 +28,7 @@ export function MapView() {
     <div className="flex h-full min-h-0 flex-col md:flex-row">
       <Toolbar />
       <ArchetypeManagerDialog />
+      <DamageDialog />
       <div className="relative min-h-0 min-w-0 flex-1">
         <MapCanvas scene={scene} assets={project.assets} archetypes={archetypes} />
       </div>

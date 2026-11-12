@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useEditorStore, type Tool } from './editorStore'
+import { nextTurnAction, prevTurnAction } from '../encounter/encounterActions'
 import type { ArrowKey } from './interaction'
 import {
   copySelection,
@@ -23,6 +24,8 @@ export type ShortcutAction =
   | { type: 'deselect' }
   | { type: 'nudge'; key: ArrowKey; shift: boolean }
   | { type: 'reorder'; mode: ReorderMode }
+  | { type: 'nextTurn' }
+  | { type: 'prevTurn' }
 
 export interface KeyInfo {
   key: string
@@ -82,6 +85,7 @@ export function resolveShortcut(e: KeyInfo): ShortcutAction | null {
   if (e.code === 'BracketLeft' || e.key === '[' || e.key === '{') {
     return { type: 'reorder', mode: e.shiftKey ? 'back' : 'backward' }
   }
+  if (key === 'n') return { type: e.shiftKey ? 'prevTurn' : 'nextTurn' }
   if (!e.shiftKey) {
     const tool = TOOL_KEYS[key]
     if (tool) return { type: 'tool', tool }
@@ -116,6 +120,10 @@ export function runShortcut(action: ShortcutAction): boolean {
       return nudgeSelection(action.key, action.shift)
     case 'reorder':
       return reorderSelection(action.mode)
+    case 'nextTurn':
+      return nextTurnAction()
+    case 'prevTurn':
+      return prevTurnAction()
   }
 }
 

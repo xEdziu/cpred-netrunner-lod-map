@@ -6,6 +6,7 @@ import type { ArchetypeSource, TokenElement } from '@/model'
 import { isLightColor, withAlpha } from '../canvasColors'
 import { TEXT_SUPER } from '../geometry'
 import { iconNode, type IconNode } from '../tokenIcons'
+import { WOUND_YELLOW, woundState } from '../../encounter/encounter'
 import { tokenFill, tokenInitials, tokenShapePoints, visionWedgeRotation } from '../tokens'
 import type { ThemeColors } from '../useThemeColors'
 
@@ -73,13 +74,20 @@ interface TokenNodeProps {
   colors: ThemeColors
   fontKey: string
   interactive: boolean
+  /** Token is in the encounter: its HP bar is always shown. */
+  inCombat?: boolean
+  /** It is this token's turn: ring in the primary colour. */
+  activeTurn?: boolean
 }
+
+const BAR_HEIGHT_M = 0.2
+const BAR_GAP_M = 0.26
 
 /**
  * Token = silhouette by archetype shape + glyph, filled by side. Label and vision cone live in the
  * same group so they follow drags; the Transformer only sees the body (see getClientRect below).
  */
-export function TokenNode({ element, archetypes, colors, fontKey, interactive }: TokenNodeProps) {
+export function TokenNode({ element, archetypes, colors, fontKey, interactive, inCombat = false, activeTurn = false }: TokenNodeProps) {
   const archetype = useMemo(
     () => resolveArchetype(archetypes, element.archetypeId),
     [archetypes, element.archetypeId],
@@ -110,6 +118,16 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive }:
   const d = r + LABEL_GAP_M
   const labelX = -d * Math.sin(rad)
   const labelY = d * Math.cos(rad)
+
+  // HP bar above the token (upright), for combatants and for anyone who lost HP.
+  const showBar = inCombat || element.hp.current < element.hp.max
+  const wound = woundState(element.hp)
+  const barW = Math.max(element.size * 1.1, 0.8)
+  const barFill = wound === 'mortallyWounded' ? colors.primary : wound === 'seriouslyWounded' ? WOUND_YELLOW : colors.foreground
+  const barFraction = Math.min(Math.max(element.hp.current / element.hp.max, 0), 1)
+  const barD = r + BAR_GAP_M + BAR_HEIGHT_M / 2
+  const barX = barD * Math.sin(rad)
+  const barY = -barD * Math.cos(rad)
 
   const vision = element.vision
   return (
@@ -144,6 +162,15 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive }:
             perfectDrawEnabled={false}
           />
         ))}
+      {activeTurn && (
+        <Circle
+          radius={r + Math.max(0.12, r * 0.12)}
+          stroke={colors.primary}
+          strokeWidth={Math.max(0.14, r * 0.14)}
+          listening={false}
+          perfectDrawEnabled={false}
+        />
+      )}
       <Group ref={bodyRef}>
         {points ? (
           <Line points={points} closed fill={fill} stroke={OUTLINE} strokeWidth={0.05} lineJoin="round" perfectDrawEnabled={false} />
@@ -189,6 +216,32 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive }:
           />
         )}
       </Group>
+      {showBar && (
+        <Group x={barX} y={barY} rotation={-element.rotation} listening={false}>
+          <Rect
+            x={-barW / 2}
+            y={-BAR_HEIGHT_M / 2}
+            width={barW}
+            height={BAR_HEIGHT_M}
+            fill={withAlpha(colors.foreground, 0.3)}
+            stroke={OUTLINE}
+            strokeWidth={0.04}
+            listening={false}
+            perfectDrawEnabled={false}
+          />
+          {barFraction > 0 && (
+            <Rect
+              x={-barW / 2}
+              y={-BAR_HEIGHT_M / 2}
+              width={barW * barFraction}
+              height={BAR_HEIGHT_M}
+              fill={barFill}
+              listening={false}
+              perfectDrawEnabled={false}
+            />
+          )}
+        </Group>
+      )}
       {element.label && (
         <Group x={labelX} y={labelY} rotation={-element.rotation} scaleX={1 / TEXT_SUPER} scaleY={1 / TEXT_SUPER} listening={false}>
           <Text

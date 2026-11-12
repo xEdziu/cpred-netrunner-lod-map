@@ -7,7 +7,15 @@ export type Tool = 'select' | 'hand' | 'rect' | 'ellipse' | 'line' | 'pen' | 'te
 
 /** Tools that create content by drawing on the canvas. */
 export const DRAWING_TOOLS: readonly Tool[] = ['rect', 'ellipse', 'line', 'pen', 'text', 'token', 'area']
-export type PanelTab = 'properties' | 'layers'
+export type PanelTab = 'properties' | 'layers' | 'combat'
+
+/** One-shot request to centre the map on a world point (e.g. clicking a tracker row). */
+export interface FocusRequest {
+  x: number
+  y: number
+  /** Date.now() of the request; the canvas ignores stale ones. */
+  at: number
+}
 
 /** Internal copy buffer (not the system clipboard). */
 export interface Clipboard {
@@ -54,6 +62,9 @@ export interface EditorState {
   areaMode: AreaMode
   areaKind: AreaKind
   archetypeDialogOpen: boolean
+  focusRequest: FocusRequest | null
+  /** Token (or entry) id whose damage / healing dialog is open. */
+  damageTargetId: string | null
 
   setTool: (tool: Tool) => void
   setSelectedIds: (ids: string[]) => void
@@ -77,6 +88,9 @@ export interface EditorState {
   setAreaMode: (mode: AreaMode) => void
   setAreaKind: (kind: AreaKind) => void
   setArchetypeDialogOpen: (open: boolean) => void
+  requestFocus: (point: { x: number; y: number }) => void
+  clearFocusRequest: () => void
+  setDamageTargetId: (id: string | null) => void
   reset: () => void
 }
 
@@ -95,6 +109,8 @@ const initial = {
   areaMode: 'rect' as AreaMode,
   areaKind: 'zone' as AreaKind,
   archetypeDialogOpen: false,
+  focusRequest: null as FocusRequest | null,
+  damageTargetId: null as string | null,
 }
 
 export const useEditorStore = create<EditorState>()((set, get) => ({
@@ -128,5 +144,8 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   setAreaMode: (areaMode) => set({ areaMode }),
   setAreaKind: (areaKind) => set({ areaKind }),
   setArchetypeDialogOpen: (archetypeDialogOpen) => set({ archetypeDialogOpen }),
+  requestFocus: (point) => set({ focusRequest: { ...point, at: Date.now() } }),
+  clearFocusRequest: () => set({ focusRequest: null }),
+  setDamageTargetId: (damageTargetId) => set({ damageTargetId }),
   reset: () => set({ ...initial, views: {} }),
 }))
