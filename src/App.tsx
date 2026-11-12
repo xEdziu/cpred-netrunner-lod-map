@@ -13,6 +13,10 @@ const MapView = lazy(() =>
   import('@/features/map/components/MapView').then((m) => ({ default: m.MapView })),
 )
 
+const CyberdeckView = lazy(() =>
+  import('@/features/cyberdeck/components/CyberdeckView').then((m) => ({ default: m.CyberdeckView })),
+)
+
 const triggerClass =
   'h-full flex-none rounded-none px-5 font-heading text-base tracking-wide uppercase after:bg-primary group-data-horizontal/tabs:after:bottom-0'
 
@@ -63,10 +67,15 @@ export default function App() {
             />
           </TabsContent>
           <TabsContent value="cyberdeck" className="min-h-0">
-            <ViewPlaceholder
-              title="Cyberdeck"
-              description="Biblioteka kart pojawi się tutaj."
-            />
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center p-6 text-center font-heading text-xl tracking-wide uppercase" role="status">
+                  Wczytywanie kart…
+                </div>
+              }
+            >
+              <CyberdeckView />
+            </Suspense>
           </TabsContent>
         </Tabs>
         )}

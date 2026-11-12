@@ -10,10 +10,12 @@ import {
 
 interface ImportErrorDialogProps {
   errors: string[] | null
+  /** What stays untouched; defaults to the project wording. */
+  description?: string
   onClose: () => void
 }
 
-export function ImportErrorDialog({ errors, onClose }: ImportErrorDialogProps) {
+export function ImportErrorDialog({ errors, description = 'Aktualny projekt pozostał bez zmian.', onClose }: ImportErrorDialogProps) {
   return (
     <Dialog open={errors !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex max-h-[85dvh] flex-col sm:max-w-lg">
@@ -21,7 +23,7 @@ export function ImportErrorDialog({ errors, onClose }: ImportErrorDialogProps) {
           <DialogTitle className="font-heading text-xl tracking-wide uppercase">
             Nie można zaimportować pliku
           </DialogTitle>
-          <DialogDescription>Aktualny projekt pozostał bez zmian.</DialogDescription>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <ul
           tabIndex={0}
