@@ -18,6 +18,8 @@ beforeAll(async () => {
   writeFileSync(join(dir, 'index.html'), '<!doctype html><title>app</title>')
   writeFileSync(join(dir, 'assets', 'app-abc.js'), `console.log("${big}")`)
   writeFileSync(join(dir, 'assets', 'app-abc.css'), 'a{}')
+  mkdirSync(join(dir, 'poradniki'))
+  writeFileSync(join(dir, 'poradniki', 'poradnik.pdf'), '%PDF-1.4')
   writeFileSync(join(dir, '..', 'cpred-secret.txt'), 'secret')
   app = createApp({ distDir: dir, version: '1.2.3' })
   await new Promise<void>((r) => app.server.listen(0, '127.0.0.1', r))
@@ -59,6 +61,12 @@ describe('static server', () => {
     expect((await js.text()).length).toBeGreaterThan(5000)
     const css = await fetch(`${base}/assets/app-abc.css`)
     expect(css.headers.get('content-type')).toBe('text/css; charset=utf-8')
+  })
+
+  it('serves PDF tutorials as application/pdf', async () => {
+    const res = await fetch(`${base}/poradniki/poradnik.pdf`)
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('application/pdf')
   })
 
   it('compresses large text with gzip when accepted', async () => {
