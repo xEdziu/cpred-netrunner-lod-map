@@ -24,6 +24,8 @@ export default defineConfig({
   preview: { host: true },
   test: {
     environment: 'jsdom',
+    // Playwright specs live in e2e/ and run via `npm run e2e`.
+    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', '.claude/**'],
     // svg2pdf.js's default (CJS) entry is a UMD bundle that expects a global jsPDF; use its ES build under Node.
     alias: { 'svg2pdf.js': fileURLToPath(new URL('./node_modules/svg2pdf.js/dist/svg2pdf.es.min.js', import.meta.url)) },
     server: { deps: { inline: ['svg2pdf.js'] } },
