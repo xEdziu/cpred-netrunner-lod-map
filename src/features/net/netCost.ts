@@ -21,9 +21,9 @@ export function dvPrice(dv: number): number {
   return 500
 }
 
-/** "10 000 eb" → 10000; null when the text holds no number. */
+/** "10 000 ed" → 10000; null when the text holds no number. */
 export function parsePrice(text: string): number | null {
-  const match = /\d[\d\s00a0]*/.exec(text)
+  const match = /\d[\d\s]*/.exec(text)
   if (!match) return null
   const digits = match[0].replace(/\D/g, '')
   return digits === '' ? null : Number(digits)
@@ -81,10 +81,10 @@ export function netCost(net: NetArchitecture, cards: readonly Card[]): NetCost {
   return { total, floorCount, perFloor, floorsSubtotal, items, unpriced }
 }
 
-/** "12 500 eb" (non-breaking spaces between the groups of three digits). */
-export function formatEb(amount: number): string {
+/** "12 500 ed" (non-breaking spaces between the groups of three digits). */
+export function formatEd(amount: number): string {
   const digits = String(Math.round(amount))
   const nbsp = String.fromCharCode(160)
   const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, nbsp)
-  return grouped + nbsp + 'eb'
+  return grouped + nbsp + 'ed'
 }

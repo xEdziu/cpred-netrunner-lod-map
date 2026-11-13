@@ -9,7 +9,7 @@ import type { Card, Difficulty, FloorContentType, NetArchitecture } from '@/mode
 import { pluralPl } from '../../map/panels/numberInput'
 import { applyDifficultyDv, setDifficulty } from '../netActions'
 import { MAX_FLOORS, MIN_FLOORS } from '../netHints'
-import { formatEb, netCost } from '../netCost'
+import { formatEd, netCost } from '../netCost'
 import { useNetEditorStore } from '../netEditorStore'
 
 const BREAKDOWN_TYPES: readonly FloorContentType[] = ['password', 'file', 'controlNode', 'blackIce', 'demon']
@@ -27,19 +27,19 @@ function CostBreakdown({ net, cards }: { net: NetArchitecture; cards: readonly C
       </p>
       <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
         <dt>
-          Piętra: {cost.floorCount} × {formatEb(cost.perFloor)}
+          Piętra: {cost.floorCount} × {formatEd(cost.perFloor)}
         </dt>
-        <dd className="text-right tabular-nums">{formatEb(cost.floorsSubtotal)}</dd>
+        <dd className="text-right tabular-nums">{formatEd(cost.floorsSubtotal)}</dd>
         {rows.map((r) => (
           <div key={r.type} className="col-span-2 grid grid-cols-subgrid">
             <dt>
               {FLOOR_CONTENT_LABELS[r.type]} ({r.count})
             </dt>
-            <dd className="text-right tabular-nums">{formatEb(r.sum)}</dd>
+            <dd className="text-right tabular-nums">{formatEd(r.sum)}</dd>
           </div>
         ))}
         <dt className="border-t border-border pt-1 font-semibold">Razem</dt>
-        <dd className="border-t border-border pt-1 text-right font-semibold tabular-nums">{formatEb(cost.total)}</dd>
+        <dd className="border-t border-border pt-1 text-right font-semibold tabular-nums">{formatEd(cost.total)}</dd>
       </dl>
       {cost.unpriced > 0 && (
         <p className="text-xs text-muted-foreground">Bez ceny: {cost.unpriced} (karta bez ceny nie jest wliczona).</p>
@@ -105,7 +105,7 @@ export function NetToolbar({ net, cards, showPanelToggle }: NetToolbarProps) {
         <PopoverTrigger asChild>
           <Button variant="ghost" className="pointer-coarse:h-11" disabled={count === 0}>
             <Coins data-icon="inline-start" />
-            Szacunkowy koszt: <span className="tabular-nums">{formatEb(total)}</span>
+            Szacunkowy koszt: <span className="tabular-nums">{formatEd(total)}</span>
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80">

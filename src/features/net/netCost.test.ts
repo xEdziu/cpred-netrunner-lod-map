@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createCard } from '@/model'
 import type { Card, Floor, FloorContent, NetArchitecture } from '@/model'
-import { dvPrice, floorPrice, formatEb, netCost, parsePrice } from './netCost'
+import { dvPrice, floorPrice, formatEd, netCost, parsePrice } from './netCost'
 
 const floor = (id: string, parentId: string | null, contents: FloorContent[] = []): Floor => ({ id, parentId, contents })
 const net = (...floors: Floor[]): NetArchitecture => ({ difficulty: 'standard', floors })
@@ -19,7 +19,7 @@ describe('floorPrice', () => {
     [12, 5000],
     [13, 10_000],
     [18, 10_000],
-  ])('%i floors → %i eb per floor', (count, price) => {
+  ])('%i floors → %i ed per floor', (count, price) => {
     expect(floorPrice(count)).toBe(price)
   })
 })
@@ -35,22 +35,22 @@ describe('dvPrice', () => {
     [11, 5000],
     [12, 10_000],
     [14, 10_000],
-  ])('DV %i → %i eb', (dv, price) => {
+  ])('DV %i → %i ed', (dv, price) => {
     expect(dvPrice(dv)).toBe(price)
   })
 })
 
-describe('parsePrice / formatEb', () => {
+describe('parsePrice / formatEd', () => {
   it('reads digits and ignores spaces', () => {
-    expect(parsePrice('1000 eb')).toBe(1000)
-    expect(parsePrice('10 000 eb')).toBe(10_000)
-    expect(parsePrice('100 eb')).toBe(100)
+    expect(parsePrice('1000 ed')).toBe(1000)
+    expect(parsePrice('10 000 ed')).toBe(10_000)
+    expect(parsePrice('100 ed')).toBe(100)
     expect(parsePrice('')).toBeNull()
     expect(parsePrice('brak')).toBeNull()
   })
   it('formats with non-breaking spaces', () => {
-    expect(formatEb(1234567)).toBe('1 234 567 eb')
-    expect(formatEb(500)).toBe('500 eb')
+    expect(formatEd(1234567)).toBe('1 234 567 ed')
+    expect(formatEd(500)).toBe('500 ed')
   })
 })
 
@@ -71,7 +71,7 @@ describe('netCost', () => {
   })
 
   it('prices LOD from the card and doubles / triples identical ones on one floor', () => {
-    const card = ice('100 eb')
+    const card = ice('100 ed')
     const floors = chain(3)
     floors[1].contents.push({ id: 'a', type: 'blackIce', cardId: card.id }, { id: 'b', type: 'blackIce', cardId: card.id })
     floors[2].contents.push(
@@ -87,7 +87,7 @@ describe('netCost', () => {
   })
 
   it('excludes cards without a parsable price and counts them', () => {
-    const cheap = ice('50 eb', 'A')
+    const cheap = ice('50 ed', 'A')
     const odd = ice('', 'B')
     const floors = chain(3)
     floors[0].contents.push({ id: 'a', type: 'blackIce', cardId: cheap.id }, { id: 'b', type: 'blackIce', cardId: odd.id })

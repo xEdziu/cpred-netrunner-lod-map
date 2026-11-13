@@ -86,7 +86,7 @@ describe('NetView', () => {
         subtype: '',
         stats: { per: 6, spd: 2, atk: 8, def: 4, rez: 30, interface: null, netActions: null, combatValue: null },
         effect: '',
-        price: '1000 eb',
+        price: '1000 ed',
         imageAssetId: null,
         source: 'book',
       })

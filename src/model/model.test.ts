@@ -313,3 +313,15 @@ describe('projectFileName', () => {
     expect(projectFileName({ name: '日本語' })).toBe('projekt.cpred.json')
   })
 })
+
+describe('card currency', () => {
+  it('rewrites the legacy eb unit to ed when parsing', async () => {
+    const { cardSchema, normalizeCurrency } = await import('./schema/cards')
+    expect(normalizeCurrency('10 000 eb')).toBe('10 000 ed')
+    expect(normalizeCurrency('Webinar 5 EB')).toBe('Webinar 5 ed')
+    const card = cardSchema.parse({
+      id: 'c1', type: 'blackIce', name: 'Kruk', stats: {}, price: '50 eb', imageAssetId: null, source: 'book',
+    })
+    expect(card.price).toBe('50 ed')
+  })
+})
