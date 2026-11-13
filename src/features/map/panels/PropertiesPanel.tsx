@@ -28,6 +28,7 @@ import { canOcclude } from '../sight/segments'
 import { sceneSight, tokenSees } from '../sight/scene'
 import { MAX_TOKEN_SIZE_M, MIN_TOKEN_SIZE_M } from '../tokens'
 import { TokenFields } from './TokenFields'
+import { AccessPointRangeFields, DeviceLinkFields } from './LinkFields'
 import { selectedElements } from '../selection'
 import {
   CheckField,
@@ -423,15 +424,16 @@ function TypeFields({ el }: { el: MapElement }) {
   }
 }
 
-const useMapOf = () =>
+const useSceneOf = () =>
   useProjectStore((s) => {
     const p = s.project
-    return p?.scenes.find((sc) => sc.id === p.activeSceneId)?.map
+    return p?.scenes.find((sc) => sc.id === p.activeSceneId)
   })
 
 /** Properties of the selection; every committed field change is one undo step. */
 export function PropertiesPanel() {
-  const map = useMapOf()
+  const scene = useSceneOf()
+  const map = scene?.map
   const selectedIds = useEditorStore((s) => s.selectedIds)
   const els = useMemo(() => (map ? selectedElements(map, selectedIds) : []), [map, selectedIds])
 
@@ -467,8 +469,10 @@ export function PropertiesPanel() {
         <div key={single.id}>
           <PositionFields el={single} />
           <TypeFields el={single} />
+          {single.type === 'accessPoint' && map && <AccessPointRangeFields el={single} map={map} />}
         </div>
       )}
+      {scene && <DeviceLinkFields els={els} net={scene.net} />}
       <CombineFields els={els} />
       {map && els.length === 2 && els.every((e) => e.type === 'token') && <PairSightFields els={els} map={map} />}
       <CommonFields key={`common-${single?.id ?? 'multi'}`} els={els} />

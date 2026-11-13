@@ -59,3 +59,31 @@ describe('selection helpers', () => {
     expect(useEditorStore.getState().panelTab).toBe('layers')
   })
 })
+
+describe('focusedNodeId', () => {
+  it('is set explicitly and cleared by every selection change', () => {
+    const s = useEditorStore.getState()
+    s.setSelectedIds(['d1'])
+    s.setFocusedNodeId('n1')
+    expect(useEditorStore.getState().focusedNodeId).toBe('n1')
+    useEditorStore.getState().toggleSelected('d2')
+    expect(useEditorStore.getState().focusedNodeId).toBeNull()
+    useEditorStore.getState().setFocusedNodeId('n1')
+    useEditorStore.getState().setSelectedIds(['d3'])
+    expect(useEditorStore.getState().focusedNodeId).toBeNull()
+  })
+
+  it('is cleared by Esc / a click on empty ground even without a selection', () => {
+    useEditorStore.getState().setFocusedNodeId('n1')
+    useEditorStore.getState().clearSelection()
+    expect(useEditorStore.getState().focusedNodeId).toBeNull()
+  })
+
+  it('keeps the placement options of the device tools', () => {
+    useEditorStore.getState().setDeviceKind('drone')
+    useEditorStore.getState().setAccessPointRangeM(8)
+    expect(useEditorStore.getState()).toMatchObject({ deviceKind: 'drone', accessPointRangeM: 8 })
+    useEditorStore.getState().reset()
+    expect(useEditorStore.getState()).toMatchObject({ deviceKind: 'camera', accessPointRangeM: 6 })
+  })
+})

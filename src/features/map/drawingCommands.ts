@@ -1,4 +1,4 @@
-import { flattenElements, resolveArchetype, type MapElement } from '@/model'
+import { createAccessPoint, createDevice, flattenElements, resolveArchetype, type DeviceKind, type MapElement } from '@/model'
 import { toast } from 'sonner'
 import { buildText } from './drawing'
 import { useEditorStore, type TextEdit } from './editorStore'
@@ -6,7 +6,7 @@ import { NO_LAYER_MESSAGE } from './imageMessages'
 import { addElement, updateElements } from './mapActions'
 import { getActiveScene } from './mapCommands'
 import { pickInsertTarget } from './selection'
-import { createTokenFromArchetype } from './tokens'
+import { createTokenFromArchetype, placementPoint } from './tokens'
 import { useProjectStore } from '@/store/projectStore'
 
 /** Store-aware glue of the drawing tools (one gesture = one project update). */
@@ -77,4 +77,24 @@ export function placeToken(archetypeId: string, at: { x: number; y: number }, by
     existingLabels: labels,
   })
   return commitNewElement(token, { keepTool: true })
+}
+
+/** Where a device / access point lands: the cell centre when snapping, `at` itself with Ctrl / Alt. */
+function placementOnGrid(at: { x: number; y: number }, bypass: boolean): { x: number; y: number } | null {
+  const scene = getActiveScene()
+  if (!scene) return null
+  const grid = scene.map.grid
+  return placementPoint(at, { enabled: grid.snap, cellM: grid.metersPerCell }, bypass)
+}
+
+/** Places an (unlinked) device of the kind at `at`; the tool stays active to place several in a row. */
+export function placeDevice(kind: DeviceKind, at: { x: number; y: number }, bypass = false): string | null {
+  const point = placementOnGrid(at, bypass)
+  return point ? commitNewElement(createDevice({ kind, ...point }), { keepTool: true }) : null
+}
+
+/** Places an access point with the range at `at`. */
+export function placeAccessPoint(rangeM: 6 | 8, at: { x: number; y: number }, bypass = false): string | null {
+  const point = placementOnGrid(at, bypass)
+  return point ? commitNewElement(createAccessPoint({ rangeM, ...point }), { keepTool: true }) : null
 }

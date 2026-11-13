@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Eye, TriangleAlert } from 'lucide-react'
+import { Eye, Link2, TriangleAlert } from 'lucide-react'
 import type { Card, Floor } from '@/model'
 import { cn } from '@/lib/utils'
 import { contentSummary, CONTENT_ICONS, isThreat } from '../contentMeta'
@@ -18,6 +18,8 @@ interface FloorCardProps {
   lobby: boolean
   bottom: boolean
   hints: readonly NetHint[]
+  /** Devices of the map linked to each control node (content id -> count). */
+  linkCounts?: ReadonlyMap<string, number>
   /** Only the selected floor (or the first one when nothing is selected) is in the tab order. */
   tabbable: boolean
   onSelect: (floorId: string, contentId?: string) => void
@@ -37,6 +39,7 @@ export function FloorCard({
   lobby,
   bottom,
   hints,
+  linkCounts,
   tabbable,
   onSelect,
   onDropCard,
@@ -130,6 +133,17 @@ export function FloorCard({
               >
                 <Icon className="size-4 shrink-0" />
                 <span className="truncate">{contentSummary(content, cards)}</span>
+                {content.type === 'controlNode' && (linkCounts?.get(content.id) ?? 0) > 0 && (
+                  <span
+                    className="ml-auto inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-net tabular-nums"
+                    aria-label={`Powiązane urządzenia: ${linkCounts?.get(content.id)}`}
+                    title="Powiązane urządzenia na mapie"
+                    data-testid="node-link-badge"
+                  >
+                    <Link2 className="size-3.5" aria-hidden="true" />
+                    {linkCounts?.get(content.id)}
+                  </span>
+                )}
               </button>
             </li>
           )

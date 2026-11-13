@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import {
   BrickWall,
+  Cctv,
   Circle,
   Hand,
   ImagePlus,
   MousePointer2,
   Pencil,
+  RadioTower,
   Spline,
   Square,
   SquareDashed,
@@ -22,7 +24,7 @@ import { cn } from '@/lib/utils'
 import { useEditorStore, type Tool } from '../editorStore'
 import { PanelToggleButton } from '../panels/MapSidePanel'
 import { chooseTool } from '../toolActions'
-import { AreaFlyoutBody, TokenFlyoutBody, WallFlyoutBody } from './ToolFlyouts'
+import { AccessPointFlyoutBody, AreaFlyoutBody, DeviceFlyoutBody, TokenFlyoutBody, WallFlyoutBody } from './ToolFlyouts'
 
 interface ToolDef {
   tool: Tool
@@ -42,13 +44,22 @@ const TOOLS: readonly ToolDef[] = [
   { tool: 'token', label: 'Token', shortcut: 'K', Icon: UserRound },
   { tool: 'area', label: 'Obszar', shortcut: 'A', Icon: SquareDashed },
   { tool: 'wall', label: 'Ściana', shortcut: 'W', Icon: BrickWall },
+  { tool: 'device', label: 'Urządzenie', shortcut: 'D', Icon: Cctv },
+  { tool: 'accessPoint', label: 'Punkt dostępu', shortcut: 'U', Icon: RadioTower },
   { tool: 'image', label: 'Obraz', shortcut: 'I', Icon: ImagePlus },
 ]
 
 /** Tools with a flyout (archetype / area options) next to the button. */
-type FlyoutTool = 'token' | 'area' | 'wall'
-const FLYOUT_TITLES: Record<FlyoutTool, string> = { token: 'Token', area: 'Obszar', wall: 'Ściana' }
-const isFlyoutTool = (tool: Tool): tool is FlyoutTool => tool === 'token' || tool === 'area' || tool === 'wall'
+type FlyoutTool = 'token' | 'area' | 'wall' | 'device' | 'accessPoint'
+const FLYOUT_TITLES: Record<FlyoutTool, string> = {
+  token: 'Token',
+  area: 'Obszar',
+  wall: 'Ściana',
+  device: 'Urządzenie',
+  accessPoint: 'Punkt dostępu',
+}
+const isFlyoutTool = (tool: Tool): tool is FlyoutTool =>
+  tool === 'token' || tool === 'area' || tool === 'wall' || tool === 'device' || tool === 'accessPoint'
 
 const BUTTON = 'size-10 shrink-0 pointer-coarse:size-11'
 
@@ -76,6 +87,10 @@ export function Toolbar() {
       <TokenFlyoutBody onDone={() => setFlyout(null)} />
     ) : id === 'wall' ? (
       <WallFlyoutBody onDone={() => setFlyout(null)} />
+    ) : id === 'device' ? (
+      <DeviceFlyoutBody onDone={() => setFlyout(null)} />
+    ) : id === 'accessPoint' ? (
+      <AccessPointFlyoutBody onDone={() => setFlyout(null)} />
     ) : (
       <AreaFlyoutBody onDone={() => setFlyout(null)} />
     )

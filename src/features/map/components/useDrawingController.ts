@@ -18,7 +18,7 @@ import {
   snapPoint,
 } from '../drawing'
 import { buildAreaCircle, buildAreaPolygon, buildAreaRect, circleCentre, circleRadiusFromDrag } from '../areas'
-import { commitNewElement, placeToken, requireEditableLayer } from '../drawingCommands'
+import { commitNewElement, placeAccessPoint, placeDevice, placeToken, requireEditableLayer } from '../drawingCommands'
 import { useEditorStore, type Tool } from '../editorStore'
 import { screenToWorld, viewScale, type Point, type View } from '../geometry'
 import { exceedsDragThreshold, isSnapBypass } from '../interaction'
@@ -40,10 +40,13 @@ interface Options {
 type Press =
   | { kind: 'box'; shape: 'rect' | 'ellipse'; area: boolean; pointerId: number; startScreen: Point; startWorld: Point }
   | { kind: 'radius'; pointerId: number; centre: Point }
-  | { kind: 'token'; pointerId: number; startScreen: Point }
+  | { kind: 'place'; tool: PlaceTool; pointerId: number; startScreen: Point }
   | { kind: 'pen'; pointerId: number; points: Point[] }
   | { kind: 'polygon'; pointerId: number }
   | { kind: 'text'; pointerId: number; startScreen: Point }
+
+type PlaceTool = 'token' | 'device' | 'accessPoint'
+const isPlaceTool = (tool: Tool): tool is PlaceTool => tool === 'token' || tool === 'device' || tool === 'accessPoint'
 
 const DOUBLE_CLICK_MS = 350
 const DOUBLE_CLICK_PX = 10
@@ -194,8 +197,8 @@ export function useDrawingController(options: Options): void {
       } else if (tool === 'area' && editor().areaMode === 'circle') {
         press = { kind: 'radius', pointerId: e.pointerId, centre: circleCentre(world, gridSnap(), isSnapBypass(e)) }
         el.setPointerCapture?.(e.pointerId)
-      } else if (tool === 'token') {
-        press = { kind: 'token', pointerId: e.pointerId, startScreen: pos }
+      } else if (isPlaceTool(tool)) {
+        press = { kind: 'place', tool, pointerId: e.pointerId, startScreen: pos }
         el.setPointerCapture?.(e.pointerId)
       } else if (tool === 'pen') {
         press = { kind: 'pen', pointerId: e.pointerId, points: [world] }
@@ -297,9 +300,13 @@ export function useDrawingController(options: Options): void {
         clearDraft()
         const radius = circleRadiusFromDrag(p.centre, worldOf(pos), gridSnap(), isSnapBypass(e))
         commitNewElement(buildAreaCircle(p.centre, radius, editor().areaKind), { position: 'bottom' })
-      } else if (p.kind === 'token') {
+      } else if (p.kind === 'place') {
         if (exceedsDragThreshold(p.startScreen, pos)) return
-        placeToken(editor().tokenArchetypeId, worldOf(pos), isSnapBypass(e))
+        const at = worldOf(pos)
+        const bypass = isSnapBypass(e)
+        if (p.tool === 'token') placeToken(editor().tokenArchetypeId, at, bypass)
+        else if (p.tool === 'device') placeDevice(editor().deviceKind, at, bypass)
+        else placeAccessPoint(editor().accessPointRangeM, at, bypass)
       } else if (p.kind === 'pen') {
         clearDraft()
         commitNewElement(buildFreehand(p.points, background()))

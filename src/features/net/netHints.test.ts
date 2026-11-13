@@ -81,3 +81,20 @@ describe('DV and empty floors', () => {
     ])
   })
 })
+
+describe('control nodes without devices', () => {
+  const node = (id: string): FloorContent => ({ id, type: 'controlNode', dv: 8, name: '' })
+  const n = net(chain(3, (i) => (i === 1 ? [node('a'), node('b')] : [filler])))
+
+  it('stays silent unless the map devices are passed in', () => {
+    expect(keys(n)).not.toContain('node-unlinked-a')
+  })
+
+  it('flags (as info) the nodes that no device points at', () => {
+    const hints = netHints(n, [], new Set(['a'])).filter((h) => h.id.startsWith('node-unlinked'))
+    expect(hints).toEqual([
+      expect.objectContaining({ severity: 'info', floorId: 'f2', message: 'Węzeł kontrolny bez urządzeń (piętro 2).' }),
+    ])
+    expect(netHints(n, [], new Set(['a', 'b'])).some((h) => h.id.startsWith('node-unlinked'))).toBe(false)
+  })
+})

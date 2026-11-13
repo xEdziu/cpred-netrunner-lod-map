@@ -9,6 +9,7 @@ import { screenToWorld, viewScale, type Point, type View } from '../geometry'
 import { encounterTokenIds } from '../../encounter/encounter'
 import { allElementIds, selectableIds } from '../selection'
 import { resolveElementHit } from '../components/konvaHit'
+import { controlNodes } from '../../links/links'
 import { buildMapMenu } from './mapMenu'
 import { createMapMenuActions } from './mapMenuActions'
 import { hitLockedElement, resolveMenuTarget, type ResolvedMenuTarget } from './menuTarget'
@@ -98,6 +99,7 @@ export function useMapContextMenu(options: Options): { menu: OpenMenu | null; cl
       map: scene.map,
       archetypes: project ? listArchetypes(project) : [],
       encounterTokenIds: encounterTokenIds(scene),
+      nodes: controlNodes(scene.net),
       playerView: editor.playerView,
       hasClipboard: (useEditorStore.getState().clipboard?.elements.length ?? 0) > 0,
       actions: createMapMenuActions(o.fitView),

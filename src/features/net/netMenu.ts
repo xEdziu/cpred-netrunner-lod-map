@@ -1,8 +1,10 @@
-import { ArrowDown, ArrowUp, Dices, Eye, EyeOff, GitBranch, MoveRight, Pencil, Plus, Swords, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Dices, Eye, EyeOff, GitBranch, Link2, MapPin, MoveRight, Pencil, Plus, Swords, Trash2, Unlink2 } from 'lucide-react'
 import { buildMenu, SEPARATOR, type MenuItem } from '@/components/context-menu'
 import { FLOOR_CONTENT_LABELS } from '@/model'
 import type { FloorContentType, LibraryCard, Scene } from '@/model'
 import { CONTENT_ICONS, PLAIN_CONTENT_TYPES } from './contentMeta'
+import { DEVICE_ICONS } from '../links/deviceMeta'
+import { devicesOfNode, deviceName, linkCandidates } from '../links/links'
 import { branchBlockReason } from './netActions'
 import { floorLabels } from './netTree'
 
@@ -28,6 +30,12 @@ export interface NetMenuActions {
   addContentToFight: (floorId: string, contentId: string) => void
   moveContentTo: (floorId: string, contentId: string, destFloorId: string) => void
   removeContent: (floorId: string, contentId: string) => void
+  /** Links a device of the map to the control node (moves an existing link). */
+  linkDevice: (deviceId: string, floorId: string, contentId: string) => void
+  /** Unlinks every device from the control node. */
+  unlinkAllDevices: (contentId: string) => void
+  /** Switches to the map with the device selected and centred. */
+  showDevice: (deviceId: string) => void
 }
 
 export interface NetMenuContext {
@@ -197,6 +205,45 @@ function contentMenu(floorId: string, contentId: string, ctx: NetMenuContext): M
             onSelect: () => actions.moveContentTo(floorId, contentId, f.id),
           })),
         })
+        return items
+      },
+    ],
+    [
+      () => {
+        if (content.type !== 'controlNode') return []
+        const linked = devicesOfNode(scene.map, contentId)
+        const candidates = linkCandidates(scene.map, scene.net, contentId)
+        const items: MenuItem[] = [
+          candidates.length === 0
+            ? { id: 'link-device', label: 'Powiąż urządzenie', icon: Link2, disabled: true, onSelect: () => {} }
+            : {
+                id: 'link-device',
+                label: 'Powiąż urządzenie',
+                icon: Link2,
+                items: candidates.map((c) => ({
+                  id: `link-device-${c.id}`,
+                  label: c.linkedFloorLabel ? `${c.name} (teraz: Piętro ${c.linkedFloorLabel})` : c.name,
+                  icon: DEVICE_ICONS[c.kind],
+                  onSelect: () => actions.linkDevice(c.id, floorId, contentId),
+                })),
+              },
+        ]
+        if (linked.length > 0) {
+          items.push(
+            {
+              id: 'show-device',
+              label: 'Pokaż na mapie',
+              icon: MapPin,
+              items: linked.map((d) => ({
+                id: `show-device-${d.el.id}`,
+                label: deviceName(d.el),
+                icon: DEVICE_ICONS[d.el.kind],
+                onSelect: () => actions.showDevice(d.el.id),
+              })),
+            },
+            { id: 'unlink-all', label: 'Odłącz wszystkie urządzenia', icon: Unlink2, onSelect: () => actions.unlinkAllDevices(contentId) },
+          )
+        }
         return items
       },
     ],

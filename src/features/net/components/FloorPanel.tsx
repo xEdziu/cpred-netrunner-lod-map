@@ -19,6 +19,7 @@ import {
 import { useNetEditorStore } from '../netEditorStore'
 import { bottomFloorId, buildTree, floorLabels, isLobbyFloor } from '../netTree'
 import { CardStatsLine } from './CardStatsLine'
+import { NodeLinks } from './NodeLinks'
 
 const ICON_BTN = 'size-8 pointer-coarse:size-11'
 
@@ -118,6 +119,7 @@ function ContentRow({ project, scene, floor, content, index, count, selected, fl
           />
         </div>
       )}
+      {content.type === 'controlNode' && <NodeLinks scene={scene} floorId={floor.id} contentId={content.id} />}
       {content.type === 'file' && (
         <TextField label="Treść pliku" value={content.note} maxLength={2000} multiline onCommit={(note) => patch({ note })} />
       )}

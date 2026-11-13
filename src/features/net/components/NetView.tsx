@@ -8,6 +8,9 @@ import { useCyberdeckStore } from '@/store/cyberdeckStore'
 import { useProjectStore } from '@/store/projectStore'
 import { compareCards } from '../../cyberdeck/cardLogic'
 import { addNetContentToEncounter } from '../../encounter/encounterActions'
+import { linkDevice, unlinkAllFromNode } from '../../links/linkActions'
+import { showDeviceOnMap } from '../../links/linkNav'
+import { allDevices } from '../../links/links'
 import {
   addBranch,
   addContent,
@@ -65,7 +68,13 @@ export function NetView() {
     }
   }, [floors])
 
-  const hints = useMemo(() => (scene && project ? netHints(scene.net, project.cards) : []), [scene, project])
+  const hints = useMemo(() => {
+    if (!scene || !project) return []
+    // the „bez urządzeń” hint only makes sense once the GM uses devices on the map at all
+    const devices = allDevices(scene.map)
+    const linked = devices.length > 0 ? new Set(devices.flatMap((d) => (d.el.nodeRef ? [d.el.nodeRef.contentId] : []))) : undefined
+    return netHints(scene.net, project.cards, linked)
+  }, [scene, project])
   const libraryCards = useMemo(
     () => library.filter((c) => !c.hidden && (c.type === 'blackIce' || c.type === 'demon')).sort(compareCards),
     [library],
@@ -135,6 +144,9 @@ export function NetView() {
     },
     moveContentTo: (floorId, contentId, destFloorId) => void moveContent(floorId, contentId, { floorId: destFloorId }),
     removeContent: (floorId, contentId) => void removeContent(floorId, contentId),
+    linkDevice: (deviceId, floorId, contentId) => void linkDevice(deviceId, { floorId, contentId }),
+    unlinkAllDevices: (contentId) => void unlinkAllFromNode(contentId),
+    showDevice: (deviceId) => void showDeviceOnMap(deviceId),
   }
 
   const buildMenu = (target: NetMenuTarget): MenuItem[] => buildNetMenu(target, { scene, libraryCards, actions })

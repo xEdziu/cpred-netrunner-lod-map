@@ -19,6 +19,7 @@ import {
 import { useThemeColors, type ThemeColors } from '../useThemeColors'
 import { ElementNode, type ElementTreeContext } from './ElementNode'
 import { useObjectDrop } from '../../library/useObjectDrop'
+import { AccessPointRanges } from './AccessPointRanges'
 import { SelectionLayer } from './SelectionLayer'
 import { SightLayer } from './SightLayer'
 import { SightOverlay } from './SightOverlay'
@@ -35,6 +36,7 @@ import { PlayerViewToggle } from './PlayerViewToggle'
 import { ContextMenuHost } from '@/components/context-menu'
 import { useMapContextMenu } from '../contextMenu/useMapContextMenu'
 import { activeTokenId, encounterTokenIds } from '../../encounter/encounter'
+import { focusNetSelectionOnMap } from '../../links/linkNav'
 
 // Touch drags (pinch, two-finger pan) keep producing events outside the dragged node.
 Konva.hitOnDragEnabled = true
@@ -87,6 +89,7 @@ const SceneLayers = memo(function SceneLayers({ map, encounter, assets, archetyp
             )),
           )}
       </Layer>
+      <AccessPointRanges map={map} colors={colors} />
       <SightOverlay map={map} colors={colors} />
     </>
   )
@@ -251,6 +254,10 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
     sceneId: scene.id,
     coarsePointer,
   })
+  // coming from the Sieć tab with a control node selected: show its devices
+  useEffect(() => {
+    focusNetSelectionOnMap()
+  }, [])
   useImageInput(containerRef)
   useObjectDrop(containerRef)
 
@@ -327,6 +334,7 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
             transformerRef={transformerRef}
             marqueeRef={marqueeRef}
             map={scene.map}
+            net={scene.net}
             selectedIds={selectedIds}
             colors={colors}
             coarsePointer={coarsePointer}

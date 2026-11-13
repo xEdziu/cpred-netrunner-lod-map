@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, type RefObject } from 'react'
 import type Konva from 'konva'
 import { Layer, Rect, Transformer } from 'react-konva'
-import type { TacticalMap } from '@/model'
+import type { NetArchitecture, TacticalMap } from '@/model'
 import { withAlpha } from '../canvasColors'
 import { elementBBox } from '../geometry'
 import { isTransformable, rotationSnapAngles, transformerConfig } from '../interaction'
 import { allElements, editableIds } from '../selection'
 import type { ThemeColors } from '../useThemeColors'
 import { DraftShape } from './DraftShape'
+import { LinkLines } from './LinkLines'
 import { indexNodesById } from './konvaHit'
 
 const ROTATION_SNAPS = rotationSnapAngles()
@@ -35,6 +36,8 @@ interface SelectionLayerProps {
   transformerRef: RefObject<Konva.Transformer | null>
   marqueeRef: RefObject<Konva.Rect | null>
   map: TacticalMap
+  /** Control nodes the link labels of selected devices are read from. */
+  net: NetArchitecture
   selectedIds: readonly string[]
   colors: ThemeColors
   coarsePointer: boolean
@@ -52,6 +55,7 @@ export function SelectionLayer({
   transformerRef,
   marqueeRef,
   map,
+  net,
   selectedIds,
   colors,
   coarsePointer,
@@ -113,6 +117,7 @@ export function SelectionLayer({
           />
         )
       })}
+      <LinkLines map={map} net={net} selectedIds={selectedIds} colors={colors} scale={scale} />
       <DraftShape colors={colors} scale={scale} />
       <Transformer
         ref={transformerRef}

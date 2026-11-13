@@ -1,5 +1,5 @@
 import { Circle, Pentagon, Settings2, Square, type LucideIcon } from 'lucide-react'
-import { AREA_KINDS, AREA_KIND_LABELS } from '@/model'
+import { AREA_KINDS, AREA_KIND_LABELS, DEVICE_KINDS, DEVICE_KIND_LABELS } from '@/model'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { NumberField } from '../panels/fields'
@@ -7,6 +7,7 @@ import { AREA_MODE_LABELS, AREA_MODES, AREA_PRESETS, type AreaMode } from '../ar
 import { useEditorStore } from '../editorStore'
 import { ArchetypeList } from './ArchetypePicker'
 import { usePickableArchetypes } from '../useArchetypes'
+import { DEVICE_ICONS } from '../../links/deviceMeta'
 
 const ROW =
   'flex min-h-9 items-center gap-2 border border-transparent px-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11'
@@ -73,6 +74,62 @@ export function WallFlyoutBody({ onDone }: { onDone: () => void }) {
       {custom && (
         <NumberField label="Wysokość (m)" value={heightM} min={0.1} max={100} decimals={2} onCommit={(v) => set(v)} />
       )}
+    </div>
+  )
+}
+
+/** Kind of the devices placed next. */
+export function DeviceFlyoutBody({ onDone }: { onDone: () => void }) {
+  const kind = useEditorStore((s) => s.deviceKind)
+  return (
+    <div className="flex flex-col gap-2" data-testid="device-flyout">
+      <p className="px-1 font-heading text-sm tracking-wide text-muted-foreground uppercase">Rodzaj urządzenia</p>
+      <div role="group" aria-label="Rodzaj urządzenia" className="flex flex-col">
+        {DEVICE_KINDS.map((k) => {
+          const Icon = DEVICE_ICONS[k]
+          return (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={kind === k}
+              onClick={() => {
+                useEditorStore.getState().setDeviceKind(k)
+                onDone()
+              }}
+              className={cn(ROW, kind === k && 'border-primary bg-accent text-accent-foreground')}
+            >
+              <Icon className="size-4 shrink-0" />
+              {DEVICE_KIND_LABELS[k]}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** Range of the access points placed next. */
+export function AccessPointFlyoutBody({ onDone }: { onDone: () => void }) {
+  const rangeM = useEditorStore((s) => s.accessPointRangeM)
+  return (
+    <div className="flex flex-col gap-2" data-testid="access-point-flyout">
+      <p className="px-1 font-heading text-sm tracking-wide text-muted-foreground uppercase">Zasięg</p>
+      <div role="group" aria-label="Zasięg punktu dostępu" className="flex flex-col">
+        {([6, 8] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={rangeM === m}
+            onClick={() => {
+              useEditorStore.getState().setAccessPointRangeM(m)
+              onDone()
+            }}
+            className={cn(ROW, rangeM === m && 'border-primary bg-accent text-accent-foreground')}
+          >
+            {m} m
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

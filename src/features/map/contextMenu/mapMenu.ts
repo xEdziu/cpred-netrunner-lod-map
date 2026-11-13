@@ -13,6 +13,7 @@ import {
   ClipboardPaste,
   Copy,
   Combine,
+  Cpu,
   CopyPlus,
   Layers2,
   Dices,
@@ -24,6 +25,7 @@ import {
   LibraryBig,
   HeartPulse,
   Layers,
+  Link2,
   ListOrdered,
   LogIn,
   Lock,
@@ -64,6 +66,7 @@ import type { AlignMode, ReorderMode } from '../mapActions'
 import { allElements, editableIds } from '../selection'
 import { isBooleanShape } from '../boolean/compoundGeometry'
 import { canOcclude } from '../sight/segments'
+import { controlNodeLabel, type ControlNode, type NodeRef } from '../../links/links'
 
 /** What the menu was opened on: empty ground (with the world point) or a set of elements. */
 export type MapMenuTarget = { kind: 'canvas'; world: Point } | { kind: 'elements'; ids: string[] }
@@ -118,6 +121,10 @@ export interface MapMenuActions {
   setCompoundOp: (ids: string[], op: CompoundOp) => void
   /** Bakes the compounds of `ids` into static shapes. */
   flatten: (ids: string[]) => void
+  /** Links the devices to the control node (null = unlink). */
+  linkDevices: (ids: string[], ref: NodeRef | null) => void
+  /** Switches to the Sieć tab with the control node selected. */
+  showNode: (ref: NodeRef) => void
   /** Enters the group (edit its contents). */
   enterGroup: (id: string) => void
   /** Opens the inline rename of the group in the layers panel. */
@@ -166,6 +173,8 @@ export interface MapMenuContext {
   encounterTokenIds?: ReadonlySet<string>
   /** „Widok graczy” is on. */
   playerView?: boolean
+  /** Control nodes of the NET (for „Powiąż z węzłem”). */
+  nodes?: readonly ControlNode[]
   actions: MapMenuActions
 }
 
@@ -196,7 +205,7 @@ const elementsOnly =
     target.kind === 'elements' && target.ids.length > 0 ? fn(target.ids) : []
 
 /** Contributors of the map, as sections (separators go between non-empty sections). */
-export function mapContributors({ map, hasClipboard, archetypes = [], encounterTokenIds, playerView = false, actions }: MapMenuContext): MenuContributor<MapMenuTarget>[][] {
+export function mapContributors({ map, hasClipboard, archetypes = [], encounterTokenIds, playerView = false, nodes = [], actions }: MapMenuContext): MenuContributor<MapMenuTarget>[][] {
   const located = (ids: string[]) => {
     const wanted = new Set(ids)
     return allElements(map).filter((x) => wanted.has(x.el.id))
@@ -520,6 +529,46 @@ export function mapContributors({ map, hasClipboard, archetypes = [], encounterT
             icon: Dices,
             onSelect: () => actions.rollInitiative(withRef.map((t) => t.id)),
           })
+        }
+        return items
+      }),
+    ],
+
+    // ---- devices: link to a control node of the NET
+    [
+      elementsOnly((ids) => {
+        const devices = located(ids).flatMap((x) => (x.el.type === 'device' ? [x.el] : []))
+        if (devices.length === 0) return []
+        const deviceIds = devices.map((d) => d.id)
+        const noEdit = editableIds(map, deviceIds).length === 0
+        const allUnlinked = devices.every((d) => d.nodeRef === null)
+        const items: MenuItem[] = [
+          nodes.length === 0
+            ? { id: 'device-link', label: 'Powiąż z węzłem (brak węzłów w Sieci)', icon: Link2, disabled: true, onSelect: () => {} }
+            : {
+                id: 'device-link',
+                label: 'Powiąż z węzłem',
+                icon: Link2,
+                disabled: noEdit,
+                items: [
+                  {
+                    id: 'device-link-none',
+                    label: 'Brak powiązania',
+                    checked: allUnlinked,
+                    onSelect: () => actions.linkDevices(deviceIds, null),
+                  },
+                  ...nodes.map((n) => ({
+                    id: `device-link-${n.contentId}`,
+                    label: controlNodeLabel(n),
+                    checked: devices.every((d) => d.nodeRef?.contentId === n.contentId),
+                    onSelect: () => actions.linkDevices(deviceIds, { floorId: n.floorId, contentId: n.contentId }),
+                  })),
+                ],
+              },
+        ]
+        const ref = devices[0].nodeRef
+        if (ref && devices.every((d) => d.nodeRef?.contentId === ref.contentId)) {
+          items.push({ id: 'device-goto-node', label: 'Przejdź do węzła', icon: Cpu, onSelect: () => actions.showNode(ref) })
         }
         return items
       }),
