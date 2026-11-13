@@ -50,7 +50,7 @@ const actions = (): MapMenuActions =>
       'addToken', 'setArchetype', 'setSide', 'setVision', 'saveAsArchetype', 'updateArchetype',
       'addToEncounter', 'removeFromEncounter', 'rollInitiative', 'openDamage',
       'group', 'ungroup', 'enterGroup', 'renameGroup', 'addToLibrary', 'combine', 'setCompoundOp', 'flatten',
-      'setOccluder', 'setStance', 'checkLineOfSight', 'setPlayerView',
+      'setOccluder', 'setStance', 'checkLineOfSight', 'setPlayerView', 'linkDevices', 'showNode',
     ].map((k) => [k, vi.fn()]),
   ) as unknown as MapMenuActions
 
@@ -560,5 +560,54 @@ describe('boolean shape entries', () => {
     if (!op || !isSubmenu(op)) throw new Error('no op')
     expect(op.items.filter((i) => isAction(i) && i.checked).map((i) => (isAction(i) ? i.label : ''))).toEqual(['Połącz'])
     expect(labels(items)).toEqual(expect.arrayContaining(['Zmień operację', 'Spłaszcz', 'Rozłącz', 'Edytuj kształty']))
+  })
+})
+
+describe('device link entries', () => {
+  const nodes = [
+    { floorId: 'f1', contentId: 'n1', floorLabel: '3', dv: 8, name: '' },
+    { floorId: 'f2', contentId: 'n2', floorLabel: '4B', dv: 10, name: 'Brama' },
+  ]
+  const device = (id: string, nodeRef: { floorId: string; contentId: string } | null = null): MapElement =>
+    ({ id, type: 'device', x: 0, y: 0, rotation: 0, locked: false, hiddenFromPlayers: false, kind: 'camera', label: '', nodeRef }) as MapElement
+  const withNodes = (map: TacticalMap, a = actions()): MapMenuContext => ({ ...ctx(map, false, a), nodes })
+
+  it('lists the nodes with the current one checked, plus „Brak powiązania”', () => {
+    const a = actions()
+    const map = makeMap([device('d1', { floorId: 'f2', contentId: 'n2' }), device('d2', { floorId: 'f2', contentId: 'n2' })])
+    const items = buildMapMenu({ kind: 'elements', ids: ['d1', 'd2'] }, withNodes(map, a))
+    const link = find(items, 'device-link')
+    if (!link || !isSubmenu(link)) throw new Error('no link submenu')
+    expect(link.label).toBe('Powiąż z węzłem')
+    expect(labels(link.items)).toEqual([
+      'Brak powiązania',
+      'Piętro 3 · Węzeł kontrolny PT 8',
+      'Piętro 4B · Węzeł kontrolny PT 10 – Brama',
+    ])
+    expect(link.items.map((i) => isAction(i) && i.checked)).toEqual([false, false, true])
+    const first = link.items[1]
+    if (isAction(first)) first.onSelect()
+    expect(a.linkDevices).toHaveBeenCalledWith(['d1', 'd2'], { floorId: 'f1', contentId: 'n1' })
+    const none = link.items[0]
+    if (isAction(none)) none.onSelect()
+    expect(a.linkDevices).toHaveBeenCalledWith(['d1', 'd2'], null)
+  })
+
+  it('offers „Przejdź do węzła” only when every selected device shares one node', () => {
+    const a = actions()
+    const linked = makeMap([device('d1', { floorId: 'f1', contentId: 'n1' }), device('d2')])
+    expect(find(buildMapMenu({ kind: 'elements', ids: ['d2'] }, withNodes(linked)), 'device-goto-node')).toBeUndefined()
+    expect(find(buildMapMenu({ kind: 'elements', ids: ['d1', 'd2'] }, withNodes(linked)), 'device-goto-node')).toBeUndefined()
+    const go = find(buildMapMenu({ kind: 'elements', ids: ['d1'] }, withNodes(linked, a)), 'device-goto-node')
+    if (!go || !isAction(go)) throw new Error('no goto')
+    go.onSelect()
+    expect(a.showNode).toHaveBeenCalledWith({ floorId: 'f1', contentId: 'n1' })
+  })
+
+  it('is disabled without control nodes and absent for non-devices', () => {
+    const map = makeMap([device('d1'), rect('r1')])
+    const none = find(buildMapMenu({ kind: 'elements', ids: ['d1'] }, ctx(map)), 'device-link')
+    expect(none && isAction(none) && none.disabled).toBe(true)
+    expect(find(buildMapMenu({ kind: 'elements', ids: ['r1'] }, withNodes(map)), 'device-link')).toBeUndefined()
   })
 })

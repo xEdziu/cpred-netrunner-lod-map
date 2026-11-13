@@ -1,13 +1,14 @@
 import { memo, useCallback, useMemo, type ReactElement } from 'react'
 import { Circle, Ellipse, Group, Image as KonvaImage, Line, Rect, Text } from 'react-konva'
-import { mapElementsDeep, walkElements, type ArchetypeSource, type CompoundElement, type MapElement, type Project } from '@/model'
+import { mapElementsDeep, walkElements, type ArchetypeSource, type CompoundElement, type DeviceElement, type MapElement, type Project } from '@/model'
 import type { ElementPatch } from '../interaction'
 import { useEditorStore } from '../editorStore'
 import { compoundGeometry, ringToFlat } from '../boolean/compoundGeometry'
 import { RingsShape } from './RingsShape'
 import { ACCESS_POINT_RADIUS, DEVICE_SIZE, TEXT_LINE_HEIGHT, TEXT_SUPER } from '../geometry'
 import { AreaNode } from './AreaNode'
-import { TokenNode } from './TokenNode'
+import { GlyphShapes, TokenNode } from './TokenNode'
+import { DEVICE_GLYPHS } from '../tokenIcons'
 import type { ThemeColors } from '../useThemeColors'
 import { useAssetImage } from './useAssetImage'
 
@@ -192,6 +193,50 @@ function CompoundNode({ el, colors, interactive, entered }: { el: CompoundElemen
   )
 }
 
+/** Opacity of the devices that do not belong to the control node being shown. */
+const UNFOCUSED_DEVICE_OPACITY = 0.3
+
+/**
+ * A device: a square with its label. A linked one carries a small net-blue dot in its corner; while
+ * a control node is shown (focusedNodeId) its devices get a net-blue outline and the rest is dimmed.
+ */
+function DeviceNode({ el, colors, fontKey, interactive }: { el: DeviceElement; colors: ThemeColors; fontKey: string; interactive: boolean }) {
+  const focused = useEditorStore((s) => s.focusedNodeId)
+  const mine = focused !== null && el.nodeRef?.contentId === focused
+  const half = DEVICE_SIZE / 2
+  return (
+    <Group {...common(el, interactive)} opacity={focused !== null && !mine ? UNFOCUSED_DEVICE_OPACITY : 1}>
+      {mine && (
+        <Rect
+          x={-half - 0.2}
+          y={-half - 0.2}
+          width={DEVICE_SIZE + 0.4}
+          height={DEVICE_SIZE + 0.4}
+          stroke={colors.net}
+          strokeWidth={0.14}
+          listening={false}
+          perfectDrawEnabled={false}
+        />
+      )}
+      <Rect
+        x={-half}
+        y={-half}
+        width={DEVICE_SIZE}
+        height={DEVICE_SIZE}
+        fill={colors.background}
+        stroke={colors.foreground}
+        strokeWidth={0.08}
+        perfectDrawEnabled={false}
+      />
+      <GlyphShapes node={DEVICE_GLYPHS[el.kind]} size={DEVICE_SIZE * 0.72} color={colors.foreground} />
+      {el.nodeRef && (
+        <Circle x={half} y={-half} radius={0.22} fill={colors.net} stroke={colors.background} strokeWidth={0.06} listening={false} perfectDrawEnabled={false} />
+      )}
+      <Label text={el.label} y={half + 0.15} size={0.4} color={colors.foreground} fontKey={fontKey} />
+    </Group>
+  )
+}
+
 function renderElement({
   element: el,
   colors,
@@ -325,21 +370,7 @@ function renderElement({
     case 'area':
       return <AreaNode element={el} colors={colors} fontKey={fontKey} interactive={interactive} />
     case 'device':
-      return (
-        <Group {...common(el, interactive)}>
-          <Rect
-            x={-DEVICE_SIZE / 2}
-            y={-DEVICE_SIZE / 2}
-            width={DEVICE_SIZE}
-            height={DEVICE_SIZE}
-            fill={colors.background}
-            stroke={colors.foreground}
-            strokeWidth={0.08}
-            perfectDrawEnabled={false}
-          />
-          <Label text={el.label} y={DEVICE_SIZE / 2 + 0.15} size={0.4} color={colors.foreground} fontKey={fontKey} />
-        </Group>
-      )
+      return <DeviceNode el={el} colors={colors} fontKey={fontKey} interactive={interactive} />
     case 'accessPoint':
       return (
         <Group {...common(el, interactive)}>

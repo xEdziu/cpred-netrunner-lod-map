@@ -1,13 +1,26 @@
 import { create } from 'zustand'
-import type { AreaKind, MapElement } from '@/model'
+import type { AreaKind, DeviceKind, MapElement } from '@/model'
 import type { AreaMode } from './areas'
 import type { Point, Size, View } from './geometry'
 import type { ElementPatch } from './interaction'
 
-export type Tool = 'select' | 'hand' | 'rect' | 'ellipse' | 'line' | 'pen' | 'text' | 'image' | 'token' | 'area' | 'wall'
+export type Tool =
+  | 'select'
+  | 'hand'
+  | 'rect'
+  | 'ellipse'
+  | 'line'
+  | 'pen'
+  | 'text'
+  | 'image'
+  | 'token'
+  | 'area'
+  | 'wall'
+  | 'device'
+  | 'accessPoint'
 
 /** Tools that create content by drawing on the canvas. */
-export const DRAWING_TOOLS: readonly Tool[] = ['rect', 'ellipse', 'line', 'pen', 'text', 'token', 'area', 'wall']
+export const DRAWING_TOOLS: readonly Tool[] = ['rect', 'ellipse', 'line', 'pen', 'text', 'token', 'area', 'wall', 'device', 'accessPoint']
 export type PanelTab = 'properties' | 'layers' | 'combat' | 'library'
 
 /** One-shot request to centre the map on a world point (e.g. clicking a tracker row). */
@@ -79,6 +92,15 @@ export interface EditorState {
   focusRequest: FocusRequest | null
   /** Token (or entry) id whose damage / healing dialog is open. */
   damageTargetId: string | null
+  /** Kind of the next device placed by the device tool. */
+  deviceKind: DeviceKind
+  /** Range (metres) of the next access point placed by the access point tool. */
+  accessPointRangeM: 6 | 8
+  /**
+   * Control node (content id) whose devices are highlighted on the map while the others are dimmed.
+   * Cleared by every selection change (Esc, a click on empty ground).
+   */
+  focusedNodeId: string | null
   /** Height (metres, null = to the ceiling) of the next wall drawn by the wall tool. */
   wallHeightM: number | null
   /** „Widok graczy”: the GM preview of what the player tokens see. */
@@ -125,6 +147,10 @@ export interface EditorState {
   clearFocusRequest: () => void
   setDamageTargetId: (id: string | null) => void
   setWallHeightM: (heightM: number | null) => void
+  setDeviceKind: (kind: DeviceKind) => void
+  setAccessPointRangeM: (rangeM: 6 | 8) => void
+  /** Highlights the devices of the node (null = off). */
+  setFocusedNodeId: (contentId: string | null) => void
   setPlayerView: (on: boolean) => void
   setLivePatches: (patches: Record<string, ElementPatch> | null) => void
   reset: () => void
@@ -153,6 +179,9 @@ const initial = {
   focusRequest: null as FocusRequest | null,
   damageTargetId: null as string | null,
   wallHeightM: null as number | null,
+  deviceKind: 'camera' as DeviceKind,
+  accessPointRangeM: 6 as 6 | 8,
+  focusedNodeId: null as string | null,
   playerView: false,
   livePatches: null as Record<string, ElementPatch> | null,
 }
@@ -160,13 +189,14 @@ const initial = {
 export const useEditorStore = create<EditorState>()((set, get) => ({
   ...initial,
   setTool: (tool) => set({ tool }),
-  setSelectedIds: (selectedIds) => set({ selectedIds }),
+  setSelectedIds: (selectedIds) => set({ selectedIds, focusedNodeId: null }),
   toggleSelected: (id) =>
     set((s) => ({
       selectedIds: s.selectedIds.includes(id) ? s.selectedIds.filter((x) => x !== id) : [...s.selectedIds, id],
+      focusedNodeId: null,
     })),
   clearSelection: () => {
-    if (get().selectedIds.length > 0) set({ selectedIds: [] })
+    if (get().selectedIds.length > 0 || get().focusedNodeId !== null) set({ selectedIds: [], focusedNodeId: null })
   },
   pruneSelection: (valid) => {
     const current = get().selectedIds
@@ -208,6 +238,9 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   clearFocusRequest: () => set({ focusRequest: null }),
   setDamageTargetId: (damageTargetId) => set({ damageTargetId }),
   setWallHeightM: (wallHeightM) => set({ wallHeightM }),
+  setDeviceKind: (deviceKind) => set({ deviceKind }),
+  setAccessPointRangeM: (accessPointRangeM) => set({ accessPointRangeM }),
+  setFocusedNodeId: (focusedNodeId) => set({ focusedNodeId }),
   setPlayerView: (playerView) => set({ playerView }),
   setLivePatches: (livePatches) => set({ livePatches }),
   reset: () => set({ ...initial, views: {} }),

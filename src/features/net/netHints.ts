@@ -20,7 +20,15 @@ export interface NetHint {
 /** How many Demons an architecture of `floorCount` floors may hold. */
 export const maxDemons = (floorCount: number): number => Math.max(1, Math.floor(floorCount / 6))
 
-export function netHints(net: NetArchitecture, cards: readonly Card[] = []): NetHint[] {
+/**
+ * `linkedNodeIds` (content ids of the control nodes that have a device on the map) turns on the hint
+ * about control nodes without any device; leave it out when the map has no devices at all.
+ */
+export function netHints(
+  net: NetArchitecture,
+  cards: readonly Card[] = [],
+  linkedNodeIds?: ReadonlySet<string>,
+): NetHint[] {
   void cards
   const hints: NetHint[] = []
   const total = net.floors.length
@@ -119,6 +127,16 @@ export function netHints(net: NetArchitecture, cards: readonly Card[] = []): Net
   for (const f of net.floors) {
     if (f.contents.length === 0) {
       add({ key: 'empty', severity: 'info', floorId: f.id, message: `Puste piętro (${label(f.id)}).` })
+    }
+  }
+
+  if (linkedNodeIds) {
+    for (const f of net.floors) {
+      for (const c of f.contents) {
+        if (c.type === 'controlNode' && !linkedNodeIds.has(c.id)) {
+          add({ key: `node-unlinked-${c.id}`, severity: 'info', floorId: f.id, message: `Węzeł kontrolny bez urządzeń (${label(f.id)}).` })
+        }
+      }
     }
   }
 

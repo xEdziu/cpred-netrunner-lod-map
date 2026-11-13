@@ -172,3 +172,61 @@ describe('NetView', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 })
+
+describe('NetView: links with map devices', () => {
+  const node: FloorContent = { id: 'n1', type: 'controlNode', dv: 8, name: 'Brama' }
+  const dev = (id: string, label: string, nodeRef: { floorId: string; contentId: string } | null) => ({
+    id,
+    type: 'device' as const,
+    x: 0,
+    y: 0,
+    rotation: 0,
+    locked: false,
+    hiddenFromPlayers: false,
+    kind: 'camera' as const,
+    label,
+    nodeRef,
+  })
+  /** Selection made before the view mounts (the view binds the scene on mount, which clears a foreign one). */
+  const selectNode = () => {
+    const p = useProjectStore.getState().project as Project
+    useNetEditorStore.getState().bindScene(`${p.id}/${p.scenes[0].id}`)
+    useNetEditorStore.getState().selectFloor('a', 'n1')
+  }
+  const withDevices = (p: Project) => {
+    p.scenes[0].map.layers[0].elements = [
+      dev('d1', 'Kamera A', { floorId: 'a', contentId: 'n1' }),
+      dev('d2', 'Wieża', null),
+    ]
+  }
+
+  it('shows a link count badge on the control node row', () => {
+    load([f('a', null, [node]), f('b', 'a'), f('c', 'b')], withDevices)
+    renderView()
+    expect(screen.getByTestId('node-link-badge')).toHaveTextContent('1')
+  })
+
+  it('lists linked devices in the panel, unlinks one and links another', async () => {
+    const user = userEvent.setup()
+    load([f('a', null, [node]), f('b', 'a'), f('c', 'b')], withDevices)
+    selectNode()
+    renderView()
+    const links = await screen.findByTestId('node-links')
+    expect(within(links).getByText('Kamera A')).toBeInTheDocument()
+    await user.selectOptions(within(links).getByLabelText('Powiąż urządzenie'), 'd2')
+    const els = () => useProjectStore.getState().project?.scenes[0].map.layers[0].elements ?? []
+    expect(els().map((e) => (e.type === 'device' ? e.nodeRef?.contentId ?? null : 'x'))).toEqual(['n1', 'n1'])
+    expect(useProjectStore.temporal.getState().pastStates).toHaveLength(1)
+    await user.click(within(links).getByRole('button', { name: 'Odłącz: Kamera A' }))
+    expect(els().map((e) => (e.type === 'device' ? e.nodeRef?.contentId ?? null : 'x'))).toEqual([null, 'n1'])
+    expect(screen.queryByTestId('node-link-badge')).toBeInTheDocument()
+  })
+
+  it('without devices on the map the panel says so and there is no badge', async () => {
+    load([f('a', null, [node]), f('b', 'a'), f('c', 'b')])
+    selectNode()
+    renderView()
+    expect(await screen.findByText('Brak urządzeń na mapie.')).toBeInTheDocument()
+    expect(screen.queryByTestId('node-link-badge')).not.toBeInTheDocument()
+  })
+})

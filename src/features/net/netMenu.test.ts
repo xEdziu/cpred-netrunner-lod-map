@@ -118,3 +118,55 @@ describe('content menu', () => {
     expect(items.filter(isAction).some((i) => i.id === 'remove' && i.destructive)).toBe(true)
   })
 })
+
+describe('control node menu', () => {
+  const nodeContent: FloorContent = { id: 'n', type: 'controlNode', dv: 8, name: '' }
+  const dev = (id: string, nodeRef: { floorId: string; contentId: string } | null, label = '') => ({
+    id,
+    type: 'device' as const,
+    x: 0,
+    y: 0,
+    rotation: 0,
+    locked: false,
+    hiddenFromPlayers: false,
+    kind: 'camera' as const,
+    label,
+    nodeRef,
+  })
+
+  it('has no link entries for other content', () => {
+    const scene = sceneWith([{ id: 'p', type: 'password', dv: 8 }])
+    const items = buildNetMenu({ kind: 'content', floorId: 'b', contentId: 'p' }, ctx(scene))
+    expect(items.some((i) => 'id' in i && i.id === 'link-device')).toBe(false)
+  })
+
+  it('lists devices to link (marking links elsewhere) and the linked ones to show / unlink', () => {
+    const scene = sceneWith([nodeContent])
+    scene.net.floors[2].contents.push({ id: 'm', type: 'controlNode', dv: 6, name: '' })
+    scene.map.layers[0].elements = [
+      dev('d1', { floorId: 'b', contentId: 'n' }, 'Kamera A'),
+      dev('d2', null, 'Wieża'),
+      dev('d3', { floorId: 'b', contentId: 'm' }, 'Drzwi B'),
+    ]
+    const actions = noop()
+    const items = buildNetMenu({ kind: 'content', floorId: 'b', contentId: 'n' }, ctx(scene, { actions }))
+    const link = find(items, 'link-device') as SubmenuItem
+    expect(labelsOf(link.items)).toEqual(['Wieża', 'Drzwi B (teraz: Piętro 3)'])
+    ;(link.items[1] as ActionItem).onSelect()
+    expect(actions.linkDevice).toHaveBeenCalledWith('d3', 'b', 'n')
+    const show = find(items, 'show-device') as SubmenuItem
+    expect(labelsOf(show.items)).toEqual(['Kamera A'])
+    ;(show.items[0] as ActionItem).onSelect()
+    expect(actions.showDevice).toHaveBeenCalledWith('d1')
+    ;(find(items, 'unlink-all') as ActionItem).onSelect()
+    expect(actions.unlinkAllDevices).toHaveBeenCalledWith('n')
+  })
+
+  it('disables linking without devices and hides show / unlink', () => {
+    const scene = sceneWith([nodeContent])
+    const items = buildNetMenu({ kind: 'content', floorId: 'b', contentId: 'n' }, ctx(scene))
+    expect(find(items, 'link-device')).toMatchObject({ disabled: true })
+    expect(find(items, 'show-device')).toBeUndefined()
+    expect(find(items, 'unlink-all')).toBeUndefined()
+  })
+})

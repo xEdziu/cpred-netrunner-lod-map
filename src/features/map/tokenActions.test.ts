@@ -3,7 +3,7 @@ import { createProject, createToken, projectSchema, resolveArchetype } from '@/m
 import type { MapElement, Project } from '@/model'
 import { useProjectStore } from '@/store/projectStore'
 import { buildAreaRect } from './areas'
-import { commitNewElement, placeToken } from './drawingCommands'
+import { commitNewElement, placeAccessPoint, placeDevice, placeToken } from './drawingCommands'
 import { useEditorStore } from './editorStore'
 import {
   addElement,
@@ -80,6 +80,27 @@ describe('placeToken', () => {
     setArchetypeOverride('mook', { name: 'Ochroniarz' })
     placeToken('mook', { x: 0, y: 0 })
     expect(layer().elements[0]).toMatchObject({ label: 'Ochroniarz 1', archetypeId: 'mook' })
+  })
+})
+
+describe('placeDevice / placeAccessPoint', () => {
+  it('place unlinked devices and access points at the cell centre, one step each, keeping the tool', () => {
+    useEditorStore.getState().setTool('device')
+    const before = steps()
+    const d = placeDevice('turret', { x: 0.3, y: 0.3 })
+    const a = placeAccessPoint(8, { x: 4.2, y: 0.3 })
+    expect(steps()).toBe(before + 2)
+    const [dev, ap] = layer().elements
+    expect(dev).toMatchObject({ id: d, type: 'device', kind: 'turret', x: 1, y: 1, nodeRef: null, label: '' })
+    expect(ap).toMatchObject({ id: a, type: 'accessPoint', rangeM: 8, x: 5, y: 1 })
+    expect(useEditorStore.getState().tool).toBe('device')
+    expect(useEditorStore.getState().selectedIds).toEqual([a])
+    valid()
+  })
+
+  it('places freely when the snap is bypassed', () => {
+    placeDevice('door', { x: 0.3, y: 0.7 }, true)
+    expect(layer().elements[0]).toMatchObject({ x: 0.3, y: 0.7 })
   })
 })
 

@@ -31,7 +31,13 @@ import {
   Wrench,
   Zap,
   Crosshair,
+  BellRing,
+  Box,
+  Cctv,
+  DoorOpen,
+  Drone,
 } from 'lucide'
+import type { DeviceKind } from '@/model'
 
 /** Raw lucide icon data: [tag, attributes][] on a 24x24 grid, stroke based. */
 export type IconNode = readonly (readonly [string, Record<string, string | number | undefined>])[]
@@ -70,6 +76,16 @@ export const TOKEN_ICONS: Readonly<Record<string, IconNode>> = {
   biohazard: Biohazard as IconNode,
   dumbbell: Dumbbell as IconNode,
   hammer: Hammer as IconNode,
+}
+
+/** Map glyph per kind of device (same pictures as the lucide-react icons in deviceMeta). */
+export const DEVICE_GLYPHS: Readonly<Record<DeviceKind, IconNode>> = {
+  camera: Cctv as IconNode,
+  turret: Crosshair as IconNode,
+  door: DoorOpen as IconNode,
+  drone: Drone as IconNode,
+  alarm: BellRing as IconNode,
+  other: Box as IconNode,
 }
 
 /** Glyphs offered in the archetype editor (the order of the grid). */

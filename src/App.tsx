@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useUndoRedoShortcuts } from '@/hooks/useUndoRedoShortcuts'
 import { useProjectStore } from '@/store/projectStore'
+import { useViewStore, type AppView } from '@/store/viewStore'
 
 // Konva is heavy: keep the map editor in its own chunk.
 const MapView = lazy(() =>
@@ -26,6 +27,8 @@ const triggerClass =
 export default function App() {
   useUndoRedoShortcuts()
   const loading = useProjectStore((s) => s.status === 'loading')
+  const view = useViewStore((s) => s.view)
+  const setView = useViewStore((s) => s.setView)
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col overflow-hidden">
@@ -36,7 +39,7 @@ export default function App() {
             Wczytywanie projektu…
           </div>
         ) : (
-        <Tabs defaultValue="mapa" className="min-h-0 flex-1 gap-0">
+        <Tabs value={view} onValueChange={(v) => setView(v as AppView)} className="min-h-0 flex-1 gap-0">
           <TabsList
             variant="line"
             className="w-full justify-start gap-0 rounded-none border-b bg-card p-0 group-data-horizontal/tabs:h-11"

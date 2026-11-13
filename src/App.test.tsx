@@ -7,6 +7,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { getInitialTheme } from '@/lib/theme'
 import { createProject } from '@/model'
 import { useProjectStore } from '@/store/projectStore'
+import { useViewStore } from '@/store/viewStore'
 
 // Konva cannot render in jsdom; the map view is covered by its own tests.
 vi.mock('@/features/map/components/MapView', () => ({
@@ -17,6 +18,7 @@ beforeEach(() => {
   localStorage.clear()
   document.documentElement.classList.add('dark')
   useProjectStore.setState({ project: createProject('Test'), status: 'ready' })
+  useViewStore.setState({ view: 'mapa' })
 })
 
 afterEach(() => {

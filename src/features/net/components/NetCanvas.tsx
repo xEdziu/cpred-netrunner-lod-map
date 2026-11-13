@@ -4,6 +4,7 @@ import { ContextMenuHost, useLongPress, type MenuItem, type MenuPosition } from 
 import { Button } from '@/components/ui/button'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import type { Card, Scene } from '@/model'
+import { linkCounts } from '../../links/links'
 import { ZoomControls } from '../../map/components/ZoomControls'
 import { bottomFloorId, buildTree, isLobbyFloor } from '../netTree'
 import type { NetHint } from '../netHints'
@@ -80,6 +81,7 @@ export function NetCanvas({
     }
     return map
   }, [hints])
+  const counts = useMemo(() => linkCounts(scene.map), [scene.map])
   const tabbableId = selectedFloorId && byId.has(selectedFloorId) ? selectedFloorId : (placed.floors[0]?.id ?? null)
 
   // ---------------------------------------------------------------- zoom
@@ -140,6 +142,19 @@ export function NetCanvas({
     observer.observe(el)
     return () => observer.disconnect()
   }, [scene.id, placed.width, fit])
+
+  // arriving with a floor already selected (from a device on the map): bring it into view once
+  const initialFloorId = useRef(selectedFloorId)
+  useEffect(() => {
+    const wanted = initialFloorId.current
+    if (!wanted) return
+    const frame = window.requestAnimationFrame(() => {
+      for (const card of containerRef.current?.querySelectorAll<HTMLElement>('[data-floor-id]') ?? []) {
+        if (card.dataset.floorId === wanted) card.scrollIntoView?.({ block: 'center', inline: 'center' })
+      }
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [])
 
   // Ctrl / Cmd + wheel zooms (a non-passive listener, to stop the browser page zoom)
   useEffect(() => {
@@ -355,6 +370,7 @@ export function NetCanvas({
                     lobby={isLobbyFloor(tree, p.id)}
                     bottom={p.id === bottomId}
                     hints={hintsByFloor.get(p.id) ?? []}
+                    linkCounts={counts}
                     tabbable={p.id === tabbableId}
                     onSelect={(floorId, contentId) => onSelect(floorId, contentId ?? null)}
                     onDropCard={onDropCard}

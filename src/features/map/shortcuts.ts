@@ -56,7 +56,13 @@ export const TOOL_KEYS: Record<string, Tool> = {
   k: 'token',
   a: 'area',
   w: 'wall',
+  d: 'device',
+  u: 'accessPoint',
 }
+
+/** Tools that keep running after a placement; Esc leaves them before it clears the selection. */
+const isPlacingTool = (tool: Tool): boolean =>
+  tool === 'token' || tool === 'area' || tool === 'wall' || tool === 'device' || tool === 'accessPoint'
 
 const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
 const NON_TEXT_INPUTS = ['checkbox', 'radio', 'button', 'submit', 'reset', 'color', 'range', 'file']
@@ -135,7 +141,7 @@ export function runShortcut(action: ShortcutAction): boolean {
       return combineSelection(action.op) !== null
     case 'deselect':
       // placing tokens / drawing areas: Esc leaves the tool first, then the entered group
-      if (editor.tool === 'token' || editor.tool === 'area' || editor.tool === 'wall') editor.setTool('select')
+      if (isPlacingTool(editor.tool)) editor.setTool('select')
       else if (editor.groupScope.length > 0) editor.exitGroup()
       else editor.clearSelection()
       return true

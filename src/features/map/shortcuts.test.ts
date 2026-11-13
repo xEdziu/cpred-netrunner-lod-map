@@ -23,7 +23,7 @@ describe('resolveShortcut', () => {
     expect(resolveShortcut(key('Escape'))).toEqual({ type: 'deselect' })
   })
   it('maps the drawing tool keys', () => {
-    const tools = { v: 'select', h: 'hand', r: 'rect', e: 'ellipse', l: 'line', p: 'pen', t: 'text', i: 'image', k: 'token', a: 'area' }
+    const tools = { v: 'select', h: 'hand', r: 'rect', e: 'ellipse', l: 'line', p: 'pen', t: 'text', i: 'image', k: 'token', a: 'area', w: 'wall', d: 'device', u: 'accessPoint' }
     for (const [k, tool] of Object.entries(tools)) {
       expect(resolveShortcut(key(k))).toEqual({ type: 'tool', tool })
       expect(resolveShortcut(key(k.toUpperCase()))).toEqual({ type: 'tool', tool })
@@ -153,5 +153,17 @@ describe('runShortcut', () => {
     expect(useEditorStore.getState().tool).toBe('hand')
     runShortcut({ type: 'deselect' })
     expect(useEditorStore.getState().selectedIds).toEqual([])
+  })
+})
+
+describe('device tools', () => {
+  it('Esc leaves the device / access point tool before clearing the selection', () => {
+    for (const tool of ['device', 'accessPoint'] as const) {
+      useEditorStore.getState().setSelectedIds(['a'])
+      useEditorStore.getState().setTool(tool)
+      runShortcut({ type: 'deselect' })
+      expect(useEditorStore.getState().tool).toBe('select')
+      expect(useEditorStore.getState().selectedIds).toEqual(['a'])
+    }
   })
 })

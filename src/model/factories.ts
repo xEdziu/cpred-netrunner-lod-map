@@ -1,7 +1,7 @@
 import { newId } from './id'
 import type { Card } from './schema/cards'
 import { DEFAULT_TOKEN_SIZE_M } from './schema/elements'
-import type { DeviceElement, TokenElement } from './schema/elements'
+import type { AccessPointElement, DeviceElement, TokenElement } from './schema/elements'
 import type { Layer } from './schema/map'
 import type { Floor } from './schema/net'
 import { DEFAULT_MAP_BACKGROUND } from './schema/primitives'
@@ -94,6 +94,21 @@ export function createDevice(overrides: Partial<DeviceElement> = {}): DeviceElem
     kind: 'camera',
     label: '',
     nodeRef: null,
+    ...overrides,
+  }
+}
+
+export function createAccessPoint(overrides: Partial<AccessPointElement> = {}): AccessPointElement {
+  return {
+    id: newId(),
+    type: 'accessPoint',
+    x: 0,
+    y: 0,
+    rotation: 0,
+    locked: false,
+    hiddenFromPlayers: false,
+    label: '',
+    rangeM: 6,
     ...overrides,
   }
 }

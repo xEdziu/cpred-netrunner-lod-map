@@ -33,6 +33,8 @@ import { editableIds, findElement } from '../selection'
 import { sceneSight, tokenSees } from '../sight/scene'
 import { LOS_RESULT_LABELS } from '@/model'
 import { toast } from 'sonner'
+import { linkDevices } from '../../links/linkActions'
+import { showNodeInNet } from '../../links/linkNav'
 import type { MapMenuActions } from './mapMenu'
 
 /** Ids of `ids` the GM may edit right now (visible/unlocked layer, unlocked element). */
@@ -211,6 +213,12 @@ export function createMapMenuActions(fitView: () => void): MapMenuActions {
     ungroup: (ids) => {
       const freed = ungroupElements(editable(ids))
       if (freed.length > 0) useEditorStore.getState().setSelectedIds(freed)
+    },
+    linkDevices: (ids, ref) => {
+      linkDevices(ids, ref)
+    },
+    showNode: (ref) => {
+      showNodeInNet(ref.floorId, ref.contentId)
     },
     enterGroup: (id) => {
       const scene = getActiveScene()
