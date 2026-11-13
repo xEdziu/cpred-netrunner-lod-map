@@ -1,5 +1,6 @@
 import { newId, type Asset } from '@/model'
 import { toast } from 'sonner'
+import { encodeCanvas, loadImage, readAsDataUrl, withMime } from '@/lib/images'
 import { buildImage } from './drawing'
 import { NO_LAYER_MESSAGE } from './imageMessages'
 import { useEditorStore } from './editorStore'
@@ -14,35 +15,10 @@ import {
   placeImageSize,
   validateImageFile,
   MAX_IMAGE_SIDE_PX,
-  type AssetMime,
   type PixelSize,
 } from './imageMath'
 
 /** Browser side of the image tool: pick / drop / paste -> decode -> downscale -> asset + element. */
-
-function readAsDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = () => reject(reader.error ?? new Error('read failed'))
-    reader.readAsDataURL(blob)
-  })
-}
-
-function loadImage(src: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => resolve(img)
-    img.onerror = () => reject(new Error('decode failed'))
-    img.src = src
-  })
-}
-
-/** Re-labels the data URL header so it always matches the stored MIME (schema requirement). */
-function withMime(dataUrl: string, mime: AssetMime): string {
-  const comma = dataUrl.indexOf(',')
-  return `data:${mime};base64,${comma >= 0 ? dataUrl.slice(comma + 1) : ''}`
-}
 
 export interface PreparedImage {
   asset: Asset
@@ -67,11 +43,7 @@ export async function prepareImage(file: File): Promise<PreparedImage> {
   if (!ctx) throw new Error('no canvas')
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(img, 0, 0, target.width, target.height)
-  const wanted = outputMime(mime, true)
-  const encoded = canvas.toDataURL(wanted, 0.92)
-  // browsers without an encoder for the wanted type answer with PNG
-  const actual: AssetMime = encoded.startsWith(`data:${wanted};`) ? wanted : 'image/png'
-  return { asset: { mime: actual, dataUrl: withMime(encoded, actual) }, pixels: { width: target.width, height: target.height } }
+  return { asset: encodeCanvas(canvas, outputMime(mime, true), 0.92), pixels: { width: target.width, height: target.height } }
 }
 
 /** View of the active scene as the canvas shows it (falls back to the fit view before any pan/zoom). */

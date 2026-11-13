@@ -82,7 +82,7 @@ export function parseProject(raw: unknown): ParseResult {
   return { ok: true, project: result.data }
 }
 
-function exceedsLimit(text: string): boolean {
+export function exceedsLimit(text: string): boolean {
   // UTF-8 uses 1..3 bytes per UTF-16 unit, so only borderline sizes need an exact count.
   if (text.length > MAX_IMPORT_BYTES) return true
   if (text.length * 3 <= MAX_IMPORT_BYTES) return false

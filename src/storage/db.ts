@@ -1,15 +1,17 @@
 import { openDB } from 'idb'
 import type { DBSchema, IDBPDatabase } from 'idb'
-import { parseProject } from '@/model'
-import type { ParseResult, Project } from '@/model'
+import { formatIssues, libraryCardSchema, parseProject } from '@/model'
+import type { LibraryCard, ParseResult, Project } from '@/model'
 
 export const DB_NAME = 'cpred-netmap'
-export const DB_VERSION = 1
+export const DB_VERSION = 2
 const LAST_PROJECT_KEY = 'lastProjectId'
+const CYBERDECK_SEED_KEY = 'cyberdeckSeedVersion'
 
 interface NetmapDB extends DBSchema {
   projects: { key: string; value: Project }
   meta: { key: string; value: string }
+  cyberdeck: { key: string; value: LibraryCard }
 }
 
 export interface ProjectSummary {
@@ -23,9 +25,15 @@ let dbPromise: Promise<IDBPDatabase<NetmapDB>> | null = null
 function getDb(): Promise<IDBPDatabase<NetmapDB>> {
   if (!dbPromise) {
     const opened = openDB<NetmapDB>(DB_NAME, DB_VERSION, {
-      upgrade(db) {
-        db.createObjectStore('projects', { keyPath: 'id' })
-        db.createObjectStore('meta')
+      // Incremental: every step only runs for databases older than it, so existing projects survive.
+      upgrade(db, oldVersion) {
+        if (oldVersion < 1) {
+          db.createObjectStore('projects', { keyPath: 'id' })
+          db.createObjectStore('meta')
+        }
+        if (oldVersion < 2) {
+          db.createObjectStore('cyberdeck', { keyPath: 'id' })
+        }
       },
       blocking() {
         // another tab wants to upgrade/delete the DB: release our connection
@@ -84,4 +92,74 @@ export async function getLastProjectId(): Promise<string | null> {
 export async function setLastProjectId(id: string): Promise<void> {
   const db = await getDb()
   await db.put('meta', id, LAST_PROJECT_KEY)
+}
+
+export interface LoadedLibrary {
+  cards: LibraryCard[]
+  /** Polish descriptions of stored records that failed validation (they are skipped, not deleted). */
+  invalid: string[]
+}
+
+/** Reads the whole Cyberdeck library; every record is re-validated and bad ones are reported. */
+export async function loadLibrary(): Promise<LoadedLibrary> {
+  const db = await getDb()
+  const raw: unknown[] = await db.getAll('cyberdeck')
+  const cards: LibraryCard[] = []
+  const invalid: string[] = []
+  for (const record of raw) {
+    const result = libraryCardSchema.safeParse(record)
+    if (result.success) {
+      cards.push(result.data)
+      continue
+    }
+    const id =
+      typeof record === 'object' && record !== null && 'id' in record ? String((record as { id: unknown }).id) : '?'
+    invalid.push(`Karta "${id}": ${formatIssues(result.error.issues).slice(0, 3).join('; ')}`)
+  }
+  return { cards, invalid }
+}
+
+export async function putLibraryCard(card: LibraryCard): Promise<void> {
+  const db = await getDb()
+  await db.put('cyberdeck', card)
+}
+
+/** Writes all cards in one transaction (all or nothing). */
+export async function putLibraryCards(cards: readonly LibraryCard[]): Promise<void> {
+  if (cards.length === 0) return
+  const db = await getDb()
+  const tx = db.transaction('cyberdeck', 'readwrite')
+  await Promise.all([...cards.map((card) => tx.store.put(card)), tx.done])
+}
+
+export async function deleteLibraryCard(id: string): Promise<void> {
+  const db = await getDb()
+  await db.delete('cyberdeck', id)
+}
+
+export async function getCyberdeckSeedVersion(): Promise<string | null> {
+  const db = await getDb()
+  return (await db.get('meta', CYBERDECK_SEED_KEY)) ?? null
+}
+
+/**
+ * First-run seeding, atomic: when no seed version is recorded yet, inserts the cards that are not
+ * stored yet and records `version`. Returns true when it seeded (false = already done, e.g. by
+ * another tab), so it is idempotent.
+ */
+export async function seedLibrary(cards: readonly LibraryCard[], version: string): Promise<boolean> {
+  const db = await getDb()
+  const tx = db.transaction(['cyberdeck', 'meta'], 'readwrite')
+  const meta = tx.objectStore('meta')
+  const store = tx.objectStore('cyberdeck')
+  if ((await meta.get(CYBERDECK_SEED_KEY)) !== undefined) {
+    await tx.done
+    return false
+  }
+  for (const card of cards) {
+    if ((await store.get(card.id)) === undefined) await store.put(card)
+  }
+  await meta.put(version, CYBERDECK_SEED_KEY)
+  await tx.done
+  return true
 }
