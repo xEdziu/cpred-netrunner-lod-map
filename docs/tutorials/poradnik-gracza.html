@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Poradnik gracza - CPRED Netrunner LoD Map</title>
+<meta name="author" content="CPRED Netrunner LoD Map">
+<meta name="description" content="Poradnik gracza: jak dołączyć do sesji, co widać na mapie, w Sieci i w walce oraz co zrobić, gdy połączenie się zerwie.">
+<link rel="stylesheet" href="../../node_modules/@fontsource-variable/oswald/index.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource-variable/jost/index.css">
+<link rel="stylesheet" href="print.css">
+<style>
+  .pair.ph { grid-template-columns: 48mm 1fr; }
+  .phones { display: grid; gap: 5mm; align-items: start; }
+  .phones.three { grid-template-columns: repeat(3, 1fr); }
+  .phones.two { grid-template-columns: 1fr 1fr; }
+  .phones ol.legend { font-size: 8.6pt; }
+  .cover .phones-cover { margin-top: auto; display: flex; gap: 6mm; justify-content: center; align-items: flex-end; }
+  .cover .phones-cover figure { margin: 0; width: 56mm; }
+  .cover .phones-cover .frame { border: 0.6mm solid #121010; border-radius: 4mm; overflow: hidden; box-shadow: 0 2mm 6mm rgba(0,0,0,.35); }
+</style>
+<script src="img/shots.js"></script>
+</head>
+<body data-title="Poradnik gracza">
+
+<!-- ============================================================ okładka -->
+<section class="page cover">
+  <div class="body">
+    <div class="kicker">Cyberpunk RED · narzędzie dla Mistrza Gry</div>
+    <h1>Netrunner<br>LoD Map</h1>
+    <p class="sub">Poradnik gracza</p>
+    <p class="lead">Jak dołączyć do sesji z telefonu, co widać na mapie, w Sieci i w walce, i co zrobić, gdy połączenie się zerwie. Bez instalacji i bez konta.</p>
+    <div class="phones-cover">
+      <figure class="shot" data-shot="player-map" data-plain="1" data-alt="Widok mapy na telefonie gracza"></figure>
+      <figure class="shot" data-shot="player-combat" data-plain="1" data-alt="Widok walki na telefonie gracza"></figure>
+    </div>
+    <p class="fine">Projekt nieoficjalny, tworzony przez fanów i niezwiązany z wydawcą. Treści podręcznika Cyberpunk RED należą do R. Talsorian Games / Black Monk.</p>
+  </div>
+</section>
+
+<!-- ============================================================ spis treści + w skrócie -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik gracza</span></header>
+  <div class="body">
+    <h2 style="margin-bottom:5mm">Spis treści</h2>
+    <nav class="toc" aria-label="Spis treści"></nav>
+
+    <h3 class="mt" style="margin-top:9mm">W skrócie</h3>
+    <ol class="steps">
+      <li><strong>Dostajesz link lub kod QR od Mistrza Gry.</strong>Telefon musi być w tej samej sieci Wi-Fi co komputer MG (chyba że MG włączył dostęp przez internet).</li>
+      <li><strong>Otwierasz go w przeglądarce</strong> (kod QR skanujesz aparatem), wpisujesz imię i wybierasz kolor.</li>
+      <li><strong>Gotowe.</strong>Widzisz mapę, Sieć i walkę tak, jak je odsłania MG. Niczego nie instalujesz i nie zakładasz konta.</li>
+    </ol>
+    <div class="note"><span class="t">Dobrze wiedzieć</span>Ta aplikacja jest tylko <strong>podglądem</strong>. Nie możesz w niej niczego zmienić na mapie ani w Sieci. Rzuty, ruch i decyzje działają jak zawsze, przy stole.</div>
+  </div>
+</section>
+
+<!-- ============================================================ 1. dołączenie -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik gracza</span></header>
+  <div class="body">
+    <h2 id="g1"><span class="num">1</span>Dołączenie do sesji</h2>
+    <div class="cols side-r">
+      <div>
+        <ol class="steps">
+          <li><strong>Weź link lub kod QR.</strong>MG pokaże Ci kod QR (zeskanuj go aparatem telefonu) albo wyśle link, np. czatem. Link wygląda jak <code>http://adres:8080/player#room=…</code>. Zawiera tajny kod pokoju, więc nie udostępniaj go osobom spoza grupy.</li>
+          <li><strong>Dołącz do właściwej sieci.</strong>Telefon ma być w <strong>tej samej sieci Wi-Fi</strong> co komputer MG (nie w sieci dla gości). Jeśli grasz zdalnie, MG poda adres dostępny z internetu.</li>
+          <li><strong>Wpisz imię i wybierz kolor.</strong>Imię (do 24 znaków) zobaczy MG i reszta drużyny, a kolor ma Twój kursor i laser na mapie MG.</li>
+          <li><strong>Dotknij „Dołącz”.</strong>Po chwili zobaczysz mapę. MG widzi Cię na liście połączonych graczy.</li>
+        </ol>
+        <p>Przy kolejnym wejściu z tego samego telefonu aplikacja <strong>pamięta imię i kolor</strong> i od razu pokazuje sesję, bez pytania.</p>
+
+        <h3>Zmiana imienia i koloru</h3>
+        <p>Dotknij swojego imienia w prawym górnym rogu. Otworzy się ten sam formularz. <span class="ui">Zapisz</span> zmienia imię i kolor od razu dla wszystkich, <span class="ui">Anuluj</span> wraca do sesji bez zmian.</p>
+
+        <h3>Co jeśli nic się nie dzieje?</h3>
+        <ul>
+          <li>Zobaczysz napis <strong>„Czekam na MG…”</strong>, dopóki MG nie udostępni sceny. Nic nie trzeba robić.</li>
+          <li>Jeśli strona się nie otwiera, sprawdź Wi-Fi i adres (szczegóły w rozdziale 6).</li>
+        </ul>
+        <div class="tip"><span class="t">Wskazówka</span>Na ekranie dołączania i w nagłówku sesji jest link do tego poradnika (<span class="ui">Poradnik gracza (PDF)</span> i <span class="ui">Pomoc</span>).</div>
+      </div>
+      <div>
+        <figure class="shot small" data-shot="player-join" data-legend="lg-join"></figure>
+        <ol class="legend" id="lg-join">
+          <li>Imię.</li>
+          <li>Kolor kursora (osiem do wyboru).</li>
+          <li>Dołączenie do sesji.</li>
+          <li>Link do poradnika gracza (PDF).</li>
+        </ol>
+        <figure class="shot small" data-shot="player-rename" data-legend="lg-rename"></figure>
+        <ol class="legend" id="lg-rename">
+          <li>Zmiana imienia.</li>
+          <li>Zmiana koloru.</li>
+          <li>Zapisz.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 2. widoki -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik gracza</span></header>
+  <div class="body">
+    <h2 id="g2"><span class="num">2</span>Widoki: mapa, Sieć i walka</h2>
+    <div class="cols side">
+      <div>
+        <figure class="shot" data-shot="player-map" data-legend="lg-map"></figure>
+      </div>
+      <div>
+        <ol class="legend" id="lg-map">
+          <li><strong>Twoje imię i kolor.</strong> Dotknięcie otwiera zmianę imienia i koloru.</li>
+          <li><strong>Zakładki widoków:</strong> Mapa, Sieć i Walka. Na telefonie są na dole, na laptopie na górze.</li>
+          <li><strong>Laser</strong> do wskazywania miejsca na mapie.</li>
+          <li><strong>Powiększenie:</strong> przyciski − i + oraz procent.</li>
+          <li><strong>Dopasuj</strong> mieści całą widoczną część mapy na ekranie.</li>
+          <li><strong>Pomoc:</strong> otwiera ten poradnik w nowej karcie.</li>
+        </ol>
+        <h3>Trzy widoki</h3>
+        <ul>
+          <li><strong>Mapa</strong>: plan lokacji z tokenami. Widać na niej tylko to, co MG odsłonił lub co widzą tokeny drużyny (rozdział 4).</li>
+          <li><strong>Sieć</strong>: piętra Architektury, które drużyna już odkryła, razem z hasłami, plikami, węzłami i Czarnym LOD-em (rozdział 5).</li>
+          <li><strong>Walka</strong>: kolejność tur, aktualna runda i punkty życia (rozdział 5).</li>
+        </ul>
+        <p>Widoki zmieniasz niezależnie od MG. To, w której zakładce jesteś, widzi MG na liście graczy.</p>
+        <div class="note"><span class="t">Widok wstrzymany</span>Gdy w nagłówku pojawia się napis <strong>„Widok wstrzymany przez MG”</strong>, MG chwilowo zatrzymał aktualizacje (np. przebudowuje mapę). Zobaczysz ostatni stan, a zmiany wrócą, gdy MG odmrozi widok.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 3. mapa -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik gracza</span></header>
+  <div class="body">
+    <h2 id="g3"><span class="num">3</span>Mapa: ruch, kursor i laser</h2>
+    <div class="cols side-r">
+      <div>
+        <h3>Przesuwanie i powiększanie</h3>
+        <table>
+          <thead><tr><th style="width:42mm">Czynność</th><th>Jak</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Przesuwanie mapy</strong></td><td>Przeciągnij jednym palcem (na laptopie lewym przyciskiem myszy).</td></tr>
+            <tr><td><strong>Powiększanie</strong></td><td>Szczypnij lub rozsuń dwoma palcami. Na laptopie kółko myszy, a wszędzie przyciski − i +.</td></tr>
+            <tr><td><strong>Skala 100%</strong></td><td>Dotknij pola z procentem między − i +.</td></tr>
+            <tr><td><strong>Cała mapa</strong></td><td>Przycisk <span class="ui">Dopasuj</span>.</td></tr>
+          </tbody>
+        </table>
+        <p>Powiększenie i położenie widoku są tylko Twoje, ale MG widzi na swojej mapie <strong>prostokąt z fragmentem, który masz na ekranie</strong>. Dzięki temu wie, czy zobaczyłeś miejsce, o którym mówi.</p>
+
+        <h3>Kursor</h3>
+        <p>Gdy przesuwasz palcem lub myszą po mapie, MG widzi Twój <strong>kursor z imieniem i w Twoim kolorze</strong>. Pozwala to pokazać, o którą ścianę lub drzwi Ci chodzi, bez rozmowy typu „no ta po lewej”.</p>
+
+        <h3>Laser</h3>
+        <ol>
+          <li>Dotknij przycisku <span class="ui">Laser</span> (celownik w lewym dolnym rogu), a zostanie podświetlony. Na laptopie możesz zamiast tego <strong>przytrzymać <kbd>L</kbd></strong>.</li>
+          <li>Rysuj palcem po mapie. Ślad lasera widzi MG (z Twoim imieniem), a po chwili sam blaknie.</li>
+          <li>Dotknij przycisku ponownie, żeby wrócić do przesuwania mapy.</li>
+        </ol>
+        <p>Laser Mistrza Gry widzisz na swojej mapie z podpisem <strong>„MG”</strong>. Tak MG pokazuje Ci miejsce, o którym mówi.</p>
+      </div>
+      <div>
+        <figure class="shot" data-shot="player-laser" data-legend="lg-laser"></figure>
+        <ol class="legend" id="lg-laser">
+          <li>Przycisk Laser. Przy aktywnym lasera zmienia kolor.</li>
+        </ol>
+        <p class="small">Na zrzucie widać laser MG z podpisem „MG” na mapie gracza.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 4. co widzisz -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik gracza</span></header>
+  <div class="body">
+    <h2 id="g4"><span class="num">4</span>Co widzisz, a czego nie</h2>
+    <p>Nie każdy kawałek mapy jest dla Ciebie widoczny. To <strong>nie błąd</strong>: Mistrz Gry steruje tym, co dostajesz, a aplikacja pilnuje, żeby sekrety nie trafiły na Twój telefon.</p>
+    <figure class="shot" data-shot="gm-sight-full" data-nolegend="1" style="width:150mm;margin-left:auto;margin-right:auto"><figcaption>Taki widok mają gracze, kiedy MG włączy mgłę wojny (podgląd z komputera MG). Rozświetlone jest tylko to, co widzą tokeny drużyny.</figcaption></figure>
+    <h3>Mgła wojny i linia wzroku</h3>
+    <ul>
+      <li>Gdy <strong>mgła wojny</strong> jest włączona, widzisz tylko to, co widzą tokeny graczy. Reszta jest czarna.</li>
+      <li>Widok tokenu zasłaniają <strong>ściany i duże przeszkody</strong>. Przez przejście w ścianie zobaczysz więc fragment sąsiedniego pomieszczenia (jak na zrzucie), a przez pełną ścianę nic.</li>
+      <li>MG może też <strong>odsłonić obszar ręcznie</strong> (np. plan zdobyty z kamery) albo go zasłonić. Taki obszar zostaje widoczny lub ukryty, dopóki MG tego nie zmieni.</li>
+      <li>MG może wybrać, <strong>czyim oczami</strong> patrzy drużyna: wszystkich graczy albo tylko wybranego zwiadowcy.</li>
+      <li>Gdy mgły nie ma, widzisz całą mapę, ale i tak bez rzeczy, które MG ukrył.</li>
+    </ul>
+    <h3>Czego nigdy nie zobaczysz</h3>
+    <ul>
+      <li><strong>Elementów ukrytych przez MG</strong> (zasadzki, sekretne drzwi, ukryci przeciwnicy). Nie ma ich w ogóle na Twoim telefonie, więc nie da się ich „odkryć” żadnym trikiem.</li>
+      <li><strong>Przeciwników poza polem widzenia.</strong> Nie widać ich ani na mapie, ani na liście walki.</li>
+      <li><strong>Pięter Sieci, których drużyna jeszcze nie odkryła.</strong> Widzisz najwyżej szary znacznik „???” w miejscu rodzica odkrytego piętra.</li>
+      <li><strong>Notatek MG</strong> i zawartości pięter, których MG Ci nie odsłonił.</li>
+    </ul>
+    <h3>Kogo widzisz</h3>
+    <p>Tokeny na mapie to postacie drużyny i przeciwnicy w polu widzenia. Kolorowe kursory z imionami (i laser z podpisem „MG”) to Mistrz Gry i pozostali uczestnicy sesji, gdy wskazują coś na mapie.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 5. sieć i walka -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik gracza</span></header>
+  <div class="body">
+    <h2 id="g5"><span class="num">5</span>Sieć i walka</h2>
+    <div class="cols two">
+      <div class="pair ph">
+        <figure class="shot" data-shot="player-net" data-legend="lg-net"></figure>
+        <ol class="legend" id="lg-net">
+          <li>Zakładka Sieć.</li>
+          <li>Piętro Architektury, np. „Piętro 1”. Piętra niżej są wcięte pod rodzicem.</li>
+          <li>Czarny LOD z kartą: PER, PRĘ, ATK, OBR i REZ.</li>
+          <li>Hasło, plik lub węzeł z PT (poziomem trudności).</li>
+        </ol>
+      </div>
+      <div class="pair ph">
+        <figure class="shot" data-shot="player-combat" data-legend="lg-combat"></figure>
+        <ol class="legend" id="lg-combat">
+          <li>Zakładka Walka.</li>
+          <li>Numer rundy.</li>
+          <li>Wpis Sieci (LOD z odkrytego piętra) z REZ.</li>
+          <li>Czyja tura: podświetlony czerwonym tłem wpis.</li>
+          <li>Twoja postać i jej punkty życia.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="cols two">
+      <div>
+        <h3>Sieć</h3>
+        <ul>
+          <li>Widzisz tylko piętra, które MG <strong>odsłonił drużynie</strong>, np. gdy netrunner zszedł niżej. Nieodkryte zostają niewidoczne.</li>
+          <li>Przy odkrytym piętrze widzisz jego zawartość: hasła, pliki i węzły z PT oraz Czarne LOD-y i Demony z ich statystykami.</li>
+          <li>Widok jest tylko do czytania. Testy i działania netrunnera rozstrzygacie przy stole.</li>
+          <li>Gdy MG nic jeszcze nie odsłonił, zobaczysz „Nic jeszcze nie odkryto w Sieci.”</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Walka</h3>
+        <ul>
+          <li>Lista jest w kolejności inicjatywy (od największej). Numer przy wpisie to inicjatywa.</li>
+          <li>Aktualna tura jest podświetlona na czerwono, a u góry widać numer rundy.</li>
+          <li>HP widać dla graczy i dla tych przeciwników, których HP MG pokazał. Wpis Sieci pokazuje REZ.</li>
+          <li>Przeciwników poza Twoim polem widzenia nie ma na liście. Gdy nic się nie dzieje: „Nie trwa żadna walka.”</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 6. problemy -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik gracza</span></header>
+  <div class="body">
+    <h2 id="g6"><span class="num">6</span>Gdy coś nie działa</h2>
+    <div class="cols side-r">
+      <div>
+        <p>Na górze ekranu może pojawić się krótki komunikat o stanie połączenia. Zwykle wystarczy poczekać, bo aplikacja łączy się ponownie sama, a imię i kolor zostają zapamiętane.</p>
+        <table>
+          <thead><tr><th style="width:52mm">Komunikat</th><th>Co oznacza i co zrobić</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Łączenie z sesją…</strong></td><td>Trwa nawiązywanie połączenia. Poczekaj kilka sekund.</td></tr>
+            <tr><td><strong>Czekam na MG…</strong></td><td>Jesteś w pokoju, ale MG jeszcze nie opublikował stanu sesji (np. nie zaczął sceny). Nic nie rób.</td></tr>
+            <tr><td><strong>Połączenie przerwane – ponawiam…</strong></td><td>Telefon stracił łączność (Wi-Fi, uśpiony ekran). Aplikacja próbuje połączyć się ponownie. Jeśli nie pomaga, sprawdź Wi-Fi albo odśwież stronę.</td></tr>
+            <tr><td><strong>MG się rozłączył – czekam…</strong></td><td>MG zamknął okno lub stracił połączenie. Poczekaj: po jego powrocie wszystko wróci samo.</td></tr>
+            <tr><td><strong>Widok wstrzymany przez MG</strong></td><td>MG zatrzymał aktualizacje. To normalne podczas przebudowy mapy.</td></tr>
+            <tr><td><strong>Brak łączności</strong></td><td>Ta przeglądarka nie obsługuje kanału komunikacji z oknem MG. Otwórz link w innej, nowszej przeglądarce.</td></tr>
+          </tbody>
+        </table>
+        <h3>Nie mogę otworzyć linku</h3>
+        <ul>
+          <li>Czy telefon jest w <strong>tej samej sieci Wi-Fi</strong> co komputer MG (nie w sieci dla gości, nie na danych komórkowych)?</li>
+          <li>Czy link jest kompletny, łącznie z częścią po <code>#room=</code>? Poproś MG o nowy link lub kod QR.</li>
+          <li>Czy MG nie kliknął <span class="ui">Nowy link</span>? Wtedy stary link przestaje działać i wszyscy są rozłączani.</li>
+          <li>Gdy nic nie pomaga, MG może sprawdzić status serwera w panelu <em>Prezentacja</em> i swój adres w sieci lokalnej.</li>
+        </ul>
+        <div class="tip"><span class="t">Wskazówka</span>Ekran telefonu nie powinien się wygaszać, kiedy śledzisz mapę. W razie czego po odblokowaniu aplikacja sama się połączy.</div>
+      </div>
+      <div>
+        <figure class="shot" data-shot="player-gm-left" data-legend="lg-left"></figure>
+        <ol class="legend" id="lg-left">
+          <li>Komunikat o rozłączeniu MG, wyświetlany pod nagłówkiem.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 7. prywatność -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik gracza</span></header>
+  <div class="body">
+    <h2 id="g7"><span class="num">7</span>Prywatność i bezpieczeństwo</h2>
+    <ul>
+      <li><strong>Nie ma kont ani logowania.</strong> Wystarczy imię (może to być pseudonim) i kolor.</li>
+      <li><strong>Na Twoim urządzeniu zapisują się tylko imię i kolor</strong> (w pamięci przeglądarki, żeby nie wpisywać ich przy każdym wejściu). Nic poza tym nie jest zapisywane, ani mapa, ani Sieć, ani walka.</li>
+      <li><strong>Serwer niczego nie przechowuje na dysku.</strong> Przekazuje tylko bieżące wiadomości między MG a graczami. Nie zapisuje kodów pokoi ani treści wiadomości.</li>
+      <li><strong>Nie możesz zmienić projektu MG.</strong> Aplikacja gracza wysyła tylko powitanie (imię i kolor), pozycję kursora i widoku oraz laser. Wszystkie wiadomości są sprawdzane, a niepoprawne ignorowane.</li>
+      <li><strong>Sekrety MG nie trafiają na telefon.</strong> Ukryte elementy, notatki i nieodkryte piętra Sieci są usuwane na komputerze MG, zanim cokolwiek zostanie wysłane.</li>
+      <li><strong>Kod w linku to Twoja „przepustka”.</strong> Kto go zna, może dołączyć do sesji. Nie wrzucaj linku do publicznych kanałów ani na transmisje.</li>
+    </ul>
+
+    <h3>Najczęstsze pytania</h3>
+    <table>
+      <thead><tr><th style="width:62mm">Pytanie</th><th>Odpowiedź</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Czy muszę coś instalować?</strong></td><td>Nie. Wystarczy przeglądarka w telefonie, tablecie lub laptopie.</td></tr>
+        <tr><td><strong>Czy mogę poruszać swoim tokenem?</strong></td><td>Nie. Tokeny przesuwa MG, a Ty widzisz efekt po chwili.</td></tr>
+        <tr><td><strong>Czy mogę zmienić imię?</strong></td><td>Tak, w każdej chwili: dotknij swojego imienia w nagłówku.</td></tr>
+        <tr><td><strong>Dlaczego nie widzę przeciwnika, którego widzi moja postać?</strong></td><td>Widoczność liczy MG. Mgła wojny, ściany i przeszkody oraz decyzje MG mogą coś ukryć. Zapytaj go przy stole.</td></tr>
+        <tr><td><strong>Gdzie jest mój wynik rzutu lub karta postaci?</strong></td><td>Tych rzeczy aplikacja nie obsługuje. Służy tylko do pokazywania mapy, Sieci i walki.</td></tr>
+      </tbody>
+    </table>
+    <p class="small mt">Treści podręcznika Cyberpunk RED należą do R. Talsorian Games / Black Monk. Projekt jest nieoficjalny, tworzony przez fanów i niezwiązany z wydawcą. Kod jest udostępniony na licencji MIT.</p>
+  </div>
+</section>
+
+</body>
+<script src="tutorial.js"></script>
+</html>

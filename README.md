@@ -18,6 +18,17 @@ Narzędzie webowe dla Mistrza Gry (MG) w Cyberpunk RED: edytor mapy taktycznej p
 - Eksport PNG, SVG i PDF (mapa, Sieć; kilka plików jako ZIP).
 - Zapis w przeglądarce (IndexedDB) oraz plik projektu `*.cpred.json`.
 
+## Poradniki (PDF)
+
+Dwa poradniki z prawdziwymi zrzutami ekranu (po polsku):
+
+- [Poradnik MG](public/poradniki/poradnik-mg.pdf): uruchomienie, interfejs, mapa, tokeny, linia wzroku, Sieć i generator, Cyberdeck, walka, prezentacja, eksport, skróty, scenariusz przygotowania sesji i rozwiązywanie problemów.
+- [Poradnik gracza](public/poradniki/poradnik-gracza.pdf): dołączenie, widoki Mapa / Sieć / Walka, laser, mgła wojny, problemy z połączeniem i prywatność.
+
+Obie wersje są też w samej aplikacji: okno „Skróty i pomoc” (klawisz `?`) ma linki „Poradnik MG (PDF)” i „Poradnik gracza (PDF)”, a widok gracza (ekran dołączania i przycisk „Pomoc” w nagłówku) otwiera poradnik gracza. PDF-y serwuje aplikacja pod `/poradniki/`.
+
+Poradniki generuje się z kodu, więc po zmianie interfejsu zrzuty i PDF-y odświeża jedno polecenie (szczegóły w sekcji „Dla deweloperów”).
+
 ## Szybki start dla MG
 
 Wymagany jest Docker.
@@ -111,6 +122,19 @@ npm run e2e        # testy end-to-end (Playwright, Edge)
 ```
 
 Aby widok graczy działał w trakcie developmentu, uruchom równolegle `npm run dev` i `npm run relay`.
+
+### Poradniki PDF (generowanie)
+
+```
+npm run docs:tutorials   # zrzuty + oba PDF-y (zalecane po zmianie interfejsu)
+npm run docs:shots       # tylko zrzuty (docs/tutorials/img, plus shots.json z ramkami oznaczeń)
+npm run docs:pdf         # tylko PDF-y z gotowych zrzutów (public/poradniki)
+npm run docs:demo        # odtwarza projekt demonstracyjny docs/tutorials/demo.cpred.json
+```
+
+- Zrzuty powstają w prawdziwym interfejsie: skrypt Playwright (`docs/tutorials/capture.*.ts`) buduje aplikację, uruchamia serwer produkcyjny na porcie 4318, importuje projekt demonstracyjny („Magazyn Hoshi”, wygenerowany z modeli aplikacji i generatora Sieci ze stałym seedem) i robi zrzuty w Edge (`channel: 'msedge'`, żadna przeglądarka nie jest pobierana). Położenie oznaczeń na zrzutach liczone jest z ramek elementów i zapisywane w `img/shots.json`.
+- Treść poradników to `docs/tutorials/poradnik-mg.html` i `poradnik-gracza.html` (wspólne `print.css` i `tutorial.js`: strony A4, spis treści, numery stron, oznaczenia). `npm run docs:pdf` renderuje je do PDF w Edge i zgłasza błąd, gdy strona się przepełnia albo legenda nie pasuje do oznaczeń. Tabela skrótów jest generowana z `src/features/map/shortcutDefs.ts`.
+- Skrypty dokumentacji nie wchodzą w `npm test` ani `npm run e2e`. Do szybkiej iteracji: `DOCS_REUSE_SERVER=1` (użyj już działającego serwera na porcie 4318) i `DOCS_ONLY=gm-overview,gm-net` (tylko wybrane zrzuty).
 
 Stack: React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, Konva, Zustand, Vitest; serwer Node (`node:http` + `ws`) w Dockerze.
 
