@@ -168,6 +168,15 @@ describe('cross-field rules', () => {
     expect(parseProject(p).ok).toBe(true)
   })
 
+  it('parses archetype defaults with and without stance (old files)', () => {
+    const p = fresh()
+    const base = { id: 'a1', name: 'A', shape: 'hexagon' as const, icon: '', color: '#ff0000' }
+    p.customArchetypes.push({ ...base, defaults: { hpMax: 5 } })
+    expect(parseProject(p).ok).toBe(true)
+    p.customArchetypes.push({ ...base, id: 'a2', defaults: { stance: 'custom', eyeHeightM: 2 } })
+    expect(parseProject(p).ok).toBe(true)
+  })
+
   it('rejects an encounter ref to a missing token', () => {
     const p = fresh()
     p.scenes[0].encounter.entries.push({
