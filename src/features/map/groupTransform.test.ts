@@ -76,12 +76,12 @@ describe('group bounding box', () => {
 })
 
 describe('transformer on groups', () => {
-  it('treats groups as transformable and keeps ratio when they hold tokens', () => {
+  it('treats groups as transformable and always keeps their ratio (corner anchors only)', () => {
     expect(isTransformable('group')).toBe(true)
-    expect(transformerConfig([group('g', [rect('a', 0, 0), rect('b', 3, 3)])]).keepRatio).toBe(false)
-    expect(transformerConfig([group('g', [rect('a', 0, 0), group('h', [createToken('enemy'), rect('b', 1, 1)])])]).keepRatio).toBe(
-      true,
-    )
+    const shapesOnly = transformerConfig([group('g', [rect('a', 0, 0), rect('b', 3, 3)])])
+    expect(shapesOnly.keepRatio).toBe(true)
+    expect(shapesOnly.enabledAnchors).toHaveLength(4)
+    expect(transformerConfig([rect('a', 0, 0), group('h', [createToken('enemy'), rect('b', 1, 1)])]).keepRatio).toBe(true)
   })
 
   it('bakes move and rotation into the group itself and leaves the children alone', () => {
