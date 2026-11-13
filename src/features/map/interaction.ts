@@ -82,11 +82,16 @@ const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
 const ALL_ANCHORS = [...CORNERS, 'top-center', 'middle-left', 'middle-right', 'bottom-center']
 
 function needsKeepRatio(el: MapElement): boolean {
+  // a group scales as one picture: stretching it would distort its parts relative to each other
+  if (el.type === 'group') return true
   if (isContainer(el)) return el.children.some(needsKeepRatio)
   return el.type === 'text' || el.type === 'token' || (el.type === 'area' && el.geometry.shape === 'circle')
 }
 
-/** Text, tokens and circular areas (also inside groups) keep their aspect ratio (corner anchors only). */
+/**
+ * Groups, text, tokens and circular areas (also inside compound shapes) keep their aspect ratio
+ * (corner anchors only).
+ */
 export function transformerConfig(elements: readonly MapElement[]): TransformerConfig {
   const keepRatio = elements.some(needsKeepRatio)
   return { keepRatio, enabledAnchors: keepRatio ? CORNERS : ALL_ANCHORS }
