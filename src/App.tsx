@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { AppBanners } from '@/components/app/AppBanners'
 import { AppHeader } from '@/components/app/AppHeader'
-import { ViewPlaceholder } from '@/components/app/ViewPlaceholder'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -11,6 +10,10 @@ import { useProjectStore } from '@/store/projectStore'
 // Konva is heavy: keep the map editor in its own chunk.
 const MapView = lazy(() =>
   import('@/features/map/components/MapView').then((m) => ({ default: m.MapView })),
+)
+
+const NetView = lazy(() =>
+  import('@/features/net/components/NetView').then((m) => ({ default: m.NetView })),
 )
 
 const CyberdeckView = lazy(() =>
@@ -60,11 +63,15 @@ export default function App() {
             </Suspense>
           </TabsContent>
           <TabsContent value="siec" className="min-h-0">
-            <ViewPlaceholder
-              net
-              title="Sieć"
-              description="Edytor Architektury Sieciowej pojawi się tutaj."
-            />
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center p-6 text-center font-heading text-xl tracking-wide uppercase" role="status">
+                  Wczytywanie sieci…
+                </div>
+              }
+            >
+              <NetView />
+            </Suspense>
           </TabsContent>
           <TabsContent value="cyberdeck" className="min-h-0">
             <Suspense

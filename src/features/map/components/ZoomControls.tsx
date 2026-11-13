@@ -8,15 +8,16 @@ interface ZoomControlsProps {
   onZoomOut: () => void
   onReset: () => void
   onFit: () => void
+  label?: string
 }
 
 const square = 'size-9 pointer-coarse:size-11'
 
-export function ZoomControls({ zoom, onZoomIn, onZoomOut, onReset, onFit }: ZoomControlsProps) {
+export function ZoomControls({ zoom, onZoomIn, onZoomOut, onReset, onFit, label = 'Powiększenie mapy' }: ZoomControlsProps) {
   return (
     <div
       role="group"
-      aria-label="Powiększenie mapy"
+      aria-label={label}
       className="absolute right-3 bottom-3 flex gap-px border border-border bg-border"
       data-map-ui
     >

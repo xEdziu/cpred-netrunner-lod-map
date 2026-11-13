@@ -38,13 +38,12 @@ it('renders the wordmark and three tabs, "Mapa" selected by default', async () =
   expect(await screen.findByTestId('map-view')).toBeInTheDocument()
 })
 
-it('shows the Sieć panel after clicking its tab', async () => {
+it('shows the NET editor after clicking the Sieć tab', async () => {
   const user = userEvent.setup()
   render(<App />)
   await user.click(screen.getByRole('tab', { name: 'Sieć' }))
-  expect(
-    screen.getByText('Edytor Architektury Sieciowej pojawi się tutaj.'),
-  ).toBeInTheDocument()
+  expect(await screen.findByRole('group', { name: 'Drzewo pięter' })).toBeInTheDocument()
+  expect(screen.getByRole('group', { name: 'Piętro 1' })).toBeInTheDocument()
 })
 
 it('ThemeToggle toggles the dark class and persists the choice', async () => {
