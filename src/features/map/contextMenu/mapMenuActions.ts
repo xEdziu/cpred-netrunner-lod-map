@@ -4,11 +4,14 @@ import { defaultInk, DEFAULT_TEXT_SIZE_M } from '../drawing'
 import {
   alignElements,
   copyElements,
+  createCompound,
   deleteElements,
   duplicateElements,
+  flattenCompounds,
   groupElements,
   moveToLayer,
   reorderElements,
+  setCompoundOp,
   setGridOptions,
   setHidden,
   setLocked,
@@ -194,6 +197,17 @@ export function createMapMenuActions(fitView: () => void): MapMenuActions {
       const id = groupElements(editable(ids))
       if (id) useEditorStore.getState().setSelectedIds([id])
     },
+    combine: (ids, op) => {
+      const id = createCompound(editable(ids), op)
+      if (id) useEditorStore.getState().setSelectedIds([id])
+    },
+    setCompoundOp: (ids, op) => {
+      setCompoundOp(editable(ids), op)
+    },
+    flatten: (ids) => {
+      const created = flattenCompounds(editable(ids))
+      if (created.length > 0) useEditorStore.getState().setSelectedIds(created)
+    },
     ungroup: (ids) => {
       const freed = ungroupElements(editable(ids))
       if (freed.length > 0) useEditorStore.getState().setSelectedIds(freed)
@@ -201,7 +215,7 @@ export function createMapMenuActions(fitView: () => void): MapMenuActions {
     enterGroup: (id) => {
       const scene = getActiveScene()
       const found = scene ? findElement(scene.map, id) : undefined
-      if (!found || found.el.type !== 'group') return
+      if (!found || (found.el.type !== 'group' && found.el.type !== 'compound')) return
       const editor = useEditorStore.getState()
       editor.setGroupScope([...found.path, id])
     },

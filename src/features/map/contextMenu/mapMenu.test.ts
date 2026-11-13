@@ -49,7 +49,7 @@ const actions = (): MapMenuActions =>
       'duplicate', 'copy', 'reorder', 'setLocked', 'setHidden', 'moveToLayer', 'align', 'remove',
       'addToken', 'setArchetype', 'setSide', 'setVision', 'saveAsArchetype', 'updateArchetype',
       'addToEncounter', 'removeFromEncounter', 'rollInitiative', 'openDamage',
-      'group', 'ungroup', 'enterGroup', 'renameGroup', 'addToLibrary',
+      'group', 'ungroup', 'enterGroup', 'renameGroup', 'addToLibrary', 'combine', 'setCompoundOp', 'flatten',
       'setOccluder', 'setStance', 'checkLineOfSight', 'setPlayerView',
     ].map((k) => [k, vi.fn()]),
   ) as unknown as MapMenuActions
@@ -176,7 +176,7 @@ describe('multi-selection menu', () => {
   it('starts with the count and has no Właściwości', () => {
     const items = buildMapMenu(target, ctx(map))
     expect(labels(items)).toEqual([
-      '[Zaznaczono: 2]', '---', 'Grupuj', '---', 'Blokuje widok', 'Wysokość', '---', 'Wyrównaj', 'Duplikuj', 'Kopiuj', 'Dodaj do biblioteki…', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
+      '[Zaznaczono: 2]', '---', 'Łączenie kształtów', 'Grupuj', '---', 'Blokuje widok', 'Wysokość', '---', 'Wyrównaj', 'Duplikuj', 'Kopiuj', 'Dodaj do biblioteki…', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
     ])
   })
 
@@ -534,5 +534,31 @@ describe('line of sight items', () => {
     expect(on.checked).toBe(true)
     on.onSelect()
     expect(a.setPlayerView).toHaveBeenCalledWith(false)
+  })
+})
+
+describe('boolean shape entries', () => {
+  it('offers the four operations for 2+ shapes', () => {
+    const a = actions()
+    const map = makeMap([rect('r1'), rect('r2', 5, 5)])
+    const item = find(buildMapMenu({ kind: 'elements', ids: ['r1', 'r2'] }, ctx(map, false, a)), 'combine')
+    if (!item || !isSubmenu(item)) throw new Error('no combine')
+    expect(labels(item.items)).toEqual(['Połącz', 'Odejmij', 'Część wspólna', 'Wyklucz'])
+    const sub = item.items[1]
+    if (isAction(sub)) sub.onSelect()
+    expect(a.combine).toHaveBeenCalledWith(['r1', 'r2'], 'subtract')
+  })
+  it('offers operation switch, edit, flatten and split for a compound', () => {
+    const a = actions()
+    const compound = {
+      id: 'c1', type: 'compound', x: 0, y: 0, rotation: 0, locked: false, hiddenFromPlayers: false,
+      name: '', op: 'union', fill: null, stroke: '#ffffff', strokeWidth: 0.1, children: [rect('r1')],
+    } as MapElement
+    const map = makeMap([compound])
+    const items = buildMapMenu({ kind: 'elements', ids: ['c1'] }, ctx(map, false, a))
+    const op = find(items, 'compound-op')
+    if (!op || !isSubmenu(op)) throw new Error('no op')
+    expect(op.items.filter((i) => isAction(i) && i.checked).map((i) => (isAction(i) ? i.label : ''))).toEqual(['Połącz'])
+    expect(labels(items)).toEqual(expect.arrayContaining(['Zmień operację', 'Spłaszcz', 'Rozłącz', 'Edytuj kształty']))
   })
 })

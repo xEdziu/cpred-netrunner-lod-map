@@ -1,4 +1,5 @@
 import { IDENTITY_TRANSFORM, toAbsolute, type MapElement, type Transform } from '@/model'
+import { compoundGeometry, worldRings } from './boolean/compoundGeometry'
 
 /** Base scale: pixels per metre at zoom 1. */
 export const PX_PER_METER = 32
@@ -131,7 +132,7 @@ export function estimateTextSize(text: string, fontSize: number): Size {
 /**
  * Axis-aligned bounding box (world metres) of an element, including rotation.
  * `parent` is the absolute transform of the group frame the element lives in (identity at layer
- * level); a group's box is the union of its descendants.
+ * level); a group's box is the union of its descendants, a compound's box is its result outline.
  */
 export function elementBBox(el: MapElement, parent: Transform = IDENTITY_TRANSFORM): BBox {
   if (parent !== IDENTITY_TRANSFORM) {
@@ -142,6 +143,16 @@ export function elementBBox(el: MapElement, parent: Transform = IDENTITY_TRANSFO
     case 'group': {
       const own = toAbsolute(IDENTITY_TRANSFORM, el)
       const box = unionBBox(el.children.map((child) => elementBBox(child, own)))
+      return box ?? { minX: el.x, minY: el.y, maxX: el.x, maxY: el.y }
+    }
+    case 'compound': {
+      const own = toAbsolute(IDENTITY_TRANSFORM, el)
+      const pts: Point[] = []
+      for (const polygon of compoundGeometry(el)) {
+        for (const [x, y] of worldRings([polygon.slice(0, 1)], own)[0] ?? []) pts.push({ x, y })
+      }
+      const result = pts.length > 0 ? boxOfPoints(0, 0, 0, pts) : null
+      const box = result ?? unionBBox(el.children.map((child) => elementBBox(child, own)))
       return box ?? { minX: el.x, minY: el.y, maxX: el.x, maxY: el.y }
     }
     case 'rect':
@@ -169,6 +180,14 @@ export function elementBBox(el: MapElement, parent: Transform = IDENTITY_TRANSFO
     case 'accessPoint':
       return ellipseBox(el, el.rangeM, el.rangeM)
   }
+}
+
+/** Box of an element being edited from the inside: a compound also covers its children (they may stick out of the result). */
+export function editBBox(el: MapElement, parent: Transform = IDENTITY_TRANSFORM): BBox {
+  const box = elementBBox(el, parent)
+  if (el.type !== 'compound') return box
+  const own = toAbsolute(parent, el)
+  return unionBBox([box, ...el.children.map((child) => elementBBox(child, own))]) ?? box
 }
 
 export function unionBBox(boxes: readonly BBox[]): BBox | null {

@@ -1,8 +1,10 @@
 import {
+  COMPOUND_CHILD_TYPES,
   IDENTITY_TRANSFORM,
   flattenElements,
+  isContainer,
   type FlatElement,
-  type GroupElement,
+  type ContainerElement,
   type Layer,
   type MapElement,
   type TacticalMap,
@@ -69,10 +71,10 @@ export function selectedElements(map: TacticalMap, ids: readonly string[]): MapE
 export function scopeGroup(
   map: TacticalMap,
   scope: GroupScope,
-): { group: GroupElement; layer: Layer; frame: Transform; parent: Transform } | null {
+): { group: ContainerElement; layer: Layer; frame: Transform; parent: Transform } | null {
   if (scope.length === 0) return null
   const found = findElement(map, scope[scope.length - 1])
-  if (!found || found.el.type !== 'group' || !sameScope(found.path, scope.slice(0, -1))) return null
+  if (!found || !isContainer(found.el) || !sameScope(found.path, scope.slice(0, -1))) return null
   return { group: found.el, layer: found.layer, frame: found.abs, parent: found.parent }
 }
 
@@ -87,7 +89,7 @@ export function validScope(map: TacticalMap, scope: GroupScope): string[] {
   const out: string[] = []
   for (const id of scope) {
     const x = all.find((e) => e.el.id === id)
-    if (!x || x.el.type !== 'group' || !sameScope(x.path, out) || !x.layer.visible || x.layer.locked) break
+    if (!x || !isContainer(x.el) || !sameScope(x.path, out) || !x.layer.visible || x.layer.locked) break
     if (x.el.locked || x.ancestorLocked) break
     out.push(id)
   }
@@ -116,9 +118,12 @@ export function pickInsertTarget(
   map: TacticalMap,
   preferredLayerId: string | null,
   scope: GroupScope,
+  /** Type of the element to insert: a compound only takes shapes, anything else goes to the layer. */
+  insertType?: MapElement['type'],
 ): { layerId: string; parentId: string | null } | null {
   const inside = scopeGroup(map, scope)
-  if (inside && validScope(map, scope).length === scope.length) {
+  const accepts = inside?.group.type !== 'compound' || (insertType !== undefined && COMPOUND_CHILD_TYPES.includes(insertType))
+  if (inside && accepts && validScope(map, scope).length === scope.length) {
     return { layerId: inside.layer.id, parentId: inside.group.id }
   }
   const layerId = pickEditableLayerId(map, preferredLayerId)

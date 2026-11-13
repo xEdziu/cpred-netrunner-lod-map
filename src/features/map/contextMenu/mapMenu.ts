@@ -12,7 +12,9 @@ import {
   BrickWall,
   ClipboardPaste,
   Copy,
+  Combine,
   CopyPlus,
+  Layers2,
   Dices,
   Eye,
   EyeOff,
@@ -28,6 +30,7 @@ import {
   LockOpen,
   Magnet,
   Maximize,
+  Merge,
   MousePointer2,
   Pencil,
   PersonStanding,
@@ -44,6 +47,8 @@ import {
 } from 'lucide-react'
 import { buildMenu, type MenuContributor, type MenuIcon, type MenuItem } from '@/components/context-menu'
 import {
+  COMPOUND_OP_LABELS,
+  COMPOUND_OPS,
   OCCLUDER_HEIGHT_PRESETS,
   STANCES,
   STANCE_LABELS,
@@ -51,12 +56,13 @@ import {
   TOKEN_SIDES,
   TOKEN_SIDE_NAMES,
 } from '@/model'
-import type { ArchetypeDefaults, Occluder, Stance } from '@/model'
+import type { ArchetypeDefaults, CompoundOp, Occluder, Stance } from '@/model'
 import { groupArchetypes } from '../archetypeEdit'
 import type { TacticalMap, TokenSide } from '@/model'
 import type { Point } from '../geometry'
 import type { AlignMode, ReorderMode } from '../mapActions'
 import { allElements, editableIds } from '../selection'
+import { isBooleanShape } from '../boolean/compoundGeometry'
 import { canOcclude } from '../sight/segments'
 
 /** What the menu was opened on: empty ground (with the world point) or a set of elements. */
@@ -106,6 +112,12 @@ export interface MapMenuActions {
   group: (ids: string[]) => void
   /** Ctrl+Shift+G: dissolves the groups of `ids`. */
   ungroup: (ids: string[]) => void
+  /** Combines the shapes of `ids` with a boolean operation (one new compound). */
+  combine: (ids: string[], op: CompoundOp) => void
+  /** Switches the operation of the compounds of `ids`. */
+  setCompoundOp: (ids: string[], op: CompoundOp) => void
+  /** Bakes the compounds of `ids` into static shapes. */
+  flatten: (ids: string[]) => void
   /** Enters the group (edit its contents). */
   enterGroup: (id: string) => void
   /** Opens the inline rename of the group in the layers panel. */
@@ -165,6 +177,13 @@ const ALIGN_ITEMS: { mode: AlignMode; label: string; icon: MenuIcon }[] = [
   { mode: 'middle', label: 'Do środka w pionie', icon: AlignCenterHorizontal },
   { mode: 'bottom', label: 'Do dołu', icon: AlignEndHorizontal },
 ]
+
+const COMPOUND_OP_SHORTCUTS: Record<CompoundOp, string> = {
+  union: 'Ctrl+Alt+U',
+  subtract: 'Ctrl+Alt+S',
+  intersect: 'Ctrl+Alt+I',
+  exclude: 'Ctrl+Alt+X',
+}
 
 const canvasOnly =
   (fn: (target: Extract<MapMenuTarget, { kind: 'canvas' }>) => MenuItem[]): MenuContributor<MapMenuTarget> =>
@@ -277,7 +296,48 @@ export function mapContributors({ map, hasClipboard, archetypes = [], encounterT
         const all = located(ids)
         const editable = editableIds(map, ids)
         const groups = all.filter((x) => x.el.type === 'group')
+        const compounds = all.filter((x) => x.el.type === 'compound')
         const items: MenuItem[] = []
+        const shapeCount = all.filter((x) => isBooleanShape(x.el)).length
+        if (shapeCount >= 2) {
+          items.push({
+            id: 'combine',
+            label: 'Łączenie kształtów',
+            icon: Combine,
+            disabled: editable.length < 2,
+            items: COMPOUND_OPS.map((op) => ({
+              id: `combine-${op}`,
+              label: COMPOUND_OP_LABELS[op],
+              shortcut: COMPOUND_OP_SHORTCUTS[op],
+              onSelect: () => actions.combine(ids, op),
+            })),
+          })
+        }
+        if (compounds.length > 0) {
+          const ops = compounds.flatMap((x) => (x.el.type === 'compound' ? [x.el.op] : []))
+          const sameOp = ops.every((o) => o === ops[0]) ? ops[0] : null
+          const canEdit = compounds.some((x) => editable.includes(x.el.id))
+          items.push(
+            {
+              id: 'compound-op',
+              label: 'Zmień operację',
+              icon: Layers2,
+              disabled: !canEdit,
+              items: COMPOUND_OPS.map((op) => ({
+                id: `compound-op-${op}`,
+                label: COMPOUND_OP_LABELS[op],
+                checked: sameOp === op,
+                onSelect: () => actions.setCompoundOp(ids, op),
+              })),
+            },
+            { id: 'compound-flatten', label: 'Spłaszcz', icon: Merge, disabled: !canEdit, onSelect: () => actions.flatten(ids) },
+            { id: 'compound-split', label: 'Rozłącz', icon: Ungroup, disabled: !canEdit, onSelect: () => actions.ungroup(ids) },
+          )
+          if (ids.length === 1) {
+            const id = ids[0]
+            items.push({ id: 'compound-enter', label: 'Edytuj kształty', icon: LogIn, onSelect: () => actions.enterGroup(id) })
+          }
+        }
         if (ids.length >= 2) {
           items.push({
             id: 'group',

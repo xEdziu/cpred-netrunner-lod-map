@@ -4,6 +4,8 @@ import {
   AREA_KIND_LABELS,
   AREA_PATTERNS,
   AREA_PATTERN_LABELS,
+  COMPOUND_OPS,
+  COMPOUND_OP_LABELS,
   DEVICE_KINDS,
   DEVICE_KIND_LABELS,
   LOS_RESULT_LABELS,
@@ -18,7 +20,9 @@ import { useEditorStore } from '../editorStore'
 import { normalizeRotation, type ElementPatch } from '../interaction'
 import { kindChangePatch } from '../areas'
 import { openAddToLibrary } from '../../library/objectCommands'
-import { ungroupSelection } from '../mapCommands'
+import { combineSelection, flattenSelection, ungroupSelection } from '../mapCommands'
+import { compoundGeometry } from '../boolean/compoundGeometry'
+import { isBooleanShape } from '../boolean/compoundGeometry'
 import { setOccluder, updateElements } from '../mapActions'
 import { canOcclude } from '../sight/segments'
 import { sceneSight, tokenSees } from '../sight/scene'
@@ -92,6 +96,27 @@ function OccluderFields({ els }: { els: readonly MapElement[] }) {
           )}
         </>
       )}
+    </Section>
+  )
+}
+
+/** Boolean operations on a multi-selection of shapes (also in the context menu and Ctrl+Alt+U / S / I / X). */
+function CombineFields({ els }: { els: readonly MapElement[] }) {
+  if (els.filter(isBooleanShape).length < 2) return null
+  return (
+    <Section title="Łączenie kształtów">
+      <div className="grid grid-cols-2 gap-2">
+        {COMPOUND_OPS.map((op) => (
+          <Button
+            key={op}
+            variant="secondary"
+            className="h-8 pointer-coarse:h-11"
+            onClick={() => combineSelection(op)}
+          >
+            {COMPOUND_OP_LABELS[op]}
+          </Button>
+        ))}
+      </div>
     </Section>
   )
 }
@@ -292,6 +317,39 @@ function TypeFields({ el }: { el: MapElement }) {
         </Section>
       )
     }
+    case 'compound': {
+      const empty = compoundGeometry(el).length === 0
+      return (
+        <Section title="Kształt złożony">
+          <TextField label="Nazwa" maxLength={60} value={el.name} onCommit={(name) => set({ name: name.trim() })} />
+          <SelectField
+            label="Operacja"
+            value={el.op}
+            options={options(COMPOUND_OPS, COMPOUND_OP_LABELS)}
+            onChange={(op) => set({ op })}
+          />
+          <p className="text-sm text-muted-foreground">
+            {el.children.length} {pluralPl(el.children.length, 'kształt', 'kształty', 'kształtów')}
+          </p>
+          {empty && <p className="text-sm text-destructive">Wynik jest pusty</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              className="h-8 pointer-coarse:h-11"
+              onClick={() => useEditorStore.getState().enterGroup(el.id)}
+            >
+              Edytuj kształty
+            </Button>
+            <Button variant="secondary" className="h-8 pointer-coarse:h-11" disabled={empty} onClick={() => flattenSelection()}>
+              Spłaszcz
+            </Button>
+            <Button variant="secondary" className="h-8 pointer-coarse:h-11" onClick={() => ungroupSelection()}>
+              Rozłącz
+            </Button>
+          </div>
+        </Section>
+      )
+    }
     case 'line':
       return (
         <Section title="Linia">
@@ -411,6 +469,7 @@ export function PropertiesPanel() {
           <TypeFields el={single} />
         </div>
       )}
+      <CombineFields els={els} />
       {map && els.length === 2 && els.every((e) => e.type === 'token') && <PairSightFields els={els} map={map} />}
       <CommonFields key={`common-${single?.id ?? 'multi'}`} els={els} />
     </div>

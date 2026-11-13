@@ -1,5 +1,6 @@
 import { flattenElements, type MapElement, type Transform } from '@/model'
 import type { Point } from '../geometry'
+import { compoundGeometry } from '../boolean/compoundGeometry'
 
 /** One wall piece in world metres. `heightM` is Infinity for full height (to the ceiling). */
 export interface Segment {
@@ -11,16 +12,16 @@ export interface Segment {
 }
 
 type Layers = Parameters<typeof flattenElements>[0]
-type OccluderElement = Extract<MapElement, { type: 'rect' | 'ellipse' | 'line' | 'area' }>
+type OccluderElement = Extract<MapElement, { type: 'rect' | 'ellipse' | 'line' | 'area' | 'compound' }>
 
 /** Edges of a circle / ellipse are approximated by this many chords. */
 export const CURVE_SIDES = 32
 
 /** Element types that can carry an `occluder`. */
-export const OCCLUDER_TYPES = ['rect', 'ellipse', 'line', 'area'] as const
+export const OCCLUDER_TYPES = ['rect', 'ellipse', 'line', 'area', 'compound'] as const
 
 export const canOcclude = (el: MapElement): el is OccluderElement =>
-  el.type === 'rect' || el.type === 'ellipse' || el.type === 'line' || el.type === 'area'
+  el.type === 'rect' || el.type === 'ellipse' || el.type === 'line' || el.type === 'area' || el.type === 'compound'
 
 const rad = (deg: number): number => (deg * Math.PI) / 180
 
@@ -59,15 +60,19 @@ function ellipsePoints(rx: number, ry: number, at: (x: number, y: number) => Poi
 }
 
 /**
- * Wall pieces of everything that blocks line of sight: rect / ellipse / line / area elements with
+ * Wall pieces of everything that blocks line of sight: rect / ellipse / line / area / compound elements with
  * an `occluder`, any group depth, absolute (rotated) coordinates. Only VISIBLE layers count;
  * elements hidden from players still block, they are physical. Pure.
  */
 export function occluderSegments(source: Layers, opts: { sides?: number } = {}): Segment[] {
   const sides = opts.sides ?? CURVE_SIDES
   const out: Segment[] = []
+  /** Compounds seen so far: their children never block on their own (only the combined result does). */
+  const compounds = new Set<string>()
   for (const flat of flattenElements(source)) {
     const el = flat.el
+    if (el.type === 'compound') compounds.add(el.id)
+    if (flat.path.some((id) => compounds.has(id))) continue
     if (!flat.layer.visible || !canOcclude(el) || !el.occluder) continue
     const heightM = el.occluder.heightM ?? Infinity
     const at = toWorld(flat.abs)
@@ -80,6 +85,15 @@ export function occluderSegments(source: Layers, opts: { sides?: number } = {}):
         break
       case 'line':
         ring(flatToPoints(el.points, at), el.closed, heightM, out)
+        for (const hole of el.closed ? (el.holes ?? []) : []) ring(flatToPoints(hole, at), true, heightM, out)
+        break
+      case 'compound':
+        // every ring of the result, holes included; the result is already a polygon (no curve sides)
+        for (const polygon of compoundGeometry(el)) {
+          for (const r of polygon) {
+            ring(r.slice(0, -1).map(([x, y]) => at(x, y)), true, heightM, out)
+          }
+        }
         break
       case 'area': {
         const g = el.geometry

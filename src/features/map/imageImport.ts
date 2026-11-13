@@ -78,7 +78,7 @@ export async function importImageFile(file: File, at?: Point): Promise<string | 
   }
   const scene = getActiveScene()
   const editor = useEditorStore.getState()
-  const first = scene ? pickInsertTarget(scene.map, editor.activeLayerId, editor.groupScope) : null
+  const first = scene ? pickInsertTarget(scene.map, editor.activeLayerId, editor.groupScope, 'image') : null
   if (!scene || !first) {
     toast.error(NO_LAYER_MESSAGE)
     return null
@@ -93,7 +93,7 @@ export async function importImageFile(file: File, at?: Point): Promise<string | 
   // the project may have changed while the file was decoded
   const now = getActiveScene()
   const editorNow = useEditorStore.getState()
-  const target = now ? pickInsertTarget(now.map, editorNow.activeLayerId, editorNow.groupScope) : null
+  const target = now ? pickInsertTarget(now.map, editorNow.activeLayerId, editorNow.groupScope, 'image') : null
   if (!now || !target) {
     toast.error(NO_LAYER_MESSAGE)
     return null

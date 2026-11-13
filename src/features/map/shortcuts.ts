@@ -3,6 +3,7 @@ import { useEditorStore, type Tool } from './editorStore'
 import { nextTurnAction, prevTurnAction } from '../encounter/encounterActions'
 import type { ArrowKey } from './interaction'
 import {
+  combineSelection,
   copySelection,
   deleteSelection,
   duplicateSelection,
@@ -13,6 +14,7 @@ import {
   selectAllOnActiveLayer,
   ungroupSelection,
 } from './mapCommands'
+import type { CompoundOp } from '@/model'
 import type { ReorderMode } from './mapActions'
 import { chooseTool } from './toolActions'
 
@@ -25,6 +27,7 @@ export type ShortcutAction =
   | { type: 'selectAll' }
   | { type: 'group' }
   | { type: 'ungroup' }
+  | { type: 'combine'; op: CompoundOp }
   | { type: 'deselect' }
   | { type: 'nudge'; key: ArrowKey; shift: boolean }
   | { type: 'reorder'; mode: ReorderMode }
@@ -68,12 +71,19 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return target.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]') !== null
 }
 
+const COMBINE_CODES: Record<string, CompoundOp> = { KeyU: 'union', KeyS: 'subtract', KeyI: 'intersect', KeyX: 'exclude' }
+const COMBINE_KEYS: Record<string, CompoundOp> = { u: 'union', s: 'subtract', i: 'intersect', x: 'exclude' }
+
 /** Maps a key press to a map action, or null when it is not a map shortcut. Pure. */
 export function resolveShortcut(e: KeyInfo): ShortcutAction | null {
   const mod = e.ctrlKey || e.metaKey
   const key = e.key.toLowerCase()
   if (mod) {
-    if (e.altKey) return null
+    if (e.altKey) {
+      // Ctrl+Alt+U / S / I / X: boolean shape operations (AltGr layouts change e.key, so use the key code)
+      const op = e.code ? COMBINE_CODES[e.code] : COMBINE_KEYS[key]
+      return op ? { type: 'combine', op } : null
+    }
     if (key === 'd') return { type: 'duplicate' }
     if (key === 'c') return { type: 'copy' }
     if (key === 'v') return { type: 'paste' }
@@ -121,6 +131,8 @@ export function runShortcut(action: ShortcutAction): boolean {
       return groupSelection() !== null
     case 'ungroup':
       return ungroupSelection().length > 0
+    case 'combine':
+      return combineSelection(action.op) !== null
     case 'deselect':
       // placing tokens / drawing areas: Esc leaves the tool first, then the entered group
       if (editor.tool === 'token' || editor.tool === 'area' || editor.tool === 'wall') editor.setTool('select')
@@ -149,7 +161,7 @@ export function useMapShortcuts(): void {
       if (action.type === 'copy' && window.getSelection()?.toString()) return
       const handled = runShortcut(action)
       // Ctrl+A / Ctrl+D / arrows must never fall through to the browser while the map owns them
-      if (handled || action.type === 'selectAll' || action.type === 'duplicate' || action.type === 'group' || action.type === 'ungroup') {
+      if (handled || action.type === 'selectAll' || action.type === 'duplicate' || action.type === 'group' || action.type === 'ungroup' || action.type === 'combine') {
         e.preventDefault()
       }
     }

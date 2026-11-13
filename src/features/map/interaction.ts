@@ -1,4 +1,4 @@
-import type { MapElement, MapElementType } from '@/model'
+import { isContainer, type MapElement, type MapElementType } from '@/model'
 import { MAX_TOKEN_SIZE_M, MIN_TOKEN_SIZE_M } from './tokens'
 import { snapToGrid, TEXT_SUPER, type Point } from './geometry'
 
@@ -75,7 +75,7 @@ const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
 const ALL_ANCHORS = [...CORNERS, 'top-center', 'middle-left', 'middle-right', 'bottom-center']
 
 function needsKeepRatio(el: MapElement): boolean {
-  if (el.type === 'group') return el.children.some(needsKeepRatio)
+  if (isContainer(el)) return el.children.some(needsKeepRatio)
   return el.type === 'text' || el.type === 'token' || (el.type === 'area' && el.geometry.shape === 'circle')
 }
 
@@ -106,6 +106,10 @@ export function normalizeRotation(deg: number): number {
 const scaleList = (points: readonly number[], sx: number, sy: number): number[] =>
   points.map((v, i) => round(v * (i % 2 === 0 ? sx : sy)))
 
+/** Holes of a flattened boolean shape scale with its outline. */
+const scaleHoles = (el: MapElement, sx: number, sy: number): { holes?: number[][] } =>
+  el.type === 'line' && el.holes ? { holes: el.holes.map((h) => scaleList(h, sx, sy)) } : {}
+
 const size = (v: number): number => round(Math.max(v, MIN_ELEMENT_SIZE_M))
 
 /**
@@ -125,7 +129,7 @@ export function bakeTransform(el: MapElement, t: NodeTransform, baseScale = 1): 
       return { ...pose, radiusX: size(el.radiusX * sx), radiusY: size(el.radiusY * sy) }
     case 'line':
     case 'freehand':
-      return { ...pose, points: scaleList(el.points, sx, sy) }
+      return { ...pose, points: scaleList(el.points, sx, sy), ...scaleHoles(el, sx, sy) }
     case 'text':
       return { ...pose, fontSize: round(Math.max(el.fontSize * ((sx + sy) / 2), 0.05), 4) }
     case 'area': {
@@ -144,6 +148,7 @@ export function bakeTransform(el: MapElement, t: NodeTransform, baseScale = 1): 
         size: round(Math.min(Math.max(el.size * ((sx + sy) / 2), MIN_TOKEN_SIZE_M), MAX_TOKEN_SIZE_M), 4),
       }
     case 'group':
+    case 'compound':
       return { ...pose, children: el.children.map((c) => scaleElement(c, sx, sy)) }
     case 'device':
     case 'accessPoint':
@@ -168,7 +173,7 @@ export function scaleElement(el: MapElement, sx: number, sy: number): MapElement
       return { ...el, ...pos, radiusX: size(el.radiusX * sx), radiusY: size(el.radiusY * sy) }
     case 'line':
     case 'freehand':
-      return { ...el, ...pos, points: scaleList(el.points, sx, sy) }
+      return { ...el, ...pos, points: scaleList(el.points, sx, sy), ...scaleHoles(el, sx, sy) }
     case 'text':
       return { ...el, ...pos, fontSize: round(Math.max(el.fontSize * avg, 0.05), 4) }
     case 'area': {
@@ -186,6 +191,7 @@ export function scaleElement(el: MapElement, sx: number, sy: number): MapElement
         size: round(Math.min(Math.max(el.size * Math.min(sx, sy), MIN_TOKEN_SIZE_M), MAX_TOKEN_SIZE_M), 4),
       }
     case 'group':
+    case 'compound':
       return { ...el, ...pos, children: el.children.map((c) => scaleElement(c, sx, sy)) }
     case 'device':
     case 'accessPoint':

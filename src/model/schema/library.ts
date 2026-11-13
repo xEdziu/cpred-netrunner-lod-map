@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { BUILT_IN_ARCHETYPE_IDS } from '../archetypes'
 import { cardSchema, tokenArchetypeSchema } from './cards'
-import { mapElementSchema } from './elements'
+import { compoundChildIssue, mapElementSchema } from './elements'
 import type { MapElement } from './elements'
 import { idSchema, isoDateSchema } from './primitives'
 import { assetSchema } from './project'
@@ -85,11 +85,13 @@ export const libraryObjectSchema = z
         const elPath = [...path, i]
         if (seen.has(el.id)) issue([...elPath, 'id'], `powtórzony identyfikator "${el.id}" (elementy)`)
         seen.add(el.id)
+        const childIssue = compoundChildIssue(el)
+        if (childIssue) issue([...elPath, 'children'], childIssue)
         if (el.type === 'image' && !(el.assetId in object.assets)) {
           issue([...elPath, 'assetId'], `nie istnieje zasób "${el.assetId}"`)
         } else if (el.type === 'token' && !BUILT_IN_ARCHETYPE_IDS.includes(el.archetypeId) && !archetypeIds.has(el.archetypeId)) {
           issue([...elPath, 'archetypeId'], `nieznany archetyp żetonu "${el.archetypeId}"`)
-        } else if (el.type === 'group') walk(el.children, [...elPath, 'children'])
+        } else if (el.type === 'group' || el.type === 'compound') walk(el.children, [...elPath, 'children'])
       })
     }
     walk(object.elements, ['elements'])

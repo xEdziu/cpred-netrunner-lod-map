@@ -34,7 +34,7 @@ export function defaultObjectName(elements: readonly MapElement[]): string {
   if (elements.length !== 1) return DEFAULT_OBJECT_NAME
   const el = elements[0]
   let name = ''
-  if (el.type === 'group') name = el.name
+  if (el.type === 'group' || el.type === 'compound') name = el.name
   else if (el.type === 'token' || el.type === 'area' || el.type === 'device' || el.type === 'accessPoint') name = el.label
   name = name.trim().slice(0, OBJECT_NAME_MAX)
   return name === '' ? DEFAULT_OBJECT_NAME : name

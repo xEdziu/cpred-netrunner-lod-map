@@ -1,4 +1,4 @@
-import type { Scene } from '@/model'
+import type { CompoundOp, Scene } from '@/model'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from './editorStore'
 import type { Point } from './geometry'
@@ -6,12 +6,15 @@ import { nudgeDelta, type ArrowKey } from './interaction'
 import {
   alignElements,
   copyElements,
+  createCompound,
   deleteElements,
   duplicateElements,
+  flattenCompounds,
   groupElements,
   moveElements,
   pasteElements,
   reorderElements,
+  setCompoundOp,
   ungroupElements,
   type AlignMode,
   type ReorderMode,
@@ -88,6 +91,29 @@ export function groupSelection(): string | null {
   const id = groupElements(ids)
   if (id) useEditorStore.getState().setSelectedIds([id])
   return id
+}
+
+/** Combines the selected shapes (>= 2 editable) with a boolean operation; selects the new compound. */
+export function combineSelection(op: CompoundOp): string | null {
+  const ids = editableSelection()
+  if (ids.length < 2) return null
+  const id = createCompound(ids, op)
+  if (id) useEditorStore.getState().setSelectedIds([id])
+  return id
+}
+
+/** Switches the operation of the selected compounds. */
+export function changeCompoundOp(op: CompoundOp): boolean {
+  return setCompoundOp(editableSelection(), op)
+}
+
+/** Bakes the selected compounds into static shapes and selects the result. */
+export function flattenSelection(): string[] {
+  const ids = editableSelection()
+  if (ids.length === 0) return []
+  const created = flattenCompounds(ids)
+  if (created.length > 0) useEditorStore.getState().setSelectedIds(created)
+  return created
 }
 
 /** Dissolves the selected groups and selects their children; returns the children ids. */
