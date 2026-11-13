@@ -5,7 +5,7 @@ import { createApp } from './app.ts'
 
 const root = join(import.meta.dirname, '..')
 const relayOnly = process.argv.includes('--relay-only')
-const port = Number(process.env.PORT ?? (relayOnly ? 8787 : 8080))
+const port = Number(process.env.PORT ?? (relayOnly ? 8797 : 8080))
 const version = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string }).version
 
 const app = createApp({

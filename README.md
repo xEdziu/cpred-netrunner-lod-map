@@ -27,7 +27,7 @@ Kontener `tunnel` (cloudflared) wystawia aplikację pod losowym adresem `https:/
 ```
 npm install
 npm run dev      # Vite, http://localhost:5173
-npm run relay    # przekaźnik WebSocket + /api/info na porcie 8787 (Vite proxuje /ws i /api)
+npm run relay    # przekaźnik WebSocket + /api/info na porcie 8797 (Vite proxuje /ws i /api)
 npm test
 npm run lint
 npm run typecheck
@@ -44,7 +44,7 @@ Telefon lub laptop w tej samej sieci Wi-Fi otwiera `http://<IP>:8080` (Docker / 
 New-NetFirewallRule -DisplayName "CPRED Netrunner" -Direction Inbound -Protocol TCP -LocalPort 8080 -RemoteAddress LocalSubnet -Action Allow -Profile Any
 ```
 
-W trybie developerskim dodaj analogicznie porty 5173 i 8787 (`-LocalPort 5173,8787`).
+W trybie developerskim wystarczy port 5173 (`-LocalPort 5173`) – Vite przekazuje `/ws` i `/api` do przekaźnika lokalnie.
 
 ## Przekaźnik WebSocket
 
