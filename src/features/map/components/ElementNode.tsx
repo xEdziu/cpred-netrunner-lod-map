@@ -7,7 +7,8 @@ import { compoundGeometry, ringToFlat } from '../boolean/compoundGeometry'
 import { RingsShape } from './RingsShape'
 import { ACCESS_POINT_RADIUS, DEVICE_SIZE, TEXT_LINE_HEIGHT, TEXT_SUPER } from '../geometry'
 import { AreaNode } from './AreaNode'
-import { TokenNode } from './TokenNode'
+import { GlyphShapes, TokenNode } from './TokenNode'
+import { DEVICE_GLYPHS } from '../tokenIcons'
 import type { ThemeColors } from '../useThemeColors'
 import { useAssetImage } from './useAssetImage'
 
@@ -227,6 +228,7 @@ function DeviceNode({ el, colors, fontKey, interactive }: { el: DeviceElement; c
         strokeWidth={0.08}
         perfectDrawEnabled={false}
       />
+      <GlyphShapes node={DEVICE_GLYPHS[el.kind]} size={DEVICE_SIZE * 0.72} color={colors.foreground} />
       {el.nodeRef && (
         <Circle x={half} y={-half} radius={0.22} fill={colors.net} stroke={colors.background} strokeWidth={0.06} listening={false} perfectDrawEnabled={false} />
       )}
