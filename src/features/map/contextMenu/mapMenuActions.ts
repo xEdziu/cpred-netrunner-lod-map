@@ -12,6 +12,8 @@ import {
   setGridOptions,
   setHidden,
   setLocked,
+  setOccluder,
+  setStance,
   ungroupElements,
   updateElements,
 } from '../mapActions'
@@ -25,6 +27,9 @@ import { visionFor } from '../tokens'
 import { getActiveScene, pasteClipboard, selectAllOnActiveLayer } from '../mapCommands'
 import { openAddToLibrary } from '../../library/objectCommands'
 import { editableIds, findElement } from '../selection'
+import { sceneSight, tokenSees } from '../sight/scene'
+import { LOS_RESULT_LABELS } from '@/model'
+import { toast } from 'sonner'
 import type { MapMenuActions } from './mapMenu'
 
 /** Ids of `ids` the GM may edit right now (visible/unlocked layer, unlocked element). */
@@ -74,6 +79,32 @@ export function createMapMenuActions(fitView: () => void): MapMenuActions {
       const source = useProjectStore.getState().project
       if (!source) return
       updateElements(ok, (el) => (el.type === 'token' ? { vision: on ? (el.vision ?? visionFor(source, el.archetypeId)) : null } : undefined))
+    },
+    setOccluder: (ids, occluder) => {
+      const ok = editable(ids)
+      if (ok.length > 0) setOccluder(ok, occluder)
+    },
+    setStance: (ids, stance) => {
+      const ok = editable(ids)
+      if (ok.length > 0) setStance(ok, stance)
+    },
+    checkLineOfSight: (ids) => {
+      const scene = getActiveScene()
+      if (!scene || ids.length !== 2) return
+      useEditorStore.getState().setSelectedIds(ids)
+      const sight = sceneSight(scene.map)
+      const a = sight.tokens.find((t) => t.id === ids[0])
+      const b = sight.tokens.find((t) => t.id === ids[1])
+      if (!a || !b) return
+      const name = (label: string) => label.trim() || 'Token'
+      const ab = tokenSees(a, b, sight.segments).result
+      const ba = tokenSees(b, a, sight.segments).result
+      toast(`Linia wzroku`, {
+        description: `${name(a.label)} → ${name(b.label)}: ${LOS_RESULT_LABELS[ab]}. ${name(b.label)} → ${name(a.label)}: ${LOS_RESULT_LABELS[ba]}.`,
+      })
+    },
+    setPlayerView: (on) => {
+      useEditorStore.getState().setPlayerView(on)
     },
     addToEncounter: (ids) => {
       addTokensToEncounter(ids)

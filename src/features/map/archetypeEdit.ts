@@ -11,7 +11,8 @@ export interface ArchetypeDraft {
   defaults?: ArchetypeDefaults
 }
 
-export type DefaultsKey = keyof ArchetypeDefaults
+/** Defaults editable in the archetype dialog (stance / eye height are data-only for now, e.g. the drone). */
+export type DefaultsKey = Exclude<keyof ArchetypeDefaults, 'stance' | 'eyeHeightM'>
 
 export const DEFAULTS_KEYS: readonly DefaultsKey[] = ['side', 'color', 'size', 'vision', 'hpMax', 'reflexes', 'notes']
 

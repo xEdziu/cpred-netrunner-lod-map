@@ -20,6 +20,9 @@ import { useThemeColors, type ThemeColors } from '../useThemeColors'
 import { ElementNode, type ElementTreeContext } from './ElementNode'
 import { useObjectDrop } from '../../library/useObjectDrop'
 import { SelectionLayer } from './SelectionLayer'
+import { SightLayer } from './SightLayer'
+import { SightOverlay } from './SightOverlay'
+import { occluderSegments } from '../sight'
 import { useSelectionController } from './useSelectionController'
 import { GridLayer } from './GridLayer'
 import { usePanZoom } from './usePanZoom'
@@ -28,6 +31,7 @@ import { useImageInput } from './useImageInput'
 import { TextEditorOverlay } from './TextEditorOverlay'
 import { ZoomControls } from './ZoomControls'
 import { GroupBreadcrumb } from './GroupBreadcrumb'
+import { PlayerViewToggle } from './PlayerViewToggle'
 import { ContextMenuHost } from '@/components/context-menu'
 import { useMapContextMenu } from '../contextMenu/useMapContextMenu'
 import { activeTokenId, encounterTokenIds } from '../../encounter/encounter'
@@ -54,13 +58,15 @@ interface SceneLayersProps {
 const SceneLayers = memo(function SceneLayers({ map, encounter, assets, archetypes, colors, fontKey, elementsLayerRef, scope }: SceneLayersProps) {
   const inCombat = useMemo(() => encounterTokenIds({ encounter } as Scene), [encounter])
   const activeToken = useMemo(() => activeTokenId({ encounter } as Scene), [encounter])
+  const sightActive = useMemo(() => occluderSegments(map).length > 0, [map])
   const tree = useMemo<ElementTreeContext>(
-    () => ({ assets, inCombat, activeToken, scope }),
-    [assets, inCombat, activeToken, scope],
+    () => ({ assets, inCombat, activeToken, scope, sightActive }),
+    [assets, inCombat, activeToken, scope, sightActive],
   )
   return (
     <>
       <GridLayer grid={map.grid} background={map.background} />
+      <SightLayer map={map} colors={colors} />
       <Layer ref={elementsLayerRef}>
         {map.layers
           .filter((layer) => layer.visible)
@@ -81,6 +87,7 @@ const SceneLayers = memo(function SceneLayers({ map, encounter, assets, archetyp
             )),
           )}
       </Layer>
+      <SightOverlay map={map} colors={colors} />
     </>
   )
 })
@@ -224,7 +231,7 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
   })
 
   usePanZoom({ containerRef, tool, getView, applyView, scheduleCommit, flushCommit })
-  const { onTransformStart, onTransformEnd } = useSelectionController({
+  const { onTransformStart, onTransform, onTransformEnd } = useSelectionController({
     containerRef,
     stageRef,
     elementsLayerRef,
@@ -325,6 +332,7 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
             coarsePointer={coarsePointer}
             scale={PX_PER_METER * zoom}
             onTransformStart={onTransformStart}
+            onTransform={onTransform}
             onTransformEnd={onTransformEnd}
           />
         </Stage>
@@ -337,6 +345,7 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
         onClose={closeMenu}
       />
       <GroupBreadcrumb map={scene.map} />
+      <PlayerViewToggle />
       <ZoomControls
         zoom={zoom}
         onZoomIn={() => zoomBy(BUTTON_ZOOM_FACTOR)}

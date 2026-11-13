@@ -1,5 +1,6 @@
 import type { ArchetypeShape, CardType } from './schema/cards'
-import type { AreaKind, AreaPattern, DeviceKind, MapElementType, TokenSide } from './schema/elements'
+import type { AreaKind, AreaPattern, DeviceKind, MapElementType, Stance, TokenSide } from './schema/elements'
+import { STANCE_HEIGHT_M } from './stance'
 import type { Difficulty, FloorContentType } from './schema/net'
 
 export const MAP_ELEMENT_TYPE_LABELS: Record<MapElementType, string> = {
@@ -85,3 +86,38 @@ export const TOKEN_SIDE_NAMES: Record<TokenSide, string> = {
   enemy: 'Wróg',
   neutral: 'Neutralny',
 }
+
+export const STANCE_LABELS: Record<Stance, string> = {
+  standing: 'Stoi',
+  crouching: 'Kuca',
+  prone: 'Leży',
+  custom: 'Własna wysokość',
+}
+
+/** Metres with a decimal comma: 1.7 -> „1,7 m”. */
+export function formatMeters(value: number): string {
+  return `${String(Math.round(value * 100) / 100).replace('.', ',')} m`
+}
+
+/** Stance with its height: „Stoi (1,7 m)”. */
+export const STANCE_OPTION_LABELS: Record<Exclude<Stance, 'custom'>, string> = {
+  standing: `Stoi (${formatMeters(STANCE_HEIGHT_M.standing)})`,
+  crouching: `Kuca (${formatMeters(STANCE_HEIGHT_M.crouching)})`,
+  prone: `Leży (${formatMeters(STANCE_HEIGHT_M.prone)})`,
+}
+
+/** Height presets of obstacles (null = to the ceiling). */
+export const OCCLUDER_HEIGHT_PRESETS: readonly { heightM: number | null; label: string }[] = [
+  { heightM: null, label: 'Do sufitu' },
+  { heightM: 2, label: '2 m' },
+  { heightM: 1, label: 'Niska osłona 1 m' },
+  { heightM: 0.5, label: '0,5 m' },
+]
+
+export const OCCLUDER_FULL_LABEL = 'Do sufitu'
+
+export const LOS_RESULT_LABELS = {
+  clear: 'widzi',
+  cover: 'osłona',
+  blocked: 'nie widzi',
+} as const

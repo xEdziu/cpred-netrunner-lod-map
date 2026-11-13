@@ -50,6 +50,7 @@ const actions = (): MapMenuActions =>
       'addToken', 'setArchetype', 'setSide', 'setVision', 'saveAsArchetype', 'updateArchetype',
       'addToEncounter', 'removeFromEncounter', 'rollInitiative', 'openDamage',
       'group', 'ungroup', 'enterGroup', 'renameGroup', 'addToLibrary',
+      'setOccluder', 'setStance', 'checkLineOfSight', 'setPlayerView',
     ].map((k) => [k, vi.fn()]),
   ) as unknown as MapMenuActions
 
@@ -64,7 +65,7 @@ describe('canvas menu', () => {
   it('lists the canvas items in order', () => {
     const items = buildMapMenu(canvas, ctx(makeMap([])))
     expect(labels(items)).toEqual([
-      'Wklej', 'Dodaj tekst tutaj', '---', 'Ukryj siatkę', 'Przyciąganie do siatki', '---', 'Zaznacz wszystko', 'Dopasuj widok',
+      'Wklej', 'Dodaj tekst tutaj', '---', 'Ukryj siatkę', 'Przyciąganie do siatki', 'Widok graczy', '---', 'Zaznacz wszystko', 'Dopasuj widok',
     ])
   })
 
@@ -107,7 +108,7 @@ describe('single element menu', () => {
   it('lists the element items with Usuń last after a separator', () => {
     const items = buildMapMenu(target, ctx(map))
     expect(labels(items)).toEqual([
-      'Właściwości', '---', 'Duplikuj', 'Kopiuj', 'Dodaj do biblioteki…', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
+      'Właściwości', '---', 'Blokuje widok', 'Wysokość', '---', 'Duplikuj', 'Kopiuj', 'Dodaj do biblioteki…', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
     ])
     const del = items[items.length - 1]
     expect(isAction(del) && del.destructive).toBe(true)
@@ -175,7 +176,7 @@ describe('multi-selection menu', () => {
   it('starts with the count and has no Właściwości', () => {
     const items = buildMapMenu(target, ctx(map))
     expect(labels(items)).toEqual([
-      '[Zaznaczono: 2]', '---', 'Grupuj', '---', 'Wyrównaj', 'Duplikuj', 'Kopiuj', 'Dodaj do biblioteki…', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
+      '[Zaznaczono: 2]', '---', 'Grupuj', '---', 'Blokuje widok', 'Wysokość', '---', 'Wyrównaj', 'Duplikuj', 'Kopiuj', 'Dodaj do biblioteki…', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
     ])
   })
 
@@ -465,5 +466,73 @@ describe('group items', () => {
     const map = makeMap([grp('g', [rect('a', 0, 0, { locked: true }), rect('b', 10, 10)], { locked: true })])
     expect(hitLockedElement(map, { x: 1, y: 1 }, 0)).toBe('g')
     expect(hitLockedElement(map, { x: 1, y: 1 }, 0, ['g'])).toBe('a')
+  })
+})
+
+describe('line of sight items', () => {
+  const tokens = (...ids: string[]) => makeMap(ids.map((id) => createToken('player', { id }) as MapElement))
+
+  it('offers Blokuje widok and the height presets for shapes', () => {
+    const a = actions()
+    const map = makeMap([rect('r1'), rect('r2', 0, 0, { occluder: { heightM: 1 } })])
+    const items = buildMapMenu({ kind: 'elements', ids: ['r1', 'r2'] }, ctx(map, false, a))
+    const toggle = find(items, 'occluder')
+    if (!toggle || !isAction(toggle)) throw new Error('no occluder item')
+    expect(toggle.checked).toBe(false)
+    toggle.onSelect()
+    expect(a.setOccluder).toHaveBeenCalledWith(['r1', 'r2'], { heightM: 1 })
+    const heights = find(items, 'occluder-height')
+    if (!heights || !isSubmenu(heights)) throw new Error('no height submenu')
+    expect(labels(heights.items)).toEqual(['Do sufitu', '2 m', 'Niska osłona 1 m', '0,5 m'])
+    const full = heights.items[0]
+    if (isAction(full)) full.onSelect()
+    expect(a.setOccluder).toHaveBeenLastCalledWith(['r1', 'r2'], { heightM: null })
+  })
+
+  it('switches blocking off when every shape already blocks', () => {
+    const a = actions()
+    const map = makeMap([rect('r1', 0, 0, { occluder: { heightM: null } })])
+    const toggle = find(buildMapMenu({ kind: 'elements', ids: ['r1'] }, ctx(map, false, a)), 'occluder')
+    if (!toggle || !isAction(toggle)) throw new Error('no occluder item')
+    expect(toggle.checked).toBe(true)
+    toggle.onSelect()
+    expect(a.setOccluder).toHaveBeenCalledWith(['r1'], null)
+  })
+
+  it('has no sight items for text elements', () => {
+    const items = buildMapMenu({ kind: 'elements', ids: ['t'] }, ctx(makeMap([text('t')])))
+    expect(find(items, 'occluder')).toBeUndefined()
+  })
+
+  it('offers Postawa on tokens and marks the current stance', () => {
+    const a = actions()
+    const map = makeMap([createToken('player', { id: 't1', stance: 'crouching' }) as MapElement])
+    const stance = find(buildMapMenu({ kind: 'elements', ids: ['t1'] }, ctx(map, false, a)), 'token-stance')
+    if (!stance || !isSubmenu(stance)) throw new Error('no stance submenu')
+    expect(labels(stance.items)).toEqual(['Stoi (1,7 m)', 'Kuca (1 m)', 'Leży (0,3 m)', 'Własna wysokość…'])
+    expect(stance.items.map((i) => isAction(i) && !!i.checked)).toEqual([false, true, false, false])
+    const prone = stance.items[2]
+    if (isAction(prone)) prone.onSelect()
+    expect(a.setStance).toHaveBeenCalledWith(['t1'], 'prone')
+  })
+
+  it('offers Sprawdź linię wzroku only for exactly two tokens', () => {
+    const a = actions()
+    const map = tokens('a', 'b', 'c')
+    const two = find(buildMapMenu({ kind: 'elements', ids: ['a', 'b'] }, ctx(map, false, a)), 'token-los')
+    if (!two || !isAction(two)) throw new Error('no los item')
+    two.onSelect()
+    expect(a.checkLineOfSight).toHaveBeenCalledWith(['a', 'b'])
+    expect(find(buildMapMenu({ kind: 'elements', ids: ['a', 'b', 'c'] }, ctx(map)), 'token-los')).toBeUndefined()
+    expect(find(buildMapMenu({ kind: 'elements', ids: ['a'] }, ctx(map)), 'token-los')).toBeUndefined()
+  })
+
+  it('has a Widok graczy toggle on the canvas', () => {
+    const a = actions()
+    const on = find(buildMapMenu(canvas, { ...ctx(makeMap([]), false, a), playerView: true }), 'player-view')
+    if (!on || !isAction(on)) throw new Error('no player-view item')
+    expect(on.checked).toBe(true)
+    on.onSelect()
+    expect(a.setPlayerView).toHaveBeenCalledWith(false)
   })
 })

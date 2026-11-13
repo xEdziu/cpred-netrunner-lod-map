@@ -6,10 +6,11 @@ import {
   AREA_PATTERN_LABELS,
   DEVICE_KINDS,
   DEVICE_KIND_LABELS,
+  LOS_RESULT_LABELS,
   MAP_ELEMENT_TYPE_LABELS,
   countLeaves,
 } from '@/model'
-import type { MapElement } from '@/model'
+import type { MapElement, TacticalMap } from '@/model'
 import { LibraryBig } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useProjectStore } from '@/store/projectStore'
@@ -18,7 +19,9 @@ import { normalizeRotation, type ElementPatch } from '../interaction'
 import { kindChangePatch } from '../areas'
 import { openAddToLibrary } from '../../library/objectCommands'
 import { ungroupSelection } from '../mapCommands'
-import { updateElements } from '../mapActions'
+import { setOccluder, updateElements } from '../mapActions'
+import { canOcclude } from '../sight/segments'
+import { sceneSight, tokenSees } from '../sight/scene'
 import { MAX_TOKEN_SIZE_M, MIN_TOKEN_SIZE_M } from '../tokens'
 import { TokenFields } from './TokenFields'
 import { selectedElements } from '../selection'
@@ -49,6 +52,75 @@ function patchIds(ids: readonly string[], patch: ElementPatch): void {
 
 function firstWith<K extends string>(els: readonly MapElement[], key: K): Has<K> | undefined {
   return els.find((el): el is Has<K> => key in el)
+}
+
+/** „Linia wzroku”: which shapes block sight and how high they are (rect / ellipse / line / area; works on a multi-selection). */
+function OccluderFields({ els }: { els: readonly MapElement[] }) {
+  const eligible = els.filter(canOcclude)
+  if (eligible.length === 0) return null
+  const ids = eligible.map((e) => e.id)
+  const blocking = eligible.filter((e) => e.occluder)
+  const first = blocking[0]?.occluder
+  const metres = first && first.heightM !== null
+  return (
+    <Section title="Linia wzroku">
+      <CheckField
+        label="Blokuje widok"
+        checked={blocking.length === eligible.length}
+        onChange={(on) => setOccluder(ids, on ? { heightM: first?.heightM ?? null } : null)}
+      />
+      {first && (
+        <>
+          <SelectField
+            label="Wysokość"
+            value={metres ? 'metres' : 'full'}
+            options={[
+              { value: 'full', label: 'Do sufitu' },
+              { value: 'metres', label: 'W metrach' },
+            ]}
+            onChange={(mode) => setOccluder(blocking.map((e) => e.id), { heightM: mode === 'full' ? null : 1 })}
+          />
+          {first.heightM !== null && (
+            <NumberField
+              label="Wysokość (m)"
+              value={first.heightM}
+              min={0.1}
+              max={100}
+              decimals={2}
+              onCommit={(heightM) => setOccluder(blocking.map((e) => e.id), { heightM })}
+            />
+          )}
+        </>
+      )}
+    </Section>
+  )
+}
+
+/** „Czy A widzi B?” for exactly two selected tokens (both directions: eye heights differ). */
+function PairSightFields({ els, map }: { els: readonly MapElement[]; map: TacticalMap }) {
+  const rows = useMemo(() => {
+    const sight = sceneSight(map)
+    const a = sight.tokens.find((t) => t.id === els[0].id)
+    const b = sight.tokens.find((t) => t.id === els[1].id)
+    if (!a || !b) return []
+    const name = (label: string) => label.trim() || 'Token'
+    return [
+      { key: 'ab', text: `${name(a.label)} → ${name(b.label)}`, result: tokenSees(a, b, sight.segments).result },
+      { key: 'ba', text: `${name(b.label)} → ${name(a.label)}`, result: tokenSees(b, a, sight.segments).result },
+    ]
+  }, [els, map])
+  if (rows.length === 0) return null
+  return (
+    <Section title="Linia wzroku">
+      <ul className="flex flex-col gap-1 text-sm" data-testid="pair-sight">
+        {rows.map((r) => (
+          <li key={r.key}>
+            {r.text}: <strong className="font-medium">{LOS_RESULT_LABELS[r.result]}</strong>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
 }
 
 /** Fields shared by every selection: colours, line width, lock, hidden from players. */
@@ -91,6 +163,7 @@ function CommonFields({ els }: { els: readonly MapElement[] }) {
           )}
         </Section>
       )}
+      <OccluderFields els={els} />
       <Section title="Widoczność">
         <CheckField
           label="Zablokuj"
@@ -292,12 +365,15 @@ function TypeFields({ el }: { el: MapElement }) {
   }
 }
 
-/** Properties of the selection; every committed field change is one undo step. */
-export function PropertiesPanel() {
-  const map = useProjectStore((s) => {
+const useMapOf = () =>
+  useProjectStore((s) => {
     const p = s.project
     return p?.scenes.find((sc) => sc.id === p.activeSceneId)?.map
   })
+
+/** Properties of the selection; every committed field change is one undo step. */
+export function PropertiesPanel() {
+  const map = useMapOf()
   const selectedIds = useEditorStore((s) => s.selectedIds)
   const els = useMemo(() => (map ? selectedElements(map, selectedIds) : []), [map, selectedIds])
 
@@ -335,6 +411,7 @@ export function PropertiesPanel() {
           <TypeFields el={single} />
         </div>
       )}
+      {map && els.length === 2 && els.every((e) => e.type === 'token') && <PairSightFields els={els} map={map} />}
       <CommonFields key={`common-${single?.id ?? 'multi'}`} els={els} />
     </div>
   )

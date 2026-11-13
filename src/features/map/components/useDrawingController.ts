@@ -6,6 +6,7 @@ import {
   buildFreehand,
   buildLine,
   buildRect,
+  buildWall,
   closeThresholdM,
   defaultInk,
   DEFAULT_TEXT_SIZE_M,
@@ -108,16 +109,20 @@ export function useDrawingController(options: Options): void {
     }
 
     /** Line/polygon tool, or the area tool in polygon mode: both collect clicks. */
-    const isPolygonTool = (tool: Tool) => tool === 'line' || (tool === 'area' && editor().areaMode === 'polygon')
+    const isPolygonTool = (tool: Tool) => tool === 'line' || tool === 'wall' || (tool === 'area' && editor().areaMode === 'polygon')
 
     const finishPolygon = (closed: boolean) => {
-      const isArea = editor().tool === 'area'
+      const tool = editor().tool
+      const isArea = tool === 'area'
       const points = polygon
       polygon = []
       press = null
       clearDraft()
       if (isArea) {
         commitNewElement(buildAreaPolygon(points, editor().areaKind), { position: 'bottom' })
+      } else if (tool === 'wall') {
+        // walls are drawn in a row: the tool stays on
+        commitNewElement(buildWall(points, closed, background(), editor().wallHeightM), { keepTool: true })
       } else {
         commitNewElement(buildLine(points, closed, background()))
       }

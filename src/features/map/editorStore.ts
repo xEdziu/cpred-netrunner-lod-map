@@ -2,11 +2,12 @@ import { create } from 'zustand'
 import type { AreaKind, MapElement } from '@/model'
 import type { AreaMode } from './areas'
 import type { Point, Size, View } from './geometry'
+import type { ElementPatch } from './interaction'
 
-export type Tool = 'select' | 'hand' | 'rect' | 'ellipse' | 'line' | 'pen' | 'text' | 'image' | 'token' | 'area'
+export type Tool = 'select' | 'hand' | 'rect' | 'ellipse' | 'line' | 'pen' | 'text' | 'image' | 'token' | 'area' | 'wall'
 
 /** Tools that create content by drawing on the canvas. */
-export const DRAWING_TOOLS: readonly Tool[] = ['rect', 'ellipse', 'line', 'pen', 'text', 'token', 'area']
+export const DRAWING_TOOLS: readonly Tool[] = ['rect', 'ellipse', 'line', 'pen', 'text', 'token', 'area', 'wall']
 export type PanelTab = 'properties' | 'layers' | 'combat' | 'library'
 
 /** One-shot request to centre the map on a world point (e.g. clicking a tracker row). */
@@ -78,6 +79,15 @@ export interface EditorState {
   focusRequest: FocusRequest | null
   /** Token (or entry) id whose damage / healing dialog is open. */
   damageTargetId: string | null
+  /** Height (metres, null = to the ceiling) of the next wall drawn by the wall tool. */
+  wallHeightM: number | null
+  /** „Widok graczy”: the GM preview of what the player tokens see. */
+  playerView: boolean
+  /**
+   * Element patches of the drag / transform in progress (positions before they are written to the
+   * project), so line of sight follows the gesture live. Null when no gesture is running.
+   */
+  livePatches: Record<string, ElementPatch> | null
 
   setTool: (tool: Tool) => void
   setSelectedIds: (ids: string[]) => void
@@ -114,6 +124,9 @@ export interface EditorState {
   requestFocus: (point: { x: number; y: number }) => void
   clearFocusRequest: () => void
   setDamageTargetId: (id: string | null) => void
+  setWallHeightM: (heightM: number | null) => void
+  setPlayerView: (on: boolean) => void
+  setLivePatches: (patches: Record<string, ElementPatch> | null) => void
   reset: () => void
 }
 
@@ -139,6 +152,9 @@ const initial = {
   librarySaveIds: null as string[] | null,
   focusRequest: null as FocusRequest | null,
   damageTargetId: null as string | null,
+  wallHeightM: null as number | null,
+  playerView: false,
+  livePatches: null as Record<string, ElementPatch> | null,
 }
 
 export const useEditorStore = create<EditorState>()((set, get) => ({
@@ -191,5 +207,8 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   requestFocus: (point) => set({ focusRequest: { ...point, at: Date.now() } }),
   clearFocusRequest: () => set({ focusRequest: null }),
   setDamageTargetId: (damageTargetId) => set({ damageTargetId }),
+  setWallHeightM: (wallHeightM) => set({ wallHeightM }),
+  setPlayerView: (playerView) => set({ playerView }),
+  setLivePatches: (livePatches) => set({ livePatches }),
   reset: () => set({ ...initial, views: {} }),
 }))

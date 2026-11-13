@@ -4,6 +4,7 @@ import {
   BUILT_IN_ARCHETYPE_IDS,
   GROUP_NAME_MAX,
   IDENTITY_TRANSFORM,
+  STANCE_HEIGHT_M,
   cloneWithNewIds,
   extractWorldElements,
   flattenElements,
@@ -24,8 +25,10 @@ import type {
   Layer,
   LibraryObject,
   MapElement,
+  Occluder,
   Project,
   Scene,
+  Stance,
   TokenArchetype,
   TokenElement,
   Transform,
@@ -37,6 +40,7 @@ import { useEditorStore, type EditorState } from './editorStore'
 import { elementBBox, snapToGrid, unionBBox, type BBox, type Point } from './geometry'
 import type { ElementPatch } from './interaction'
 import { isSelectable, pickEditableLayerId, scopeGroup } from './selection'
+import { canOcclude } from './sight/segments'
 
 /**
  * Every function here is ONE `updateProject` call (= one undo step) and does nothing
@@ -426,6 +430,24 @@ export function setLocked(ids: readonly string[], locked: boolean): boolean {
 
 export function setHidden(ids: readonly string[], hidden: boolean): boolean {
   return updateElements(ids, () => ({ hiddenFromPlayers: hidden }))
+}
+
+/** Makes rect / ellipse / line / area elements block line of sight (or stop doing so with null); other types are skipped. */
+export function setOccluder(ids: readonly string[], occluder: Occluder | null): boolean {
+  return updateElements(ids, (el) => {
+    if (!canOcclude(el)) return undefined
+    const same = (el.occluder ?? null) === occluder || (el.occluder && occluder && el.occluder.heightM === occluder.heightM)
+    return same ? undefined : { occluder: occluder ? { ...occluder } : null }
+  })
+}
+
+/** Sets the stance of tokens; 'custom' keeps (or defaults) the eye height unless `eyeHeightM` is given. */
+export function setStance(ids: readonly string[], stance: Stance, eyeHeightM?: number): boolean {
+  return updateElements(ids, (el) => {
+    if (el.type !== 'token') return undefined
+    if (stance !== 'custom') return { stance }
+    return { stance, eyeHeightM: eyeHeightM ?? el.eyeHeightM ?? STANCE_HEIGHT_M.standing }
+  })
 }
 
 /**

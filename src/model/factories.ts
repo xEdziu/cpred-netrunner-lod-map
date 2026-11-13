@@ -63,6 +63,8 @@ export function createToken(
     type: 'token',
     size: DEFAULT_TOKEN_SIZE_M,
     vision: null,
+    stance: 'standing',
+    eyeHeightM: null,
     x: 0,
     y: 0,
     rotation: 0,

@@ -20,6 +20,8 @@ export interface ElementTreeContext {
   activeToken: string | null
   /** Groups the editor is inside; everything off this path is dimmed. */
   scope: readonly string[]
+  /** The scene has walls: tokens leave their vision cone to the sight layer. */
+  sightActive: boolean
 }
 
 /** Opacity of elements outside the group being edited. */
@@ -49,6 +51,10 @@ interface ElementNodeProps {
   /** Summed rotation of the ancestor groups (keeps token labels upright). */
   frameRotation?: number
 }
+
+/** Low obstacles (blocking only below eye height) are drawn lighter than full-height walls. */
+const lowObstacleOpacity = (el: { occluder?: { heightM: number | null } | null }): number | undefined =>
+  el.occluder && el.occluder.heightM !== null ? 0.6 : undefined
 
 const common = (el: MapElement, interactive = true) => ({
   id: el.id,
@@ -139,6 +145,7 @@ function renderElement({
           strokeWidth={el.strokeWidth}
           hitStrokeWidth={Math.max(el.strokeWidth, HIT_WIDTH)}
           fill={el.fill ?? undefined}
+          opacity={lowObstacleOpacity(el)}
           perfectDrawEnabled={false}
         />
       )
@@ -152,6 +159,7 @@ function renderElement({
           strokeWidth={el.strokeWidth}
           hitStrokeWidth={Math.max(el.strokeWidth, HIT_WIDTH)}
           fill={el.fill ?? undefined}
+          opacity={lowObstacleOpacity(el)}
           perfectDrawEnabled={false}
         />
       )
@@ -166,6 +174,7 @@ function renderElement({
           hitStrokeWidth={Math.max(el.strokeWidth, HIT_WIDTH)}
           fill={el.closed ? (el.fill ?? undefined) : undefined}
           dash={el.dashed ? [el.strokeWidth * 4, el.strokeWidth * 3] : undefined}
+          opacity={lowObstacleOpacity(el)}
           lineJoin="round"
           perfectDrawEnabled={false}
         />
@@ -200,7 +209,7 @@ function renderElement({
     case 'image':
       return <ImageNode element={el} dataUrl={assetDataUrl} interactive={interactive} />
     case 'token':
-      return <TokenNode element={el} archetypes={archetypes} colors={colors} fontKey={fontKey} interactive={interactive} inCombat={inCombat} activeTurn={activeTurn} frameRotation={frameRotation} />
+      return <TokenNode element={el} archetypes={archetypes} colors={colors} fontKey={fontKey} interactive={interactive} inCombat={inCombat} activeTurn={activeTurn} frameRotation={frameRotation} hideVision={tree?.sightActive ?? false} />
     case 'area':
       return <AreaNode element={el} colors={colors} fontKey={fontKey} interactive={interactive} />
     case 'device':

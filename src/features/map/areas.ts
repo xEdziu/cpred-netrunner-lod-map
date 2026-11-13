@@ -53,6 +53,7 @@ function make(kind: AreaKind, x: number, y: number, geometry: AreaElement['geome
     color: preset.color,
     pattern: preset.pattern,
     geometry,
+    occluder: null,
   }
 }
 

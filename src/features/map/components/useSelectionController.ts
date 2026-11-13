@@ -85,6 +85,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
  */
 export function useSelectionController(options: Options): {
   onTransformStart: () => void
+  onTransform: () => void
   onTransformEnd: () => void
 } {
   const ref = useRef(options)
@@ -154,6 +155,7 @@ export function useSelectionController(options: Options): {
       const s = session
       session = null
       if (s?.kind === 'drag' && s.moved) {
+        useEditorStore.getState().setLivePatches(null)
         const o = ref.current
         const highlights = nodesById(o.selectionLayerRef.current, HIGHLIGHT_PREFIX)
         s.ids.forEach((id, i) => {
@@ -175,6 +177,7 @@ export function useSelectionController(options: Options): {
         snapshotRef.current = null
         const tr = ref.current.transformerRef.current
         tr?.stopTransform()
+        useEditorStore.getState().setLivePatches(null)
         for (const s of snap) {
           s.node.setAttrs({ x: s.x, y: s.y, rotation: s.rotation, scaleX: s.scaleX, scaleY: s.scaleY })
         }
@@ -331,14 +334,18 @@ export function useSelectionController(options: Options): {
         e.altKey,
       )
       const highlights = nodesById(o.selectionLayerRef.current, HIGHLIGHT_PREFIX)
+      const live: Record<string, ElementPatch> = {}
       s.ids.forEach((id, i) => {
         const start = s.starts.get(id)!
         // the delta is in world space; a node inside a rotated group moves along its group axes
         const d = toLocalDelta(s.rotations.get(id) ?? 0, s.delta.x, s.delta.y)
         s.nodes[i].position({ x: start.x + d.x, y: start.y + d.y })
+        live[id] = { x: start.x + d.x, y: start.y + d.y }
         const hl = s.hlStarts.get(id)
         if (hl) highlights.get(id)?.position({ x: hl.x + s.delta.x, y: hl.y + s.delta.y })
       })
+      // line of sight follows the drag (nothing is written to the project yet)
+      useEditorStore.getState().setLivePatches(live)
       redraw()
     }
 
@@ -358,6 +365,7 @@ export function useSelectionController(options: Options): {
       if (s.moved) {
         if (s.delta.x !== 0 || s.delta.y !== 0) moveElements(s.ids, s.delta.x, s.delta.y)
         else cancelSessionNodes(s)
+        useEditorStore.getState().setLivePatches(null)
       } else if (s.collapseTo) {
         useEditorStore.getState().setSelectedIds([s.collapseTo])
       }
@@ -421,10 +429,29 @@ export function useSelectionController(options: Options): {
     }))
   }, [])
 
+  /** While the Transformer runs: the baked pose of every node goes to the editor store for live line of sight. */
+  const onTransform = useCallback(() => {
+    const snap = snapshotRef.current
+    if (!snap) return
+    const map = ref.current.getScene().map
+    const live: Record<string, ElementPatch> = {}
+    for (const { node } of snap) {
+      const found = findElement(map, node.id())
+      if (!found) continue
+      live[found.el.id] = bakeTransform(
+        found.el,
+        { x: node.x(), y: node.y(), rotation: node.rotation(), scaleX: node.scaleX(), scaleY: node.scaleY() },
+        baseNodeScale(found.el.type),
+      )
+    }
+    useEditorStore.getState().setLivePatches(live)
+  }, [])
+
   /** Bakes the node scales into the model and commits all nodes in one update. */
   const onTransformEnd = useCallback(() => {
     const snap = snapshotRef.current
     snapshotRef.current = null
+    useEditorStore.getState().setLivePatches(null)
     if (!snap) return // cancelled
     const { getScene, transformerRef } = ref.current
     const map = getScene().map
@@ -445,5 +472,5 @@ export function useSelectionController(options: Options): {
     applyElementPatches(patches)
   }, [])
 
-  return { onTransformStart, onTransformEnd }
+  return { onTransformStart, onTransform, onTransformEnd }
 }
