@@ -10,6 +10,8 @@ docker compose up -d --build
 
 Aplikacja działa pod adresem http://localhost:8080, a z innych urządzeń w sieci pod `http://<IP komputera>:8080` (IP: `ipconfig`, pole „IPv4 Address”). Jeden kontener Node serwuje aplikację i przekaźnik WebSocket (`/ws`) dla widoku graczy. Zatrzymanie: `docker compose down`.
 
+Linki dla graczy (panel Prezentacja) używają adresu serwera w sieci lokalnej. W Dockerze kontener nie widzi IP hosta, więc podaj go zmienną `LAN_URL` (po przecinku, patrz zakomentowany przykład w `docker-compose.yml`), np. `LAN_URL=http://192.168.1.20:8080`. Bez Dockera adresy są wykrywane automatycznie.
+
 Bez Dockera: `npm run build`, potem `npm run serve` (port 8080, zmienna `PORT`).
 
 ### Publiczny adres (Cloudflare quick tunnel)
@@ -25,7 +27,7 @@ Kontener `tunnel` (cloudflared) wystawia aplikację pod losowym adresem `https:/
 ```
 npm install
 npm run dev      # Vite, http://localhost:5173
-npm run relay    # przekaźnik WebSocket + /api/info na porcie 8787 (Vite proxuje /ws i /api)
+npm run relay    # przekaźnik WebSocket + /api/info na porcie 8797 (Vite proxuje /ws i /api)
 npm test
 npm run lint
 npm run typecheck
@@ -42,7 +44,7 @@ Telefon lub laptop w tej samej sieci Wi-Fi otwiera `http://<IP>:8080` (Docker / 
 New-NetFirewallRule -DisplayName "CPRED Netrunner" -Direction Inbound -Protocol TCP -LocalPort 8080 -RemoteAddress LocalSubnet -Action Allow -Profile Any
 ```
 
-W trybie developerskim dodaj analogicznie porty 5173 i 8787 (`-LocalPort 5173,8787`).
+W trybie developerskim wystarczy port 5173 (`-LocalPort 5173`) – Vite przekazuje `/ws` i `/api` do przekaźnika lokalnie.
 
 ## Przekaźnik WebSocket
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ExternalLink, MonitorPlay, Trash2 } from 'lucide-react'
 import { flattenElements } from '@/model'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useProjectStore } from '@/store/projectStore'
@@ -14,6 +15,8 @@ import {
 import type { PresenceView } from './messages'
 import { lastSeenLabel, playersOf, usePresenceStore, type PeerState } from './presenceStore'
 import { usePresentationStore } from './presentationStore'
+import { NetworkSection } from './NetworkSection'
+import { useRelayStore } from './relayStore'
 import { playerUrl } from './route'
 
 const VIEW_LABELS: Record<PresenceView, string> = { map: 'Mapa', net: 'Sieć', combat: 'Walka' }
@@ -74,6 +77,8 @@ function PresentationBody() {
         </Button>
         <p className="text-xs break-all text-muted-foreground">{playerUrl()}</p>
       </Section>
+
+      <NetworkSection />
 
       <Section title={`Połączeni gracze (${players.length})`}>
         {players.length === 0 ? (
@@ -150,6 +155,7 @@ export function PresentationButton() {
   const open = usePresentationStore((s) => s.panelOpen)
   const connected = usePresenceStore((s) => playersOf(s.peers).length)
   const frozen = usePresentationStore((s) => s.frozen)
+  const relayOpen = useRelayStore((s) => s.status === 'open')
   return (
     <>
       <Button
@@ -161,6 +167,11 @@ export function PresentationButton() {
         onClick={() => usePresentationStore.getState().setPanelOpen(true)}
       >
         <MonitorPlay data-icon="inline-start" />
+        <span
+          className={cn('size-2.5 shrink-0 rounded-full border border-primary-foreground/70', relayOpen ? 'bg-green-400' : 'bg-primary-foreground/30')}
+          role="img"
+          aria-label={relayOpen ? 'Serwer sieciowy: połączono' : 'Tylko lokalnie'}
+        />
         <span className="max-md:sr-only">Prezentacja</span>
         {(connected > 0 || frozen) && (
           <span className="border border-primary-foreground/70 px-1 text-xs tabular-nums" aria-label={`Połączeni gracze: ${connected}`}>

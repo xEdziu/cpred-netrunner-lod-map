@@ -51,17 +51,26 @@ export function startGmHost(transport: Transport | null = createBroadcastTranspo
   const host: GmHost = { sender, publisher, sceneId: presentedSceneId }
   current = host
 
-  const unsubscribeTransport = transport.subscribe((raw) => {
+  // relay client id -> peer id, so a vanished relay client takes its presence with it
+  const peerOfClient = new Map<string, string>()
+  const unsubscribeTransport = transport.subscribe((raw, meta) => {
     const msg = parseMessage(raw)
     if (!msg) return
     // players only: another GM window is not a participant of this one
     if ((msg.t === 'hello' || msg.t === 'presence') && msg.peer.role !== 'player') return
     if (msg.t === 'state' || msg.t === 'freeze') return
+    if (meta?.from && (msg.t === 'hello' || msg.t === 'presence')) peerOfClient.set(meta.from, msg.peer.id)
     presence.getState().apply(msg, Date.now())
     if (msg.t === 'hello' || msg.t === 'requestState') {
-      publisher.handle(msg)
+      publisher.handle(msg, meta?.from)
       sender.presence(gmView(), presentedSceneId())
     }
+  })
+
+  const unsubscribePeerLeft = transport.onPeerLeft?.((clientId) => {
+    const peerId = peerOfClient.get(clientId)
+    peerOfClient.delete(clientId)
+    if (peerId) presence.getState().apply({ t: 'bye', peerId }, Date.now())
   })
 
   const unsubscribeProject = useProjectStore.subscribe((s, prev) => {
@@ -86,6 +95,7 @@ export function startGmHost(transport: Transport | null = createBroadcastTranspo
     if (current === host) current = null
     window.clearInterval(beat)
     unsubscribeTransport()
+    unsubscribePeerLeft?.()
     unsubscribeProject()
     unsubscribePresentation()
     unsubscribePresence()

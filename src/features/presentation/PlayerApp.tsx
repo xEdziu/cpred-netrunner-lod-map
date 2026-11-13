@@ -7,6 +7,7 @@ import { loadProfile, saveProfile, type PlayerProfile } from './profile'
 import type { PresenceView } from './messages'
 import { PlayerCombat } from './PlayerCombat'
 import { PlayerNet } from './PlayerNet'
+import { linkNotice } from './linkMessages'
 import { usePlayerConnection } from './usePlayerConnection'
 import type { Transport } from './transport'
 
@@ -27,7 +28,8 @@ interface SessionProps {
 function Session({ profile, makeTransport }: SessionProps) {
   const [tab, setTab] = useState<PresenceView>('map')
   const [laser, setLaser] = useState(false)
-  const { state, frozen, unavailable, peer, getSender } = usePlayerConnection(profile, tab, makeTransport)
+  const { state, frozen, unavailable, peer, getSender, link } = usePlayerConnection(profile, tab, makeTransport)
+  const notice = link ? linkNotice(link) : null
 
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
@@ -43,6 +45,12 @@ function Session({ profile, makeTransport }: SessionProps) {
           <span className="max-w-32 truncate">{peer.name}</span>
         </span>
       </header>
+
+      {notice && state && (
+        <p className="shrink-0 border-b bg-muted px-3 py-1.5 text-center text-sm" role="status">
+          {notice}
+        </p>
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-col">
         <nav
@@ -71,8 +79,13 @@ function Session({ profile, makeTransport }: SessionProps) {
         <main className="relative min-h-0 flex-1" role="tabpanel">
           {unavailable ? (
             <Waiting title="Brak łączności" hint="Ta przeglądarka nie obsługuje kanału komunikacji z oknem MG." />
+          ) : !state && notice ? (
+            <Waiting title={notice} />
           ) : !state ? (
-            <Waiting title="Czekam na MG…" hint="Otwórz okno MG w tej samej przeglądarce na tym komputerze." />
+            <Waiting
+              title="Czekam na MG…"
+              hint={link ? undefined : 'Otwórz okno MG w tej samej przeglądarce na tym komputerze.'}
+            />
           ) : tab === 'map' ? (
             <Suspense fallback={<Waiting title="Ładowanie mapy…" />}>
               <PlayerMapView

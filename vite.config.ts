@@ -14,10 +14,11 @@ export default defineConfig({
   },
   server: {
     host: true,
-    // `npm run relay` (port 8787) provides the WebSocket relay and /api/info in dev.
+    // `npm run relay` (port 8797; 8787 is often taken by local proxies) provides the WebSocket relay and /api/info in dev.
     proxy: {
-      '/ws': { target: 'ws://localhost:8787', ws: true },
-      '/api': 'http://localhost:8787',
+      '/ws': { target: 'ws://127.0.0.1:8797', ws: true },
+      // keep the browser's Host so /api/info builds player links with the dev port, not the relay's
+      '/api': { target: 'http://127.0.0.1:8797', changeOrigin: false },
     },
   },
   preview: { host: true },
