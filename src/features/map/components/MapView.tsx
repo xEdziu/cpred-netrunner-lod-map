@@ -4,6 +4,8 @@ import { AddToLibraryDialog } from '../../library/components/AddToLibraryDialog'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from '../editorStore'
+import { PanelRight } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { MapSidePanel } from '../panels/MapSidePanel'
 import { useMapShortcuts } from '../shortcuts'
 import { useEditorSync } from '../useEditorSync'
@@ -22,6 +24,9 @@ export function MapView() {
   const isMd = useMediaQuery('(min-width: 768px)')
   const panelOpen = useEditorStore((s) => s.panelOpen)
   const setPanelOpen = useEditorStore((s) => s.setPanelOpen)
+  const coarse = useMediaQuery('(pointer: coarse)')
+  const hasSelection = useEditorStore((s) => s.selectedIds.length > 0)
+  const setPanelTab = useEditorStore((s) => s.setPanelTab)
   const previewOn = useEditorStore((s) => s.playerView)
   const previewMode = usePresentationStore((s) => s.previewMode)
   const fullPreview = previewOn && previewMode === 'full'
@@ -44,6 +49,20 @@ export function MapView() {
           <FullPreview />
         ) : (
           <MapCanvas scene={scene} assets={project.assets} archetypes={archetypes} />
+        )}
+        {coarse && !isLg && !fullPreview && hasSelection && !panelOpen && (
+          <Button
+            variant="secondary"
+            className="absolute right-3 bottom-[4.5rem] h-11 border border-border px-3"
+            data-map-ui
+            onClick={() => {
+              setPanelTab('properties')
+              setPanelOpen(true)
+            }}
+          >
+            <PanelRight data-icon="inline-start" />
+            Właściwości
+          </Button>
         )}
       </div>
       {isLg ? (
