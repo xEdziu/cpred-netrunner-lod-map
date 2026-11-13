@@ -34,8 +34,8 @@ export class Publisher {
     this.debounceMs = deps.debounceMs ?? PUBLISH_DEBOUNCE_MS
   }
 
-  private send(message: Message): void {
-    this.deps.transport.send(message)
+  private send(message: Message, to?: string): void {
+    this.deps.transport.send(message, to)
   }
 
   private build(): PlayerState | null {
@@ -72,23 +72,26 @@ export class Publisher {
     if (!frozen) this.flush()
   }
 
-  /** Handles a raw message from a player. Returns true when it was answered with a state. */
-  handle(raw: unknown): boolean {
+  /**
+   * Handles a raw message from a player (`from` = its relay client id: the answer goes to that
+   * player only). Returns true when it was answered with a state.
+   */
+  handle(raw: unknown, from?: string): boolean {
     if (this.disposed) return false
     const msg = parseMessage(raw)
     if (!msg || (msg.t !== 'hello' && msg.t !== 'requestState')) return false
     if (this.deps.isFrozen()) {
       // the frozen picture is the last one published
-      this.send({ t: 'freeze', frozen: true })
-      if (this.lastState) this.send({ t: 'state', state: this.lastState })
+      this.send({ t: 'freeze', frozen: true }, from)
+      if (this.lastState) this.send({ t: 'state', state: this.lastState }, from)
       return this.lastState !== null
     }
     const state = this.build()
     if (!state) return false
     this.lastKey = playerStateKey(state)
     this.lastState = state
-    this.send({ t: 'freeze', frozen: false })
-    this.send({ t: 'state', state })
+    this.send({ t: 'freeze', frozen: false }, from)
+    this.send({ t: 'state', state }, from)
     return true
   }
 

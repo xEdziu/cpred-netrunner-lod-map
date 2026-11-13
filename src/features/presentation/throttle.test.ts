@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PresenceSender } from './presenceSender'
 import { createMemoryHub } from './memoryTransport'
-import { throttle } from './throttle'
+import { RELAY_LIMITS } from '@/shared/relayProtocol'
+import { POINTER_THROTTLE_MS, throttle } from './throttle'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -73,5 +74,12 @@ describe('PresenceSender', () => {
     sender.laserEnd()
     const again = wire.sent.filter((m) => (m as { t: string }).t === 'laser').pop() as { reset: boolean }
     expect(again.reset).toBe(true)
+  })
+})
+
+describe('presence rate', () => {
+  it('stays under the relay limit with cursor, viewport and laser streaming at once', () => {
+    const perSecond = 3 * (1000 / POINTER_THROTTLE_MS) + 1 // + heartbeat
+    expect(perSecond).toBeLessThan(RELAY_LIMITS.playerMsgPerSec)
   })
 })

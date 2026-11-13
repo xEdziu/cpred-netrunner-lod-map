@@ -1,5 +1,8 @@
-/** ~20 messages per second for pointers. */
-export const POINTER_THROTTLE_MS = 50
+/**
+ * ~12 messages per second for each pointer stream. A player sends three of them (cursor, viewport,
+ * laser), so the worst case (~38/s plus the heartbeat) stays under the relay's per-player limit.
+ */
+export const POINTER_THROTTLE_MS = 80
 
 export interface Throttled<A extends unknown[]> {
   (...args: A): void

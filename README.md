@@ -8,7 +8,9 @@ Edytor mapy taktycznej oraz Architektury Sieciowej (Netrunning) dla Mistrza Gry 
 docker compose up -d --build
 ```
 
-Aplikacja dzia³a pod adresem http://localhost:8080, a z innych urz¹dzeñ w sieci pod `http://<IP komputera>:8080` (IP: `ipconfig`, pole „IPv4 Address”). Jeden kontener Node serwuje aplikacjê i przekaŸnik WebSocket (`/ws`) dla widoku graczy. Zatrzymanie: `docker compose down`.
+Aplikacja dziaÅ‚a pod adresem http://localhost:8080, a z innych urzÄ…dzeÅ„ w sieci pod `http://<IP komputera>:8080` (IP: `ipconfig`, pole â€IPv4 Addressâ€). Jeden kontener Node serwuje aplikacjÄ™ i przekaÅºnik WebSocket (`/ws`) dla widoku graczy. Zatrzymanie: `docker compose down`.
+
+Linki dla graczy (panel Prezentacja) uÅ¼ywajÄ… adresu serwera w sieci lokalnej. W Dockerze kontener nie widzi IP hosta, wiÄ™c podaj go zmiennÄ… `LAN_URL` (po przecinku, patrz zakomentowany przykÅ‚ad w `docker-compose.yml`), np. `LAN_URL=http://192.168.1.20:8080`. Bez Dockera adresy sÄ… wykrywane automatycznie.
 
 Bez Dockera: `npm run build`, potem `npm run serve` (port 8080, zmienna `PORT`).
 
@@ -18,25 +20,25 @@ Bez Dockera: `npm run build`, potem `npm run serve` (port 8080, zmienna `PORT`).
 docker compose --profile tunnel up -d
 ```
 
-Kontener `tunnel` (cloudflared) wystawia aplikacjê pod losowym adresem `https://<nazwa>.trycloudflare.com`, który serwer podaje w `GET /api/info` (`tunnelUrl`). Adres jest publiczny: dostêp do pokoju chroni tylko tajny kod pokoju, a ka¿da wiadomoœæ jest walidowana i limitowana. Adres zmienia siê przy ka¿dym uruchomieniu tunelu.
+Kontener `tunnel` (cloudflared) wystawia aplikacjÄ™ pod losowym adresem `https://<nazwa>.trycloudflare.com`, ktÃ³ry serwer podaje w `GET /api/info` (`tunnelUrl`). Adres jest publiczny: dostÄ™p do pokoju chroni tylko tajny kod pokoju, a kaÅ¼da wiadomoÅ›Ä‡ jest walidowana i limitowana. Adres zmienia siÄ™ przy kaÅ¼dym uruchomieniu tunelu.
 
 ## Development
 
 ```
 npm install
 npm run dev      # Vite, http://localhost:5173
-npm run relay    # przekaŸnik WebSocket + /api/info na porcie 8787 (Vite proxuje /ws i /api)
+npm run relay    # przekaÅºnik WebSocket + /api/info na porcie 8787 (Vite proxuje /ws i /api)
 npm test
 npm run lint
 npm run typecheck
 npm run build
 ```
 
-Aby widok graczy dzia³a³ w trakcie developmentu, uruchom równolegle `npm run dev` i `npm run relay`.
+Aby widok graczy dziaÅ‚aÅ‚ w trakcie developmentu, uruchom rÃ³wnolegle `npm run dev` i `npm run relay`.
 
-## Dostêp z innych urz¹dzeñ w sieci
+## DostÄ™p z innych urzÄ…dzeÅ„ w sieci
 
-Telefon lub laptop w tej samej sieci Wi-Fi otwiera `http://<IP>:8080` (Docker / `npm run serve`) albo `http://<IP>:5173` (`npm run dev`). Zapora Windows mo¿e blokowaæ po³¹czenia przychodz¹ce. Zezwól na port tylko w sieci lokalnej (PowerShell jako administrator):
+Telefon lub laptop w tej samej sieci Wi-Fi otwiera `http://<IP>:8080` (Docker / `npm run serve`) albo `http://<IP>:5173` (`npm run dev`). Zapora Windows moÅ¼e blokowaÄ‡ poÅ‚Ä…czenia przychodzÄ…ce. ZezwÃ³l na port tylko w sieci lokalnej (PowerShell jako administrator):
 
 ```
 New-NetFirewallRule -DisplayName "CPRED Netrunner" -Direction Inbound -Protocol TCP -LocalPort 8080 -RemoteAddress LocalSubnet -Action Allow -Profile Any
@@ -44,9 +46,9 @@ New-NetFirewallRule -DisplayName "CPRED Netrunner" -Direction Inbound -Protocol 
 
 W trybie developerskim dodaj analogicznie porty 5173 i 8787 (`-LocalPort 5173,8787`).
 
-## PrzekaŸnik WebSocket
+## PrzekaÅºnik WebSocket
 
-Protokó³ i limity opisuje `src/shared/relayProtocol.ts` (wspólny dla serwera i klienta). Serwer nie przechowuje stanu poza cz³onkostwem w pokojach i nie loguje kodów pokoi ani treœci wiadomoœci.
+ProtokÃ³Å‚ i limity opisuje `src/shared/relayProtocol.ts` (wspÃ³lny dla serwera i klienta). Serwer nie przechowuje stanu poza czÅ‚onkostwem w pokojach i nie loguje kodÃ³w pokoi ani treÅ›ci wiadomoÅ›ci.
 
 ## Stack
 
@@ -54,6 +56,6 @@ React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, Vitest; serwer Node (`node:
 
 ## Prawa autorskie
 
-TreÅ›ci podrÄ™cznika Cyberpunk RED naleÅ¼Ä… do R. Talsorian Games / Black Monk. Projekt jest nieoficjalny, tworzony przez fanÃ³w i niezwiÄ…zany z wydawcÄ….
+TreÄ¹â€ºci podrÃ„â„¢cznika Cyberpunk RED naleÄ¹Ä½Ã„â€¦ do R. Talsorian Games / Black Monk. Projekt jest nieoficjalny, tworzony przez fanÄ‚Å‚w i niezwiÃ„â€¦zany z wydawcÃ„â€¦.
 
-Kod projektu jest udostÄ™pniony na licencji MIT (plik `LICENSE`).
+Kod projektu jest udostÃ„â„¢pniony na licencji MIT (plik `LICENSE`).
