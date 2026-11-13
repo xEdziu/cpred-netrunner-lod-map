@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { createServer, type Server } from 'node:http'
+import { createServer, request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import WebSocket from 'ws'
@@ -309,14 +309,37 @@ describe('/api/info', () => {
   it('returns version and null tunnel when not configured', async () => {
     await start()
     const res = await fetch(`http://127.0.0.1:${port}/api/info`)
-    expect(await res.json()).toEqual({ version: '9.9.9', tunnelUrl: null })
+    expect(await res.json()).toMatchObject({ version: '9.9.9', tunnelUrl: null })
     expect(res.headers.get('cache-control')).toBe('no-store')
+  })
+
+  it('reports LAN_URL addresses, using them verbatim', async () => {
+    app = createApp({ version: '9.9.9', lanUrlEnv: 'http://192.168.1.20:8080/, http://10.0.0.5:8080, nonsense' })
+    await new Promise<void>((r) => app.server.listen(0, '127.0.0.1', r))
+    port = (app.server.address() as AddressInfo).port
+    const info = (await (await fetch(`http://127.0.0.1:${port}/api/info`)).json()) as { lanUrls: string[] }
+    expect(info.lanUrls).toEqual(['http://192.168.1.20:8080', 'http://10.0.0.5:8080'])
+  })
+
+  it('falls back to the machine interfaces and honours the Host header port (dev proxy)', async () => {
+    await start()
+    const body = await new Promise<string>((resolve, reject) => {
+      request({ host: '127.0.0.1', port, path: '/api/info', headers: { Host: 'x:5173' } }, (res) => {
+        let text = ''
+        res.on('data', (c) => (text += c))
+        res.on('end', () => resolve(text))
+      })
+        .on('error', reject)
+        .end()
+    })
+    const info = JSON.parse(body) as { lanUrls: string[] }
+    for (const u of info.lanUrls) expect(u).toMatch(/^http:\/\/\d+\.\d+\.\d+\.\d+:5173$/)
   })
 
   it('reads and caches the tunnel hostname', async () => {
     await start({}, { tunnelMetricsUrl: `http://127.0.0.1:${fakePort}` })
     const url = `http://127.0.0.1:${port}/api/info`
-    expect(await (await fetch(url)).json()).toEqual({ version: '9.9.9', tunnelUrl: 'https://abc-def.trycloudflare.com' })
+    expect(await (await fetch(url)).json()).toMatchObject({ version: '9.9.9', tunnelUrl: 'https://abc-def.trycloudflare.com' })
     await fetch(url)
     expect(hits).toBe(1)
   })
@@ -324,9 +347,9 @@ describe('/api/info', () => {
   it('returns null on bad metrics output or unreachable endpoint', async () => {
     body = '{"hostname":"evil.com/<script>"}'
     await start({}, { tunnelMetricsUrl: `http://127.0.0.1:${fakePort}` })
-    expect(await (await fetch(`http://127.0.0.1:${port}/api/info`)).json()).toEqual({ version: '9.9.9', tunnelUrl: null })
+    expect(await (await fetch(`http://127.0.0.1:${port}/api/info`)).json()).toMatchObject({ version: '9.9.9', tunnelUrl: null })
     app.close()
     await start({}, { tunnelMetricsUrl: 'http://127.0.0.1:1' })
-    expect(await (await fetch(`http://127.0.0.1:${port}/api/info`)).json()).toEqual({ version: '9.9.9', tunnelUrl: null })
+    expect(await (await fetch(`http://127.0.0.1:${port}/api/info`)).json()).toMatchObject({ version: '9.9.9', tunnelUrl: null })
   })
 })

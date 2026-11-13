@@ -65,7 +65,12 @@ export const serverMessageSchema = z.discriminatedUnion('t', [
 export type ServerMessage = z.infer<typeof serverMessageSchema>
 
 /** `GET /api/info` response. */
-export const relayInfoSchema = z.object({ version: z.string(), tunnelUrl: z.string().nullable() })
+export const relayInfoSchema = z.object({
+  version: z.string(),
+  tunnelUrl: z.string().nullable(),
+  /** Base URLs of this server on the local network (http://ip:port). */
+  lanUrls: z.array(z.string()).default([]),
+})
 export type RelayInfo = z.infer<typeof relayInfoSchema>
 
 /** 16 random bytes as base64url (22 chars) - use for room codes and GM keys. Works on plain http. */

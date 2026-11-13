@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:http'
 import { WebSocketServer } from 'ws'
 import { z } from 'zod'
 import { RELAY_LIMITS, type RelayInfo } from '../src/shared/relayProtocol.ts'
+import { lanUrls } from './lan.ts'
 import { createRelay, type RelayOptions } from './relay.ts'
 import { SECURITY_HEADERS, createStaticHandler } from './static.ts'
 
@@ -13,6 +14,8 @@ export type AppOptions = {
   /** cloudflared metrics base URL, e.g. http://tunnel:2000 */
   tunnelMetricsUrl?: string
   relay?: RelayOptions
+  /** Overrides `process.env.LAN_URL` (comma-separated player base URLs). */
+  lanUrlEnv?: string
   /** Cap on simultaneous sockets (incl. ones that never join). */
   maxSockets?: number
 }
@@ -54,7 +57,14 @@ export function createApp(opts: AppOptions): { server: Server; close: () => void
     if (pathname === '/api/info') {
       if (req.method !== 'GET') return void res.writeHead(405, { Allow: 'GET' }).end()
       void tunnelUrl().then((url) => {
-        const body: RelayInfo = { version: opts.version, tunnelUrl: url }
+        // behind the Vite dev proxy the Host header still carries the port players must use
+        const hostPort = Number(/:(\d+)$/.exec(req.headers.host ?? '')?.[1])
+        const port = hostPort > 0 ? hostPort : (req.socket.localPort ?? 0)
+        const body: RelayInfo = {
+          version: opts.version,
+          tunnelUrl: url,
+          lanUrls: lanUrls(port, opts.lanUrlEnv ?? process.env.LAN_URL),
+        }
         res
           .writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
           .end(JSON.stringify(body))
