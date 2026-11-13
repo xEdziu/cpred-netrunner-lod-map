@@ -26,6 +26,7 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 import { useProjectStore } from '@/store/projectStore'
+import { useNetEditorStore } from '../net/netEditorStore'
 import { ArchetypePreview } from '../map/components/ArchetypePreview'
 import { useEditorStore } from '../map/editorStore'
 import { parseNumberInput } from '../map/panels/numberInput'
@@ -180,6 +181,9 @@ function EncounterRowView({ row, index, count, selected, archetypes }: RowProps)
       editor.setGroupScope(found?.path ?? [])
       editor.setSelectedIds([token.id])
       editor.requestFocus(found ? { x: found.abs.x, y: found.abs.y } : { x: token.x, y: token.y })
+    } else if (row.entry.ref.kind === 'netContent') {
+      // Black ICE / Demon: show its floor and content row in the NET editor
+      useNetEditorStore.getState().selectFloor(row.entry.ref.floorId, row.entry.ref.contentId)
     }
   }
 
@@ -199,7 +203,7 @@ function EncounterRowView({ row, index, count, selected, archetypes }: RowProps)
           type="button"
           onClick={select}
           aria-current={row.active ? 'true' : undefined}
-          title={token ? 'Zaznacz i pokaż na mapie' : undefined}
+          title={token ? 'Zaznacz i pokaż na mapie' : 'Zaznacz piętro w Sieci'}
           className="flex min-h-10 min-w-0 flex-1 items-center gap-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11"
         >
           <RowPreview row={row} archetypes={archetypes} />

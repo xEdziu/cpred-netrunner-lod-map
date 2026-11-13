@@ -18,6 +18,7 @@ import type {
   ArchetypeDefaults,
   ArchetypeOverride,
   Asset,
+  EncounterEntry,
   GroupElement,
   ImageElement,
   Layer,
@@ -76,14 +77,13 @@ export function edit<T>(recipe: (draft: Project) => T, empty: T): { changed: boo
 // ------------------------------------------------------------------ integrity helpers
 
 /**
- * Removes encounter entries that point at deleted tokens and repairs `activeEntryId`
+ * Removes the encounter entries matching `shouldDrop` and repairs `activeEntryId`
  * (the project schema rejects dangling references).
  */
-function dropEncounterRefs(scene: Scene, removedTokenIds: ReadonlySet<string>): void {
-  if (removedTokenIds.size === 0) return
+export function dropEncounterEntries(scene: Scene, shouldDrop: (entry: EncounterEntry) => boolean): void {
   const { encounter } = scene
   const before = encounter.entries
-  const kept = before.filter((e) => !(e.ref.kind === 'token' && removedTokenIds.has(e.ref.tokenId)))
+  const kept = before.filter((e) => !shouldDrop(e))
   if (kept.length === before.length) return
   const activeIndex = before.findIndex((e) => e.id === encounter.activeEntryId)
   encounter.entries = kept
@@ -92,6 +92,12 @@ function dropEncounterRefs(scene: Scene, removedTokenIds: ReadonlySet<string>): 
     encounter.activeEntryId =
       kept.length === 0 ? null : kept[Math.min(Math.max(activeIndex, 0), kept.length - 1)].id
   }
+}
+
+/** Removes encounter entries that point at deleted tokens. */
+function dropEncounterRefs(scene: Scene, removedTokenIds: ReadonlySet<string>): void {
+  if (removedTokenIds.size === 0) return
+  dropEncounterEntries(scene, (e) => e.ref.kind === 'token' && removedTokenIds.has(e.ref.tokenId))
 }
 
 /** Collects the token ids and image assets inside removed elements (descendants of groups included). */
