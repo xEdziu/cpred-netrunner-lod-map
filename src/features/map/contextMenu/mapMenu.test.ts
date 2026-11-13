@@ -49,7 +49,7 @@ const actions = (): MapMenuActions =>
       'duplicate', 'copy', 'reorder', 'setLocked', 'setHidden', 'moveToLayer', 'align', 'remove',
       'addToken', 'setArchetype', 'setSide', 'setVision', 'saveAsArchetype', 'updateArchetype',
       'addToEncounter', 'removeFromEncounter', 'rollInitiative', 'openDamage',
-      'group', 'ungroup', 'enterGroup', 'renameGroup',
+      'group', 'ungroup', 'enterGroup', 'renameGroup', 'addToLibrary',
     ].map((k) => [k, vi.fn()]),
   ) as unknown as MapMenuActions
 
@@ -107,7 +107,7 @@ describe('single element menu', () => {
   it('lists the element items with Usuń last after a separator', () => {
     const items = buildMapMenu(target, ctx(map))
     expect(labels(items)).toEqual([
-      'Właściwości', '---', 'Duplikuj', 'Kopiuj', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
+      'Właściwości', '---', 'Duplikuj', 'Kopiuj', 'Dodaj do biblioteki…', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
     ])
     const del = items[items.length - 1]
     expect(isAction(del) && del.destructive).toBe(true)
@@ -175,8 +175,18 @@ describe('multi-selection menu', () => {
   it('starts with the count and has no Właściwości', () => {
     const items = buildMapMenu(target, ctx(map))
     expect(labels(items)).toEqual([
-      '[Zaznaczono: 2]', '---', 'Grupuj', '---', 'Wyrównaj', 'Duplikuj', 'Kopiuj', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
+      '[Zaznaczono: 2]', '---', 'Grupuj', '---', 'Wyrównaj', 'Duplikuj', 'Kopiuj', 'Dodaj do biblioteki…', '---', 'Kolejność', 'Zablokuj', 'Przenieś do warstwy', 'Ukryj przed graczami', '---', 'Usuń',
     ])
+  })
+
+  it('offers "Dodaj do biblioteki…" for the whole selection', () => {
+    const a = actions()
+    const item = find(buildMapMenu(target, ctx(map, false, a)), 'add-to-library')
+    if (!item || !isAction(item)) throw new Error('no add-to-library')
+    expect(item.label).toBe('Dodaj do biblioteki…')
+    expect(item.disabled).toBeFalsy()
+    item.onSelect()
+    expect(a.addToLibrary).toHaveBeenCalledWith(['r1', 'r2'])
   })
 
   it('aligns through the submenu', () => {

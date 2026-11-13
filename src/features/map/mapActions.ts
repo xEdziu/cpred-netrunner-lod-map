@@ -5,6 +5,7 @@ import {
   GROUP_NAME_MAX,
   IDENTITY_TRANSFORM,
   cloneWithNewIds,
+  extractWorldElements,
   flattenElements,
   newId,
   removeDeep,
@@ -20,6 +21,7 @@ import type {
   GroupElement,
   ImageElement,
   Layer,
+  LibraryObject,
   MapElement,
   Project,
   Scene,
@@ -27,10 +29,11 @@ import type {
   TokenElement,
   Transform,
 } from '@/model'
+import { planInsertion } from '@/features/library/objectLogic'
 import { useProjectStore } from '@/store/projectStore'
 import { defaultsOverride } from './archetypeEdit'
-import { useEditorStore } from './editorStore'
-import { elementBBox, unionBBox, type BBox, type Point } from './geometry'
+import { useEditorStore, type EditorState } from './editorStore'
+import { elementBBox, snapToGrid, unionBBox, type BBox, type Point } from './geometry'
 import type { ElementPatch } from './interaction'
 import { isSelectable, pickEditableLayerId, scopeGroup } from './selection'
 
@@ -506,21 +509,38 @@ export function copyElements(ids: readonly string[]): number {
   const project = useProjectStore.getState().project
   const scene = project ? activeScene(project) : undefined
   if (!scene) return 0
-  const wanted = new Set(ids)
-  const elements = flattenElements(scene.map)
-    .filter((x) => wanted.has(x.el.id) && !x.path.some((id) => wanted.has(id)))
-    .map((x) => {
-      const copy = plain(x.el)
-      if (x.path.length > 0) {
-        copy.x = r9(x.abs.x)
-        copy.y = r9(x.abs.y)
-        copy.rotation = normDeg(x.abs.rotation)
-      }
-      return copy
-    })
+  const elements = extractWorldElements(scene, new Set(ids))
   if (elements.length === 0) return 0
   useEditorStore.getState().setClipboard({ elements, pasteCount: 0 })
   return elements.length
+}
+
+/**
+ * Puts elements given in WORLD coordinates on top of the group the editor is inside (converted to
+ * its frame), or of the active (else first editable) layer. False when there is no place for them.
+ */
+function placeOnTop(
+  scene: Scene,
+  created: MapElement[],
+  editor: Pick<EditorState, 'groupScope' | 'activeLayerId'>,
+): boolean {
+  const inside = scopeGroup(scene.map, editor.groupScope)
+  const layer = inside?.layer ?? findLayer(scene, pickEditableLayerId(scene.map, editor.activeLayerId) ?? '')
+  if (!layer) return false
+  if (!inside) {
+    layer.elements.push(...created)
+    return true
+  }
+  const group = flattenElements(scene.map).find((x) => x.el.id === inside.group.id)?.el
+  if (!group || group.type !== 'group') return false
+  for (const c of created) {
+    const rel = toRelative(inside.frame, c)
+    c.x = r9(rel.x)
+    c.y = r9(rel.y)
+    c.rotation = normDeg(rel.rotation)
+  }
+  group.children.push(...created)
+  return true
 }
 
 /**
@@ -535,9 +555,6 @@ export function pasteElements(at?: Point): string[] {
   const out = edit<string[]>((draft) => {
     const scene = activeScene(draft)
     if (!scene) return []
-    const inside = scopeGroup(scene.map, editor.groupScope)
-    const layer = inside?.layer ?? findLayer(scene, pickEditableLayerId(scene.map, editor.activeLayerId) ?? '')
-    if (!layer) return []
     let dx: number
     let dy: number
     if (at) {
@@ -548,23 +565,37 @@ export function pasteElements(at?: Point): string[] {
       dx = dy = scene.map.grid.metersPerCell * (clip.pasteCount + 1)
     }
     const created = clip.elements.map((el) => cloneElement(el, dx, dy))
-    if (inside) {
-      for (const c of created) {
-        const rel = toRelative(inside.frame, c)
-        c.x = r9(rel.x)
-        c.y = r9(rel.y)
-        c.rotation = normDeg(rel.rotation)
-      }
-      const group = flattenElements(scene.map).find((x) => x.el.id === inside.group.id)?.el
-      if (!group || group.type !== 'group') return []
-      group.children.push(...created)
-    } else {
-      layer.elements.push(...created)
-    }
+    if (!placeOnTop(scene, created, editor)) return []
     return created.map((c) => c.id)
   }, [])
   if (out.changed) editor.bumpPasteCount()
   return out.result
+}
+
+/**
+ * Inserts a GM library object with fresh ids, centred on `at` (its top-left corner snapped to the
+ * grid when snapping is on), on top of the active (or first editable) layer or inside the group the
+ * editor is in. Missing assets and custom archetypes are added to the project in the SAME undo
+ * step. Returns the ids of the inserted top-level elements (empty when nothing could be placed).
+ */
+export function insertLibraryObject(object: LibraryObject, at: Point): string[] {
+  const editor = useEditorStore.getState()
+  return edit<string[]>((draft) => {
+    const scene = activeScene(draft)
+    if (!scene) return []
+    let x = at.x - object.size.w / 2
+    let y = at.y - object.size.h / 2
+    if (scene.map.grid.snap) {
+      const cell = scene.map.grid.metersPerCell
+      x = snapToGrid(x, cell)
+      y = snapToGrid(y, cell)
+    }
+    const plan = planInsertion(draft, object, { x, y })
+    if (!placeOnTop(scene, plan.elements, editor)) return []
+    Object.assign(draft.assets, plan.assets)
+    draft.customArchetypes.push(...plan.archetypes)
+    return plan.elements.map((el) => el.id)
+  }, []).result
 }
 
 // ------------------------------------------------------------------ groups

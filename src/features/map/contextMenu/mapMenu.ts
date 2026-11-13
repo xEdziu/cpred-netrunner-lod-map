@@ -18,6 +18,7 @@ import {
   Grid3x3,
   Group,
   BookmarkPlus,
+  LibraryBig,
   HeartPulse,
   Layers,
   ListOrdered,
@@ -81,6 +82,8 @@ export interface MapMenuActions {
   moveToLayer: (ids: string[], layerId: string) => void
   align: (ids: string[], mode: AlignMode) => void
   remove: (ids: string[]) => void
+  /** Opens the „Dodaj do biblioteki…” dialog for the elements. */
+  addToLibrary: (ids: string[]) => void
   /** Ctrl+G: groups the editable elements of `ids`. */
   group: (ids: string[]) => void
   /** Ctrl+Shift+G: dissolves the groups of `ids`. */
@@ -389,6 +392,7 @@ export function mapContributors({ map, hasClipboard, archetypes = [], encounterT
         items.push(
           { id: 'duplicate', label: 'Duplikuj', icon: CopyPlus, shortcut: 'Ctrl+D', disabled: editable.length === 0, onSelect: () => actions.duplicate(ids) },
           { id: 'copy', label: 'Kopiuj', icon: Copy, shortcut: 'Ctrl+C', disabled: editable.length === 0, onSelect: () => actions.copy(ids) },
+          { id: 'add-to-library', label: 'Dodaj do biblioteki…', icon: LibraryBig, onSelect: () => actions.addToLibrary(ids) },
         )
         return items
       }),

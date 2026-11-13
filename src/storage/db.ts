@@ -1,10 +1,10 @@
 import { openDB } from 'idb'
 import type { DBSchema, IDBPDatabase } from 'idb'
-import { formatIssues, libraryCardSchema, parseProject } from '@/model'
-import type { LibraryCard, ParseResult, Project } from '@/model'
+import { formatIssues, libraryCardSchema, libraryObjectSchema, parseProject } from '@/model'
+import type { LibraryCard, LibraryObject, ParseResult, Project } from '@/model'
 
 export const DB_NAME = 'cpred-netmap'
-export const DB_VERSION = 2
+export const DB_VERSION = 3
 const LAST_PROJECT_KEY = 'lastProjectId'
 const CYBERDECK_SEED_KEY = 'cyberdeckSeedVersion'
 
@@ -12,6 +12,7 @@ interface NetmapDB extends DBSchema {
   projects: { key: string; value: Project }
   meta: { key: string; value: string }
   cyberdeck: { key: string; value: LibraryCard }
+  objects: { key: string; value: LibraryObject }
 }
 
 export interface ProjectSummary {
@@ -33,6 +34,9 @@ function getDb(): Promise<IDBPDatabase<NetmapDB>> {
         }
         if (oldVersion < 2) {
           db.createObjectStore('cyberdeck', { keyPath: 'id' })
+        }
+        if (oldVersion < 3) {
+          db.createObjectStore('objects', { keyPath: 'id' })
         }
       },
       blocking() {
@@ -162,4 +166,47 @@ export async function seedLibrary(cards: readonly LibraryCard[], version: string
   await meta.put(version, CYBERDECK_SEED_KEY)
   await tx.done
   return true
+}
+
+export interface LoadedObjects {
+  objects: LibraryObject[]
+  /** Polish descriptions of stored records that failed validation (they are skipped, not deleted). */
+  invalid: string[]
+}
+
+/** Reads the whole GM object library; every record is re-validated and bad ones are reported. */
+export async function loadObjects(): Promise<LoadedObjects> {
+  const db = await getDb()
+  const raw: unknown[] = await db.getAll('objects')
+  const objects: LibraryObject[] = []
+  const invalid: string[] = []
+  for (const record of raw) {
+    const result = libraryObjectSchema.safeParse(record)
+    if (result.success) {
+      objects.push(result.data)
+      continue
+    }
+    const id =
+      typeof record === 'object' && record !== null && 'id' in record ? String((record as { id: unknown }).id) : '?'
+    invalid.push(`Obiekt "${id}": ${formatIssues(result.error.issues).slice(0, 3).join('; ')}`)
+  }
+  return { objects, invalid }
+}
+
+export async function putObject(object: LibraryObject): Promise<void> {
+  const db = await getDb()
+  await db.put('objects', object)
+}
+
+/** Writes all objects in one transaction (all or nothing). */
+export async function putObjects(objects: readonly LibraryObject[]): Promise<void> {
+  if (objects.length === 0) return
+  const db = await getDb()
+  const tx = db.transaction('objects', 'readwrite')
+  await Promise.all([...objects.map((object) => tx.store.put(object)), tx.done])
+}
+
+export async function deleteObject(id: string): Promise<void> {
+  const db = await getDb()
+  await db.delete('objects', id)
 }

@@ -1,5 +1,6 @@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { DamageDialog } from '../../encounter/DamageDialog'
+import { AddToLibraryDialog } from '../../library/components/AddToLibraryDialog'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from '../editorStore'
@@ -32,11 +33,12 @@ export function MapView() {
       <SaveArchetypeDialog />
       <UpdateArchetypeDialog />
       <DamageDialog />
+      <AddToLibraryDialog />
       <div className="relative min-h-0 min-w-0 flex-1">
         <MapCanvas scene={scene} assets={project.assets} archetypes={archetypes} />
       </div>
       {isLg ? (
-        <aside aria-label="Panel mapy" className="w-72 shrink-0 border-l bg-card">
+        <aside aria-label="Panel mapy" className="w-80 shrink-0 border-l bg-card">
           <MapSidePanel />
         </aside>
       ) : (

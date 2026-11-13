@@ -220,3 +220,29 @@ export function cloneWithNewIds(el: MapElement): MapElement {
   })
   return copy
 }
+
+const r9 = (v: number): number => Math.round(v * 1e9) / 1e9
+const normDeg = (v: number): number => r9(((v % 360) + 360) % 360)
+
+/**
+ * Elements with the given ids (z-order, any depth) as deep copies in WORLD coordinates: the
+ * transform of the ancestor groups is baked into elements that lived inside a group. An element
+ * below another picked element (a picked group and a picked child of it) is not listed twice.
+ * Shared by the clipboard and the object library.
+ */
+export function extractWorldElements(
+  source: LayersSource | { map: LayersSource },
+  ids: ReadonlySet<string>,
+): MapElement[] {
+  return flattenElements(source)
+    .filter((x) => ids.has(x.el.id) && !x.path.some((id) => ids.has(id)))
+    .map((x) => {
+      const copy = plain(x.el)
+      if (x.path.length > 0) {
+        copy.x = r9(x.abs.x)
+        copy.y = r9(x.abs.y)
+        copy.rotation = normDeg(x.abs.rotation)
+      }
+      return copy
+    })
+}

@@ -10,11 +10,13 @@ import {
   countLeaves,
 } from '@/model'
 import type { MapElement } from '@/model'
+import { LibraryBig } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from '../editorStore'
 import { normalizeRotation, type ElementPatch } from '../interaction'
 import { kindChangePatch } from '../areas'
+import { openAddToLibrary } from '../../library/objectCommands'
 import { ungroupSelection } from '../mapCommands'
 import { updateElements } from '../mapActions'
 import { MAX_TOKEN_SIZE_M, MIN_TOKEN_SIZE_M } from '../tokens'
@@ -315,6 +317,16 @@ export function PropertiesPanel() {
             ? MAP_ELEMENT_TYPE_LABELS[single.type]
             : `Zaznaczono: ${els.length} ${pluralPl(els.length, 'element', 'elementy', 'elementów')}`}
         </p>
+      </div>
+      <div className="border-b border-border px-3 py-2">
+        <Button
+          variant="outline"
+          className="h-8 w-full justify-start pointer-coarse:h-11"
+          onClick={() => openAddToLibrary(selectedIds)}
+        >
+          <LibraryBig aria-hidden="true" />
+          Dodaj do biblioteki…
+        </Button>
       </div>
       {single && (
         // keyed so field drafts never leak from one element to another
