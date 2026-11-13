@@ -83,3 +83,13 @@ it('ignores picks right after opening when ignoreSelectMs is set', async () => {
   await new Promise((r) => setTimeout(r, 120))
   expect(onA).not.toHaveBeenCalled()
 })
+
+it('stays open when the menu itself scrolls, closes on page scroll', async () => {
+  const onClose = vi.fn()
+  render(<ContextMenuHost position={{ x: 1, y: 1 }} items={items()} onClose={onClose} />)
+  const menu = await screen.findByRole('menu')
+  menu.dispatchEvent(new Event('scroll'))
+  expect(onClose).not.toHaveBeenCalled()
+  document.dispatchEvent(new Event('scroll'))
+  expect(onClose).toHaveBeenCalled()
+})
