@@ -19,11 +19,13 @@ import {
   moveFloor,
   placeLibraryCard,
   removeContent,
+  rerollFloor,
   toggleFloorRevealed,
 } from '../netActions'
 import { useNetEditorStore } from '../netEditorStore'
 import { netHints } from '../netHints'
 import { buildNetMenu, type NetMenuActions, type NetMenuTarget } from '../netMenu'
+import { GenerateDialog } from './GenerateDialog'
 import { CardLightbox, DeleteFloorDialog } from './NetDialogs'
 import { NetCanvas } from './NetCanvas'
 import { NetSidePanel } from './NetSidePanel'
@@ -114,6 +116,11 @@ export function NetView() {
     },
     moveFloor: (floorId, direction) => void moveFloor(floorId, direction),
     askDelete: (floorId) => useNetEditorStore.getState().setDeleteFloorId(floorId),
+    rerollFloor: (floorId) => {
+      const rolled = rerollFloor(floorId)
+      if (rolled) toast.success(`Przelosowano piętro ${rolled.label}`, { description: rolled.log })
+    },
+    generate: () => useNetEditorStore.getState().setGenerateOpen(true),
     editContent: (floorId, contentId) => {
       const store = useNetEditorStore.getState()
       store.selectFloor(floorId, contentId)
@@ -163,6 +170,7 @@ export function NetView() {
           }}
           onDropCard={onDropCard}
           onDeleteRequest={(floorId) => useNetEditorStore.getState().setDeleteFloorId(floorId)}
+          onGenerate={() => useNetEditorStore.getState().setGenerateOpen(true)}
           onFocusPanel={focusPanel}
           buildMenu={buildMenu}
         />
@@ -186,6 +194,7 @@ export function NetView() {
         </Sheet>
       )}
       <DeleteFloorDialog scene={scene} />
+      <GenerateDialog scene={scene} />
       <CardLightbox />
     </div>
   )

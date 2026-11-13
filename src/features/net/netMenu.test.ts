@@ -49,6 +49,8 @@ describe('floor menu', () => {
       'Dodaj LOD-y z piętra do walki',
       'Przesuń w górę',
       'Przesuń w dół',
+      'Przelosuj zawartość piętra',
+      'Wygeneruj architekturę…',
       'Usuń piętro…',
     ])
   })

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Eye, EyeOff, GitBranch, MoveRight, Pencil, Plus, Swords, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Dices, Eye, EyeOff, GitBranch, MoveRight, Pencil, Plus, Swords, Trash2 } from 'lucide-react'
 import { buildMenu, SEPARATOR, type MenuItem } from '@/components/context-menu'
 import { FLOOR_CONTENT_LABELS } from '@/model'
 import type { FloorContentType, LibraryCard, Scene } from '@/model'
@@ -22,6 +22,8 @@ export interface NetMenuActions {
   addFloorIceToFight: (floorId: string) => void
   moveFloor: (floorId: string, direction: 'up' | 'down') => void
   askDelete: (floorId: string) => void
+  rerollFloor: (floorId: string) => void
+  generate: () => void
   editContent: (floorId: string, contentId: string) => void
   addContentToFight: (floorId: string, contentId: string) => void
   moveContentTo: (floorId: string, contentId: string, destFloorId: string) => void
@@ -126,6 +128,22 @@ function floorMenu(floorId: string, ctx: NetMenuContext): MenuItem[] {
           icon: ArrowDown,
           disabled: at < 0 || at >= siblings.length - 1,
           onSelect: () => actions.moveFloor(floorId, 'down'),
+        },
+      ],
+    ],
+    [
+      () => [
+        {
+          id: 'reroll-floor',
+          label: 'Przelosuj zawartość piętra',
+          icon: Dices,
+          onSelect: () => actions.rerollFloor(floorId),
+        },
+        {
+          id: 'generate',
+          label: 'Wygeneruj architekturę…',
+          icon: Dices,
+          onSelect: () => actions.generate(),
         },
       ],
     ],

@@ -61,12 +61,18 @@ describe('demons', () => {
 describe('DV and empty floors', () => {
   const pw = (dv: number): FloorContent => ({ id: `p${dv}`, type: 'password', dv })
   it('is quiet for the difficulty DV and one tier up (boss), informs otherwise', () => {
-    const at = (dv: number, difficulty: Difficulty = 'standard') => net(chain(3, (i) => (i === 0 ? [pw(dv)] : [filler])), difficulty)
+    const at = (dv: number, difficulty: Difficulty = 'standard') => net(chain(3, (i) => (i === 2 ? [pw(dv)] : [filler])), difficulty)
     expect(keys(at(8))).not.toContain('dv-p8')
     expect(keys(at(10))).not.toContain('dv-p10')
-    expect(netHints(at(12), []).find((h) => h.id.startsWith('dv-'))).toMatchObject({ severity: 'info', floorId: 'f1' })
+    expect(netHints(at(12), []).find((h) => h.id.startsWith('dv-'))).toMatchObject({ severity: 'info', floorId: 'f3' })
     expect(keys(at(6))).toContain('dv-p6')
     expect(keys(at(12, 'advanced'))).not.toContain('dv-p12')
+  })
+  it('accepts the Lobby table DVs (6 and 8) on floors 1–2 at any difficulty', () => {
+    const lobby = (dv: number) => net(chain(3, (i) => (i === 0 ? [pw(dv)] : [filler])), 'advanced')
+    expect(keys(lobby(6))).not.toContain('dv-p6')
+    expect(keys(lobby(8))).not.toContain('dv-p8')
+    expect(keys(lobby(10))).toContain('dv-p10')
   })
   it('informs about empty floors', () => {
     const n = net(chain(3, (i) => (i === 1 ? [] : [filler])))
