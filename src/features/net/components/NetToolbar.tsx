@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Coins, PanelRight } from 'lucide-react'
+import { Coins, Dices, PanelRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -93,6 +93,10 @@ export function NetToolbar({ net, cards, showPanelToggle }: NetToolbarProps) {
       </label>
       <Button variant="outline" className="pointer-coarse:h-11" disabled={count === 0} onClick={apply}>
         Zastosuj PT do wszystkich
+      </Button>
+      <Button variant="outline" className="pointer-coarse:h-11" onClick={() => useNetEditorStore.getState().setGenerateOpen(true)}>
+        <Dices data-icon="inline-start" />
+        Generuj…
       </Button>
       <span
         className={cn('text-sm tabular-nums', outOfRange && 'font-semibold')}

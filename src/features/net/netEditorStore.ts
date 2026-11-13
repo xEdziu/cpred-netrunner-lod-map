@@ -15,12 +15,15 @@ export interface NetEditorState {
   deleteFloorId: string | null
   /** Scan shown in the lightbox (null = closed). */
   lightbox: { title: string; src: string } | null
+  /** Architecture generator dialog. */
+  generateOpen: boolean
 
   selectFloor: (floorId: string | null, contentId?: string | null) => void
   setPanelTab: (tab: NetPanelTab) => void
   setPanelOpen: (open: boolean) => void
   setDeleteFloorId: (id: string | null) => void
   setLightbox: (lightbox: { title: string; src: string } | null) => void
+  setGenerateOpen: (open: boolean) => void
   /** Clears everything when `key` differs from the scene the state was built for. */
   bindScene: (key: string) => void
   reset: () => void
@@ -34,6 +37,7 @@ const initial = {
   panelOpen: false,
   deleteFloorId: null as string | null,
   lightbox: null as { title: string; src: string } | null,
+  generateOpen: false,
 }
 
 export const useNetEditorStore = create<NetEditorState>()((set) => ({
@@ -43,6 +47,7 @@ export const useNetEditorStore = create<NetEditorState>()((set) => ({
   setPanelOpen: (panelOpen) => set({ panelOpen }),
   setDeleteFloorId: (deleteFloorId) => set({ deleteFloorId }),
   setLightbox: (lightbox) => set({ lightbox }),
+  setGenerateOpen: (generateOpen) => set({ generateOpen }),
   bindScene: (key) => set((s) => (s.sceneKey === key ? s : { ...initial, sceneKey: key })),
   reset: () => set(initial),
 }))

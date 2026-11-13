@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Dices, Plus } from 'lucide-react'
 import { ContextMenuHost, useLongPress, type MenuItem, type MenuPosition } from '@/components/context-menu'
 import { Button } from '@/components/ui/button'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
@@ -31,6 +31,7 @@ interface NetCanvasProps {
   selectedContentId: string | null
   onSelect: (floorId: string | null, contentId?: string | null) => void
   onAddRoot: () => void
+  onGenerate: () => void
   onDropCard: (floorId: string, libraryCardId: string) => void
   onDeleteRequest: (floorId: string) => void
   onFocusPanel: () => void
@@ -49,6 +50,7 @@ export function NetCanvas({
   selectedContentId,
   onSelect,
   onAddRoot,
+  onGenerate,
   onDropCard,
   onDeleteRequest,
   onFocusPanel,
@@ -368,11 +370,15 @@ export function NetCanvas({
           <div className="flex max-w-sm flex-col items-center gap-3 text-center">
             <h2 className="font-heading text-2xl tracking-wide uppercase">Pusta architektura</h2>
             <p className="text-sm text-muted-foreground">
-              Zacznij od Lobby i buduj drzewo pięter w dół. Generator architektury pojawi się w jednej z kolejnych wersji.
+              Zacznij od Lobby i buduj drzewo pięter w dół albo wylosuj całą architekturę według tabel z podręcznika.
             </p>
             <Button className="pointer-coarse:h-11" onClick={onAddRoot}>
               <Plus data-icon="inline-start" />
               Dodaj Lobby (piętro 1)
+            </Button>
+            <Button variant="outline" className="pointer-coarse:h-11" onClick={onGenerate}>
+              <Dices data-icon="inline-start" />
+              Generuj…
             </Button>
           </div>
         </div>

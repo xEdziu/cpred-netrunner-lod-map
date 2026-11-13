@@ -1,6 +1,6 @@
 import { DIFFICULTIES, DIFFICULTY_DV } from '@/model'
 import type { Card, NetArchitecture } from '@/model'
-import { bottomFloorId, buildTree, deepestLeaves, floorLabels, floorNumber, LOBBY_FLOORS } from './netTree'
+import { bottomFloorId, buildTree, deepestLeaves, floorLabels, floorNumber, isLobbyFloor, LOBBY_FLOORS } from './netTree'
 
 /** Advice for the GM from the rulebook (floors 3–18, one Demon per 6 floors, …). Never blocks editing. */
 
@@ -100,9 +100,12 @@ export function netHints(net: NetArchitecture, cards: readonly Card[] = []): Net
   const allowedDv = new Set<number>([DIFFICULTY_DV[net.difficulty]])
   const boss = DIFFICULTIES[base + 1]
   if (boss) allowedDv.add(DIFFICULTY_DV[boss])
+  // the book's Lobby table (floors 1–2) uses PT 6 and PT 8 at every difficulty
+  const lobbyDv = new Set<number>([...allowedDv, 6, 8])
   for (const f of net.floors) {
+    const allowed = isLobbyFloor(tree, f.id) ? lobbyDv : allowedDv
     for (const c of f.contents) {
-      if ((c.type === 'password' || c.type === 'file' || c.type === 'controlNode') && !allowedDv.has(c.dv)) {
+      if ((c.type === 'password' || c.type === 'file' || c.type === 'controlNode') && !allowed.has(c.dv)) {
         add({
           key: `dv-${c.id}`,
           severity: 'info',

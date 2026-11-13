@@ -14,9 +14,15 @@ import type {
   Project,
   Scene,
 } from '@/model'
+import { useCyberdeckStore } from '@/store/cyberdeckStore'
+import { BOOK_CARDS } from '../cyberdeck/seedCards'
 import { sortEntries, topInitiative } from '../encounter/encounter'
 import { dropEncounterEntries, edit } from '../map/mapActions'
-import { buildTree, floorNumber, LOBBY_FLOORS, subtreeIds } from './netTree'
+import { rollFloorContent } from './generator/fill'
+import { itemsToContents, type GeneratedArchitecture } from './generator/generate'
+import { createDice, randomSeed } from './generator/rng'
+import { itemsKey, type GenItem } from './generator/tables'
+import { buildTree, floorLabels, floorNumber, LOBBY_FLOORS, subtreeIds } from './netTree'
 
 /**
  * Store edits of the NET architecture on the active scene. Like mapActions: every function is ONE
@@ -378,6 +384,40 @@ export function moveContent(floorId: string, contentId: string, to: ContentMove)
 
 // ------------------------------------------------------------------ library cards
 
+/**
+ * Makes sure the project holds the card (copied once from the library; image deduplicated among the
+ * project's assets) and returns the id to use. A same-id card of another type is kept apart.
+ */
+function copyCardIntoProject(draft: Project, libraryCard: LibraryCard, type: 'blackIce' | 'demon'): string {
+  let cardId = libraryCard.id
+  const existing = draft.cards.find((c) => c.id === cardId)
+  if (existing && existing.type === type) return cardId
+  if (existing) cardId = newId() // same id, other type: keep both
+  let imageAssetId: string | null = null
+  if (libraryCard.image) {
+    const image = libraryCard.image
+    const same = Object.entries(draft.assets).find(([, a]) => a.mime === image.mime && a.dataUrl === image.dataUrl)
+    if (same) {
+      imageAssetId = same[0]
+    } else {
+      imageAssetId = newId()
+      draft.assets[imageAssetId] = { mime: image.mime, dataUrl: image.dataUrl }
+    }
+  }
+  draft.cards.push({
+    id: cardId,
+    type,
+    name: libraryCard.name,
+    subtype: libraryCard.subtype,
+    stats: { ...libraryCard.stats },
+    effect: libraryCard.effect,
+    price: libraryCard.price,
+    imageAssetId,
+    source: libraryCard.source,
+  })
+  return cardId
+}
+
 export type PlaceResult = { ok: true; contentId: string } | { ok: false; reason: string }
 
 export const ONLY_ICE_REASON = 'Na piętrze można umieścić tylko Czarny LOD albo Demona'
@@ -394,33 +434,7 @@ export function placeLibraryCard(floorId: string, libraryCard: LibraryCard): Pla
     const scene = activeScene(draft)
     const floor = scene?.net.floors.find((f) => f.id === floorId)
     if (!scene || !floor) return null
-    let cardId = libraryCard.id
-    const existing = draft.cards.find((c) => c.id === cardId)
-    if (!existing || existing.type !== type) {
-      if (existing) cardId = newId() // same id, other type: keep both
-      let imageAssetId: string | null = null
-      if (libraryCard.image) {
-        const image = libraryCard.image
-        const same = Object.entries(draft.assets).find(([, a]) => a.mime === image.mime && a.dataUrl === image.dataUrl)
-        if (same) {
-          imageAssetId = same[0]
-        } else {
-          imageAssetId = newId()
-          draft.assets[imageAssetId] = { mime: image.mime, dataUrl: image.dataUrl }
-        }
-      }
-      draft.cards.push({
-        id: cardId,
-        type,
-        name: libraryCard.name,
-        subtype: libraryCard.subtype,
-        stats: { ...libraryCard.stats },
-        effect: libraryCard.effect,
-        price: libraryCard.price,
-        imageAssetId,
-        source: libraryCard.source,
-      })
-    }
+    const cardId = copyCardIntoProject(draft, libraryCard, type)
     const content: FloorContent = { id: newId(), type, cardId }
     floor.contents.push(content)
     return { ok: true, contentId: content.id }
@@ -464,4 +478,105 @@ export function addFloorIceToEncounter(floorId: string): number {
     if (added > 0) scene.encounter.entries = sortEntries(scene.encounter.entries)
     return added
   }, 0).result
+}
+
+// ------------------------------------------------------------------ generator
+
+/** Library card for a book id; the seed card when the GM deleted or hid it in the library. */
+function bookCard(bookId: string): LibraryCard | undefined {
+  const lib = useCyberdeckStore.getState().cards.find((c) => c.id === bookId)
+  return lib && !lib.hidden && lib.type === 'blackIce' ? lib : BOOK_CARDS.find((c) => c.id === bookId)
+}
+
+/** Copies the needed Black ICE cards into the project and maps book ids to the project card ids. */
+function importBookCards(draft: Project, bookIds: Iterable<string>): Map<string, string> {
+  const map = new Map<string, string>()
+  for (const bookId of bookIds) {
+    const card = bookCard(bookId)
+    if (card) map.set(bookId, copyCardIntoProject(draft, card, 'blackIce'))
+  }
+  return map
+}
+
+const GENERATED_TYPES: ReadonlySet<FloorContentType> = new Set(['password', 'file', 'controlNode', 'blackIce'])
+
+/** Whether the architecture has any floor (the generator then asks before replacing it). */
+export const hasArchitecture = (scene: Scene): boolean => scene.net.floors.length > 0
+
+/**
+ * Replaces the scene's NET architecture with a generated one: difficulty, floors, and the Black ICE
+ * cards (copied from the Cyberdeck library, or from the book seed). Everything that pointed at the
+ * old floors (reveal, encounter entries, device links) is removed. Refuses to overwrite an existing
+ * architecture unless `replace` is set. One undo step.
+ */
+export function applyGeneratedArchitecture(result: GeneratedArchitecture, options: { replace: boolean }): boolean {
+  return edit<boolean>((draft) => {
+    const scene = activeScene(draft)
+    if (!scene) return false
+    if (hasArchitecture(scene) && !options.replace) return false
+    const oldFloors = new Set(scene.net.floors.map((f) => f.id))
+    const oldContents = new Set(scene.net.floors.flatMap((f) => f.contents.map((c) => c.id)))
+    const cards = importBookCards(draft, result.cardIds)
+    const net = structuredClone(result.net)
+    for (const floor of net.floors) {
+      for (const c of floor.contents) {
+        if (c.type === 'blackIce') c.cardId = cards.get(c.cardId) ?? c.cardId
+      }
+      // a card missing everywhere cannot be placed: drop the dangling content
+      floor.contents = floor.contents.filter((c) => c.type !== 'blackIce' || draft.cards.some((card) => card.id === c.cardId))
+    }
+    scene.net = net
+    cleanupRefs(scene, oldFloors, oldContents)
+    return true
+  }, false).result
+}
+
+export interface RerollResult {
+  /** Label of the floor („4B”) and the Polish roll line. */
+  label: string
+  log: string
+}
+
+/**
+ * Re-rolls the generated contents of one floor (Hasło, Plik, Węzeł kontrolny, Czarny LOD; notes and
+ * Demons stay) with the table of its depth, avoiding passwords / Black ICE results already present
+ * elsewhere in the architecture (or on the floor itself). One undo step.
+ */
+export function rerollFloor(floorId: string, seed: string = randomSeed()): RerollResult | null {
+  return edit<RerollResult | null>((draft) => {
+    const scene = activeScene(draft)
+    const floor = scene?.net.floors.find((f) => f.id === floorId)
+    if (!scene || !floor) return null
+    const tree = buildTree(scene.net)
+    const depth = tree.depth.get(floorId)
+    if (depth === undefined) return null
+    // keys of every floor, this one included (a re-roll should give something new)
+    const taken = new Set<string>()
+    for (const other of scene.net.floors) {
+      const items: GenItem[] = []
+      for (const c of other.contents) {
+        if (c.type === 'password' || c.type === 'file' || c.type === 'controlNode') items.push({ kind: c.type, dv: c.dv })
+        else if (c.type === 'blackIce') items.push({ kind: 'ice', cardId: bookIdOf(draft, c.cardId) })
+      }
+      if (items.length > 0) taken.add(itemsKey(items))
+    }
+    const label = floorLabels(scene.net).get(floorId) ?? '?'
+    const rolled = rollFloorContent(createDice(seed), depth, scene.net.difficulty, taken, label)
+    const removed = floor.contents.filter((c) => GENERATED_TYPES.has(c.type))
+    const cards = importBookCards(
+      draft,
+      rolled.result.items.flatMap((i) => (i.kind === 'ice' ? [i.cardId] : [])),
+    )
+    const fresh = itemsToContents(rolled.result.items, (id) => cards.get(id) ?? id).filter(
+      (c) => c.type !== 'blackIce' || draft.cards.some((card) => card.id === c.cardId),
+    )
+    floor.contents = [...fresh, ...floor.contents.filter((c) => !GENERATED_TYPES.has(c.type))]
+    cleanupRefs(scene, new Set(), new Set(removed.map((c) => c.id)))
+    return { label, log: rolled.log }
+  }, null).result
+}
+
+/** Book id of a project card (`book:<slug>`) when it was copied from the book; else its own id. */
+function bookIdOf(project: Project, cardId: string): string {
+  return cardId.startsWith('book:') ? cardId : (BOOK_CARDS.find((b) => b.name === project.cards.find((c) => c.id === cardId)?.name)?.id ?? cardId)
 }
