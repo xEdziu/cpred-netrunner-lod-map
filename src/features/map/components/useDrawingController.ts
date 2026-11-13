@@ -21,7 +21,7 @@ import { buildAreaCircle, buildAreaPolygon, buildAreaRect, circleCentre, circleR
 import { commitNewElement, placeToken, requireEditableLayer } from '../drawingCommands'
 import { useEditorStore, type Tool } from '../editorStore'
 import { screenToWorld, viewScale, type Point, type View } from '../geometry'
-import { exceedsDragThreshold } from '../interaction'
+import { exceedsDragThreshold, isSnapBypass } from '../interaction'
 import { findElement, selectableIds } from '../selection'
 import { isTypingTarget } from '../shortcuts'
 import { resolveElementHit } from './konvaHit'
@@ -192,7 +192,7 @@ export function useDrawingController(options: Options): void {
         }
         el.setPointerCapture?.(e.pointerId)
       } else if (tool === 'area' && editor().areaMode === 'circle') {
-        press = { kind: 'radius', pointerId: e.pointerId, centre: circleCentre(world, gridSnap(), e.altKey) }
+        press = { kind: 'radius', pointerId: e.pointerId, centre: circleCentre(world, gridSnap(), isSnapBypass(e)) }
         el.setPointerCapture?.(e.pointerId)
       } else if (tool === 'token') {
         press = { kind: 'token', pointerId: e.pointerId, startScreen: pos }
@@ -215,7 +215,7 @@ export function useDrawingController(options: Options): void {
 
       if (isPolygonTool(tool) && polygon.length > 0 && (!press || press.pointerId === e.pointerId)) {
         const raw = worldOf(pos)
-        showPolygon(snapPoint(raw, gridSnap(), e.altKey), raw)
+        showPolygon(snapPoint(raw, gridSnap(), isSnapBypass(e)), raw)
         return
       }
       const p = press
@@ -228,10 +228,10 @@ export function useDrawingController(options: Options): void {
           clearDraft()
           return
         }
-        const box = boxFromDrag(start, end, { grid: gridSnap(), bypass: e.altKey, square: e.shiftKey })
+        const box = boxFromDrag(start, end, { grid: gridSnap(), bypass: isSnapBypass(e), square: e.shiftKey })
         editor().setDraft({ kind: 'box', shape: p.shape, ...box })
       } else if (p.kind === 'radius') {
-        const radius = circleRadiusFromDrag(p.centre, worldOf(pos), gridSnap(), e.altKey)
+        const radius = circleRadiusFromDrag(p.centre, worldOf(pos), gridSnap(), isSnapBypass(e))
         if (isTinyDrag(p.centre, worldOf(pos))) clearDraft()
         else editor().setDraft({ kind: 'circle', x: p.centre.x, y: p.centre.y, radius })
       } else if (p.kind === 'pen') {
@@ -288,18 +288,18 @@ export function useDrawingController(options: Options): void {
         clearDraft()
         const box = resolveBox(p.shape, p.startWorld, worldOf(pos), {
           grid: gridSnap(),
-          bypass: e.altKey,
+          bypass: isSnapBypass(e),
           square: e.shiftKey,
         })
         if (p.area) commitNewElement(buildAreaRect(box, editor().areaKind), { position: 'bottom' })
         else commitNewElement(p.shape === 'rect' ? buildRect(box, background()) : buildEllipse(box, background()))
       } else if (p.kind === 'radius') {
         clearDraft()
-        const radius = circleRadiusFromDrag(p.centre, worldOf(pos), gridSnap(), e.altKey)
+        const radius = circleRadiusFromDrag(p.centre, worldOf(pos), gridSnap(), isSnapBypass(e))
         commitNewElement(buildAreaCircle(p.centre, radius, editor().areaKind), { position: 'bottom' })
       } else if (p.kind === 'token') {
         if (exceedsDragThreshold(p.startScreen, pos)) return
-        placeToken(editor().tokenArchetypeId, worldOf(pos), e.altKey)
+        placeToken(editor().tokenArchetypeId, worldOf(pos), isSnapBypass(e))
       } else if (p.kind === 'pen') {
         clearDraft()
         commitNewElement(buildFreehand(p.points, background()))
@@ -318,7 +318,7 @@ export function useDrawingController(options: Options): void {
         // polygon: a tap / click places a point
         const raw = worldOf(pos)
         const view = ref.current.getView()
-        const point = snapPoint(raw, gridSnap(), e.altKey)
+        const point = snapPoint(raw, gridSnap(), isSnapBypass(e))
         // Close on a click near the first vertex, or one that snaps onto it
         // (with a 2 m grid the raw click can be ~1 m away from the snapped vertex).
         if (

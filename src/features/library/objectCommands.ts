@@ -10,10 +10,13 @@ import { insertLibraryObject } from '../map/mapActions'
 
 export const NO_PLACE_MESSAGE = 'Nie można wstawić obiektu: brak widocznej, odblokowanej warstwy'
 
-/** Inserts the object at `at` (default: the middle of the viewport), selects it and tells the GM. */
-export function insertObject(object: LibraryObject, at?: Point): string[] {
+/**
+ * Inserts the object at `at` (default: the middle of the viewport), selects it and tells the GM.
+ * `bypassSnap` (Ctrl/Alt held on drop) places it exactly at `at`.
+ */
+export function insertObject(object: LibraryObject, at?: Point, bypassSnap = false): string[] {
   if (!useProjectStore.getState().project) return []
-  const ids = insertLibraryObject(object, at ?? viewportCentre())
+  const ids = insertLibraryObject(object, at ?? viewportCentre(), bypassSnap)
   if (ids.length === 0) {
     toast.error(NO_PLACE_MESSAGE)
     return []

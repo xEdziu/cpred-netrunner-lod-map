@@ -3,7 +3,7 @@ import type Konva from 'konva'
 import { isContainer, toLocalDelta, type Scene } from '@/model'
 import { useEditorStore } from '../editorStore'
 import { editBBox, screenToWorld, type Point, type View } from '../geometry'
-import { baseNodeScale, bakeTransform, exceedsDragThreshold, snapDragDelta, type ElementPatch } from '../interaction'
+import { baseNodeScale, bakeTransform, exceedsDragThreshold, isSnapBypass, snapDragDelta, type ElementPatch } from '../interaction'
 import { applyElementPatches, moveElements } from '../mapActions'
 import {
   allElements,
@@ -44,6 +44,8 @@ interface DragSession {
   nodes: Konva.Node[]
   /** Selection collapses to the pressed element on release without movement. */
   collapseTo: string | null
+  /** Additive press on an already selected element: deselect it on release without movement. */
+  deselectOnClick: boolean
   moved: boolean
   delta: Point
 }
@@ -80,7 +82,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 /**
  * Select-tool pointer handling on the canvas container: click / toggle select, marquee on empty
- * ground, drag-to-move (grid snap, Alt = free) and the Transformer commit. Nothing is written to
+ * ground, drag-to-move (grid snap, Ctrl/Alt = free) and the Transformer commit. Nothing is written to
  * the project while a gesture is running; each gesture ends in exactly one store update.
  */
 export function useSelectionController(options: Options): {
@@ -260,9 +262,12 @@ export function useSelectionController(options: Options): {
       }
 
       let collapseTo: string | null = null
+      let deselectOnClick = false
       if (additive) {
-        editor.toggleSelected(hitId)
-        if (!useEditorStore.getState().selectedIds.includes(hitId)) return // toggled off: nothing to drag
+        // Ctrl/Shift on an already selected element: a click deselects it, a drag moves the
+        // selection (Ctrl-drag = free placement), so the toggle waits for the pointer up
+        if (editor.selectedIds.includes(hitId)) deselectOnClick = true
+        else editor.toggleSelected(hitId)
       } else if (!editor.selectedIds.includes(hitId)) {
         editor.setSelectedIds([hitId])
       } else if (editor.selectedIds.length > 1) {
@@ -296,6 +301,7 @@ export function useSelectionController(options: Options): {
         ),
         nodes: usable.map((id) => nodes.get(id)!),
         collapseTo,
+        deselectOnClick,
         moved: false,
         delta: { x: 0, y: 0 },
       }
@@ -331,7 +337,7 @@ export function useSelectionController(options: Options): {
         s.anchorWorld,
         { x: world.x - s.startWorld.x, y: world.y - s.startWorld.y },
         { enabled: grid.snap, cellM: grid.metersPerCell },
-        e.altKey,
+        isSnapBypass(e),
       )
       const highlights = nodesById(o.selectionLayerRef.current, HIGHLIGHT_PREFIX)
       const live: Record<string, ElementPatch> = {}
@@ -366,6 +372,8 @@ export function useSelectionController(options: Options): {
         if (s.delta.x !== 0 || s.delta.y !== 0) moveElements(s.ids, s.delta.x, s.delta.y)
         else cancelSessionNodes(s)
         useEditorStore.getState().setLivePatches(null)
+      } else if (s.deselectOnClick) {
+        useEditorStore.getState().toggleSelected(s.anchorId)
       } else if (s.collapseTo) {
         useEditorStore.getState().setSelectedIds([s.collapseTo])
       }

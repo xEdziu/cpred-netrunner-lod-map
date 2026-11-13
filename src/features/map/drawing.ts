@@ -27,7 +27,7 @@ export interface Box {
   height: number
 }
 
-/** Snaps a point to the grid when snapping is on and not bypassed (Alt). */
+/** Snaps a point to the grid when snapping is on and not bypassed (Ctrl/Alt). */
 export function snapPoint(p: Point, grid: GridSnap, bypass: boolean): Point {
   if (!grid.enabled || bypass) return p
   return { x: snapToGrid(p.x, grid.cellM), y: snapToGrid(p.y, grid.cellM) }
@@ -35,7 +35,7 @@ export function snapPoint(p: Point, grid: GridSnap, bypass: boolean): Point {
 
 export interface DragOptions {
   grid: GridSnap
-  /** Alt: no grid snapping. */
+  /** Ctrl/Alt held: no grid snapping. */
   bypass: boolean
   /** Shift: square / circle. */
   square: boolean

@@ -2,6 +2,7 @@ import { useEffect, type RefObject } from 'react'
 import { useObjectLibraryStore } from '@/store/objectLibraryStore'
 import { currentView } from '../map/imageImport'
 import { screenToWorld } from '../map/geometry'
+import { isSnapBypass } from '../map/interaction'
 import { insertObject } from './objectCommands'
 
 /** MIME type the library panel puts on a dragged object (its id). */
@@ -28,7 +29,11 @@ export function useObjectDrop(containerRef: RefObject<HTMLDivElement | null>): v
       if (!object) return
       const rect = el.getBoundingClientRect()
       const view = currentView()
-      insertObject(object, view ? screenToWorld(view, { x: e.clientX - rect.left, y: e.clientY - rect.top }) : undefined)
+      insertObject(
+        object,
+        view ? screenToWorld(view, { x: e.clientX - rect.left, y: e.clientY - rect.top }) : undefined,
+        isSnapBypass(e),
+      )
     }
 
     el.addEventListener('dragover', onDragOver)

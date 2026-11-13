@@ -615,18 +615,18 @@ export function pasteElements(at?: Point): string[] {
 
 /**
  * Inserts a GM library object with fresh ids, centred on `at` (its top-left corner snapped to the
- * grid when snapping is on), on top of the active (or first editable) layer or inside the group the
+ * grid when snapping is on and not bypassed with Ctrl/Alt), on top of the active (or first editable) layer or inside the group the
  * editor is in. Missing assets and custom archetypes are added to the project in the SAME undo
  * step. Returns the ids of the inserted top-level elements (empty when nothing could be placed).
  */
-export function insertLibraryObject(object: LibraryObject, at: Point): string[] {
+export function insertLibraryObject(object: LibraryObject, at: Point, bypassSnap = false): string[] {
   const editor = useEditorStore.getState()
   return edit<string[]>((draft) => {
     const scene = activeScene(draft)
     if (!scene) return []
     let x = at.x - object.size.w / 2
     let y = at.y - object.size.h / 2
-    if (scene.map.grid.snap) {
+    if (scene.map.grid.snap && !bypassSnap) {
       const cell = scene.map.grid.metersPerCell
       x = snapToGrid(x, cell)
       y = snapToGrid(y, cell)
