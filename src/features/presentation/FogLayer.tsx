@@ -8,17 +8,19 @@ import type { PlayerFog } from './playerState'
 interface FogLayerProps {
   fog: PlayerFog
   tone: FogTone
+  /** Hatch colour of the preview tone (a neutral theme colour). */
+  hatch?: string
 }
 
 /** Fog of war as a Konva layer (never listens: it must not block clicks). */
-export function FogLayer({ fog, tone }: FogLayerProps) {
+export function FogLayer({ fog, tone, hatch }: FogLayerProps) {
   return (
     <Layer listening={false}>
       <Shape
         listening={false}
         sceneFunc={(ctx, shape) => {
           const stage = shape.getStage()
-          if (stage) drawPlayerFog(ctx, stage, fog, tone)
+          if (stage) drawPlayerFog(ctx, stage, fog, tone, hatch)
         }}
       />
     </Layer>
