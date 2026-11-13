@@ -163,9 +163,18 @@ interface RowProps {
   count: number
   selected: boolean
   archetypes: ArchetypeSource
+  /** „Podgląd: widok gracza” is on and the players would not see this row's HP / REZ. */
+  hpHidden: boolean
 }
 
-function EncounterRowView({ row, index, count, selected, archetypes }: RowProps) {
+/** Would the players not see this row's HP (a token's rule) or REZ (an unrevealed floor's ICE)? */
+function hpHiddenFromPlayers(row: EncounterRow, scene: Scene): boolean {
+  if (row.token) return !(row.token.side === 'player' || row.token.showHpToPlayers) || row.token.hiddenFromPlayers
+  const ref = row.entry.ref
+  return ref.kind === 'netContent' && !scene.reveal.floorIds.includes(ref.floorId)
+}
+
+function EncounterRowView({ row, index, count, selected, archetypes, hpHidden }: RowProps) {
   const [popOpen, setPopOpen] = useState(false)
   const id = row.entry.id
   const token = row.token
@@ -242,7 +251,12 @@ function EncounterRowView({ row, index, count, selected, archetypes }: RowProps)
         </DropdownMenu>
       </div>
       {row.hp && (
-        <div className="flex items-center gap-2 pl-10">
+        <div className="flex flex-wrap items-center gap-2 pl-10">
+          {hpHidden && (
+            <span className="w-full text-xs text-muted-foreground" data-testid="hp-hidden-badge">
+              ukryte przed graczami
+            </span>
+          )}
           <HpBar row={row} />
           <span className="w-16 shrink-0 text-right text-xs tabular-nums">
             {row.kind === 'netContent' ? 'REZ ' : ''}
@@ -306,6 +320,7 @@ interface PanelBodyProps {
 function PanelBody({ project, scene }: PanelBodyProps) {
   const archetypes = useArchetypeSource()
   const selectedIds = useEditorStore((s) => s.selectedIds)
+  const previewOn = useEditorStore((s) => s.playerView)
   const listRef = useRef<HTMLUListElement>(null)
   const rows = useMemo(() => buildRows(project, scene), [project, scene])
   const tokenCount = useMemo(() => tokensOfScene(scene).size, [scene])
@@ -383,6 +398,7 @@ function PanelBody({ project, scene }: PanelBodyProps) {
               count={rows.length}
               selected={row.token !== null && selected.has(row.token.id)}
               archetypes={archetypes}
+              hpHidden={previewOn && hpHiddenFromPlayers(row, scene)}
             />
           ))}
         </ul>

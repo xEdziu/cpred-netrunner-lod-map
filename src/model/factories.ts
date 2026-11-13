@@ -30,7 +30,7 @@ export function createScene(name = 'Nowa scena'): Scene {
       layers: [createLayer()],
     },
     net: { difficulty: 'standard', floors: [createFloor(null)] },
-    reveal: { floorIds: [], fog: { enabled: false, reveals: [] } },
+    reveal: { floorIds: [], fog: { enabled: false, reveals: [], hides: [], lineOfSight: true, sightTokenIds: null } },
     encounter: { round: 1, activeEntryId: null, entries: [] },
   }
 }

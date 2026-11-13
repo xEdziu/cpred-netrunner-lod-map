@@ -19,10 +19,12 @@ import {
 } from '../drawing'
 import { buildAreaCircle, buildAreaPolygon, buildAreaRect, circleCentre, circleRadiusFromDrag } from '../areas'
 import { commitNewElement, placeAccessPoint, placeDevice, placeToken, requireEditableLayer } from '../drawingCommands'
-import { useEditorStore, type Tool } from '../editorStore'
+import { FOG_TOOLS, useEditorStore, type Tool } from '../editorStore'
 import { screenToWorld, viewScale, type Point, type View } from '../geometry'
 import { exceedsDragThreshold, isSnapBypass } from '../interaction'
 import { findElement, selectableIds } from '../selection'
+import { addFogRegion, type FogRegionKind } from '../../presentation/fogActions'
+import { pointsToRing, rectRing } from '../../presentation/fogGeometry'
 import { isTypingTarget } from '../shortcuts'
 import { resolveElementHit } from './konvaHit'
 
@@ -38,7 +40,7 @@ interface Options {
 }
 
 type Press =
-  | { kind: 'box'; shape: 'rect' | 'ellipse'; area: boolean; pointerId: number; startScreen: Point; startWorld: Point }
+  | { kind: 'box'; shape: 'rect' | 'ellipse'; area: boolean; fog: FogRegionKind | null; pointerId: number; startScreen: Point; startWorld: Point }
   | { kind: 'radius'; pointerId: number; centre: Point }
   | { kind: 'place'; tool: PlaceTool; pointerId: number; startScreen: Point }
   | { kind: 'pen'; pointerId: number; points: Point[] }
@@ -46,6 +48,8 @@ type Press =
   | { kind: 'text'; pointerId: number; startScreen: Point }
 
 type PlaceTool = 'token' | 'device' | 'accessPoint'
+/** Fog tools draw players' reveal / hide areas: no map layer is involved. */
+const fogKind = (tool: Tool): FogRegionKind | null => (tool === 'reveal' ? 'reveal' : tool === 'hide' ? 'hide' : null)
 const isPlaceTool = (tool: Tool): tool is PlaceTool => tool === 'token' || tool === 'device' || tool === 'accessPoint'
 
 const DOUBLE_CLICK_MS = 350
@@ -112,16 +116,20 @@ export function useDrawingController(options: Options): void {
     }
 
     /** Line/polygon tool, or the area tool in polygon mode: both collect clicks. */
-    const isPolygonTool = (tool: Tool) => tool === 'line' || tool === 'wall' || (tool === 'area' && editor().areaMode === 'polygon')
+    const isPolygonTool = (tool: Tool) =>
+      tool === 'line' || tool === 'wall' || ((tool === 'area' || FOG_TOOLS.includes(tool)) && editor().areaMode === 'polygon')
 
     const finishPolygon = (closed: boolean) => {
       const tool = editor().tool
       const isArea = tool === 'area'
+      const fog = fogKind(tool)
       const points = polygon
       polygon = []
       press = null
       clearDraft()
-      if (isArea) {
+      if (fog) {
+        addFogRegion(fog, pointsToRing(points))
+      } else if (isArea) {
         commitNewElement(buildAreaPolygon(points, editor().areaKind), { position: 'bottom' })
       } else if (tool === 'wall') {
         // walls are drawn in a row: the tool stays on
@@ -131,7 +139,7 @@ export function useDrawingController(options: Options): void {
       }
     }
     /** Minimum points to finish with Enter / double click. */
-    const minPoints = () => (editor().tool === 'area' ? 3 : 2)
+    const minPoints = () => (editor().tool === 'area' || FOG_TOOLS.includes(editor().tool) ? 3 : 2)
 
     /** Selectable text element (at the level being edited) under the pointer: select-tool double-click. */
     const textUnder = (pos: Point) => {
@@ -181,20 +189,22 @@ export function useDrawingController(options: Options): void {
       if (tool === 'select') return
       if (tool === 'hand' || tool === 'image') return
 
-      if (!requireEditableLayer()) return
+      if (!fogKind(tool) && !requireEditableLayer()) return
       const world = worldOf(pos)
 
-      if (tool === 'rect' || tool === 'ellipse' || (tool === 'area' && editor().areaMode === 'rect')) {
+      const fog = fogKind(tool)
+      if (tool === 'rect' || tool === 'ellipse' || (tool === 'area' && editor().areaMode === 'rect') || (fog && editor().areaMode !== 'polygon')) {
         press = {
           kind: 'box',
           shape: tool === 'ellipse' ? 'ellipse' : 'rect',
           area: tool === 'area',
+          fog,
           pointerId: e.pointerId,
           startScreen: pos,
           startWorld: world,
         }
         el.setPointerCapture?.(e.pointerId)
-      } else if (tool === 'area' && editor().areaMode === 'circle') {
+      } else if (tool === 'area' && editor().areaMode === 'circle' && !fog) {
         press = { kind: 'radius', pointerId: e.pointerId, centre: circleCentre(world, gridSnap(), isSnapBypass(e)) }
         el.setPointerCapture?.(e.pointerId)
       } else if (isPlaceTool(tool)) {
@@ -294,7 +304,8 @@ export function useDrawingController(options: Options): void {
           bypass: isSnapBypass(e),
           square: e.shiftKey,
         })
-        if (p.area) commitNewElement(buildAreaRect(box, editor().areaKind), { position: 'bottom' })
+        if (p.fog) addFogRegion(p.fog, rectRing(box.x, box.y, box.width, box.height))
+        else if (p.area) commitNewElement(buildAreaRect(box, editor().areaKind), { position: 'bottom' })
         else commitNewElement(p.shape === 'rect' ? buildRect(box, background()) : buildEllipse(box, background()))
       } else if (p.kind === 'radius') {
         clearDraft()

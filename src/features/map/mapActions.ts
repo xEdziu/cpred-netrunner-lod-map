@@ -104,10 +104,18 @@ export function dropEncounterEntries(scene: Scene, shouldDrop: (entry: Encounter
   }
 }
 
-/** Removes encounter entries that point at deleted tokens. */
+/**
+ * Removes encounter entries that point at deleted tokens and drops them from the tokens that
+ * count for player visibility (an emptied list falls back to "all player tokens").
+ */
 function dropEncounterRefs(scene: Scene, removedTokenIds: ReadonlySet<string>): void {
   if (removedTokenIds.size === 0) return
   dropEncounterEntries(scene, (e) => e.ref.kind === 'token' && removedTokenIds.has(e.ref.tokenId))
+  const fog = scene.reveal.fog
+  if (fog.sightTokenIds && fog.sightTokenIds.some((id) => removedTokenIds.has(id))) {
+    const kept = fog.sightTokenIds.filter((id) => !removedTokenIds.has(id))
+    fog.sightTokenIds = kept.length > 0 ? kept : null
+  }
 }
 
 /** Collects the token ids and image assets inside removed elements (descendants of groups included). */

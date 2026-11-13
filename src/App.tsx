@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useUndoRedoShortcuts } from '@/hooks/useUndoRedoShortcuts'
+import { useGmHost } from '@/features/presentation/useGmHost'
 import { useProjectStore } from '@/store/projectStore'
 import { useViewStore, type AppView } from '@/store/viewStore'
 
@@ -26,6 +27,7 @@ const triggerClass =
 
 export default function App() {
   useUndoRedoShortcuts()
+  useGmHost()
   const loading = useProjectStore((s) => s.status === 'loading')
   const view = useViewStore((s) => s.view)
   const setView = useViewStore((s) => s.setView)

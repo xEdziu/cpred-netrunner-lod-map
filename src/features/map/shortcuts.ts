@@ -62,7 +62,7 @@ export const TOOL_KEYS: Record<string, Tool> = {
 
 /** Tools that keep running after a placement; Esc leaves them before it clears the selection. */
 const isPlacingTool = (tool: Tool): boolean =>
-  tool === 'token' || tool === 'area' || tool === 'wall' || tool === 'device' || tool === 'accessPoint'
+  tool === 'token' || tool === 'area' || tool === 'wall' || tool === 'device' || tool === 'accessPoint' || tool === 'reveal' || tool === 'hide'
 
 const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
 const NON_TEXT_INPUTS = ['checkbox', 'radio', 'button', 'submit', 'reset', 'color', 'range', 'file']

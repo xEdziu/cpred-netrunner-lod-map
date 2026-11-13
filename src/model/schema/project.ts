@@ -202,6 +202,15 @@ function validateScene(
     }
   })
 
+  scene.reveal.fog.sightTokenIds?.forEach((tokenId, i) => {
+    if (!tokenIds.has(tokenId)) {
+      report(
+        [...basePath, 'reveal', 'fog', 'sightTokenIds', i],
+        `na mapie sceny nie ma żetonu "${tokenId}"`,
+      )
+    }
+  })
+
   // --- encounter ---
   const entriesPath = [...basePath, 'encounter', 'entries']
   const { entries } = scene.encounter

@@ -4,7 +4,10 @@ import { useLongPress, type MenuItem, type MenuPosition } from '@/components/con
 import { listArchetypes } from '@/model'
 import type { Scene } from '@/model'
 import { useProjectStore } from '@/store/projectStore'
-import { useEditorStore } from '../editorStore'
+import { Trash2 } from 'lucide-react'
+import { FOG_TOOLS, useEditorStore } from '../editorStore'
+import { removeFogRegion } from '../../presentation/fogActions'
+import { fogRegionAt } from '../../presentation/fogGeometry'
 import { screenToWorld, viewScale, type Point, type View } from '../geometry'
 import { encounterTokenIds } from '../../encounter/encounter'
 import { allElementIds, selectableIds } from '../selection'
@@ -83,6 +86,28 @@ export function useMapContextMenu(options: Options): { menu: OpenMenu | null; cl
     // ... then locked elements, which the canvas does not hit-test
     if (hit === null && !onTransformer) {
       hit = hitLockedElement(scene.map, world, LOCKED_HIT_TOLERANCE_PX / viewScale(view), editor.groupScope)
+    }
+
+    // a hand-drawn fog area (outlined only while a fog tool or the preview is on) has its own menu
+    if (hit === null && !onTransformer && (editor.playerView || FOG_TOOLS.includes(editor.tool))) {
+      const region = fogRegionAt(scene.reveal.fog, world.x, world.y)
+      if (region) {
+        last.current = { x: client.x, y: client.y, t: now }
+        setMenu({
+          position: { x: client.x, y: client.y },
+          ignoreSelectMs: viaTouch ? TOUCH_GUARD_MS : 0,
+          items: [
+            {
+              id: 'remove-fog-region',
+              label: region.kind === 'reveal' ? 'Usuń odsłonięcie' : 'Usuń zasłonięcie',
+              icon: Trash2,
+              destructive: true,
+              onSelect: () => void removeFogRegion(region.id),
+            },
+          ],
+        })
+        return
+      }
     }
 
     const existing = allElementIds(scene.map)

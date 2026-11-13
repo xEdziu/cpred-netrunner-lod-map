@@ -1,62 +1,11 @@
 import { useMemo } from 'react'
-import type Konva from 'konva'
-import { Layer, Line, Shape } from 'react-konva'
+import { Layer, Line } from 'react-konva'
 import type { TacticalMap } from '@/model'
-import { withAlpha } from '../canvasColors'
 import { useEditorStore } from '../editorStore'
-import {
-  NO_CONE_RANGE_M,
-  cachedSightRegions,
-  tokenObserver,
-  tokenSees,
-  type LosReport,
-  type SightRegions,
-  type SightToken,
-} from '../sight'
-import { COVER_YELLOW, polygonBox, strokeHatch, tracePolygon } from '../sight/draw'
+import { tokenSees, type LosReport, type SightToken } from '../sight'
+import { COVER_YELLOW } from '../sight/draw'
 import { useSceneSight } from '../sight/useSight'
 import type { ThemeColors } from '../useThemeColors'
-
-const FOG = 'rgba(8, 6, 6, 0.72)'
-const HUGE_M = 100000
-
-/**
- * Everything the player tokens do not see is darkened. One Shape on its own layer canvas: a dark
- * rectangle, the visible areas cut out of it (destination-out), cover zones hatched, and the areas
- * that are seen without any cover cut out once more so a hatch never lies over a clear view.
- */
-function drawFog(ctx: Konva.Context, regions: readonly SightRegions[], hatch: string): void {
-  const c = ctx._context
-  c.save()
-  c.fillStyle = FOG
-  c.fillRect(-HUGE_M, -HUGE_M, HUGE_M * 2, HUGE_M * 2)
-  c.globalCompositeOperation = 'destination-out'
-  c.fillStyle = '#000'
-  for (const r of regions) {
-    c.beginPath()
-    tracePolygon(c, r.outer)
-    c.fill()
-  }
-  c.globalCompositeOperation = 'source-over'
-  for (const r of regions) {
-    if (!r.partial) continue
-    c.save()
-    c.beginPath()
-    tracePolygon(c, r.outer)
-    tracePolygon(c, r.full)
-    c.clip('evenodd')
-    strokeHatch(c, polygonBox(r.outer), hatch, 0.06)
-    c.restore()
-  }
-  c.globalCompositeOperation = 'destination-out'
-  for (const r of regions) {
-    if (!r.partial) continue
-    c.beginPath()
-    tracePolygon(c, r.full)
-    c.fill()
-  }
-  c.restore()
-}
 
 interface LosLineProps {
   from: SightToken
@@ -117,20 +66,13 @@ interface SightOverlayProps {
   colors: ThemeColors
 }
 
-/** Above the elements: the „Widok graczy” fog preview and the line of sight between two selected tokens. */
+/**
+ * Above the elements: the line of sight between two selected tokens. (The „Podgląd: widok gracza”
+ * fog now comes from the real player state: see presentation/PreviewLayers.)
+ */
 export function SightOverlay({ map, colors }: SightOverlayProps) {
   const sight = useSceneSight(map)
-  const playerView = useEditorStore((s) => s.playerView)
   const selectedIds = useEditorStore((s) => s.selectedIds)
-
-  const fog = useMemo(() => {
-    if (!playerView) return null
-    return sight.tokens.flatMap((t) => {
-      if (t.side !== 'player') return []
-      const observer = tokenObserver(t, NO_CONE_RANGE_M)
-      return observer ? [cachedSightRegions(observer, sight.segments, sight.key)] : []
-    })
-  }, [playerView, sight])
 
   const pair = useMemo(() => {
     if (selectedIds.length !== 2) return null
@@ -142,7 +84,6 @@ export function SightOverlay({ map, colors }: SightOverlayProps) {
 
   return (
     <Layer listening={false}>
-      {fog && <Shape listening={false} sceneFunc={(ctx) => drawFog(ctx, fog, withAlpha(COVER_YELLOW, 0.9))} />}
       {pair &&
         (pair.ab.result === pair.ba.result ? (
           <LosLine from={pair.a} to={pair.b} report={pair.ab} colors={colors} offset={0} />

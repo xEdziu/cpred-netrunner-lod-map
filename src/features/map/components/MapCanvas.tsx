@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import Konva from 'konva'
-import { Layer, Stage } from 'react-konva'
+import { Group, Layer, Stage } from 'react-konva'
 import type { ArchetypeSource, Project, Scene } from '@/model'
 import { canvasInk } from '../canvasColors'
 import { useEditorStore } from '../editorStore'
@@ -37,6 +37,11 @@ import { ContextMenuHost } from '@/components/context-menu'
 import { useMapContextMenu } from '../contextMenu/useMapContextMenu'
 import { activeTokenId, encounterTokenIds } from '../../encounter/encounter'
 import { focusNetSelectionOnMap } from '../../links/linkNav'
+import { getGmHost, presentedSceneId, GM_PEER } from '../../presentation/gmHost'
+import { PresenceLayer } from '../../presentation/PresenceLayer'
+import { PreviewLayers } from '../../presentation/PreviewLayers'
+import { usePresentationStore } from '../../presentation/presentationStore'
+import { usePointerPresence } from '../../presentation/usePointerPresence'
 
 // Touch drags (pinch, two-finger pan) keep producing events outside the dragged node.
 Konva.hitOnDragEnabled = true
@@ -54,10 +59,15 @@ interface SceneLayersProps {
   elementsLayerRef: RefObject<Konva.Layer | null>
   /** Groups the editor is inside (everything else is dimmed). */
   scope: readonly string[]
+  /** Overlay preview of the player view: elements hidden from the players are drawn faint. */
+  dimHidden: boolean
 }
 
+/** Opacity of elements hidden from the players while the overlay preview is on. */
+const HIDDEN_FROM_PLAYERS_OPACITY = 0.35
+
 /** Grid layer + element layer; memoised so zoom/pan label updates never re-render elements. */
-const SceneLayers = memo(function SceneLayers({ map, encounter, assets, archetypes, colors, fontKey, elementsLayerRef, scope }: SceneLayersProps) {
+const SceneLayers = memo(function SceneLayers({ map, encounter, assets, archetypes, colors, fontKey, elementsLayerRef, scope, dimHidden }: SceneLayersProps) {
   const inCombat = useMemo(() => encounterTokenIds({ encounter } as Scene), [encounter])
   const activeToken = useMemo(() => activeTokenId({ encounter } as Scene), [encounter])
   const sightActive = useMemo(() => occluderSegments(map).length > 0, [map])
@@ -73,7 +83,8 @@ const SceneLayers = memo(function SceneLayers({ map, encounter, assets, archetyp
         {map.layers
           .filter((layer) => layer.visible)
           .flatMap((layer) =>
-            layer.elements.map((el) => (
+            layer.elements.map((el) => {
+              const node = (
               <ElementNode
                 key={el.id}
                 element={el}
@@ -86,7 +97,15 @@ const SceneLayers = memo(function SceneLayers({ map, encounter, assets, archetyp
                 assetDataUrl={el.type === 'image' ? assets[el.assetId]?.dataUrl : undefined}
                 tree={tree}
               />
-            )),
+              )
+              return dimHidden && el.hiddenFromPlayers ? (
+                <Group key={el.id} opacity={HIDDEN_FROM_PLAYERS_OPACITY}>
+                  {node}
+                </Group>
+              ) : (
+                node
+              )
+            }),
           )}
       </Layer>
       <AccessPointRanges map={map} colors={colors} />
@@ -127,6 +146,9 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
   const tool = useEditorStore((s) => s.tool)
   const selectedIds = useEditorStore((s) => s.selectedIds)
   const groupScope = useEditorStore((s) => s.groupScope)
+  const previewOn = useEditorStore((s) => s.playerView)
+  const previewMode = usePresentationStore((s) => s.previewMode)
+  const dimHidden = previewOn && previewMode === 'overlay'
   const elementsLayerRef = useRef<Konva.Layer>(null)
   const selectionLayerRef = useRef<Konva.Layer>(null)
   const transformerRef = useRef<Konva.Transformer>(null)
@@ -223,6 +245,16 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
     applyView(fitView(contentBBox(scene.map), size))
     flushCommit()
   }
+  // the GM's own cursor / laser for the players (before the pointer hooks below: it swallows the laser's pointer)
+  usePointerPresence({
+    containerRef,
+    getView,
+    getSender: () => (sceneRef.current.id === presentedSceneId() ? (getGmHost()?.sender ?? null) : null),
+    self: GM_PEER,
+    sceneId: scene.id,
+    isLaserToggled: () => usePresentationStore.getState().laserOn,
+    isLaserKey: (e) => e.code === 'KeyL' && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey,
+  })
   // before the other pointer hooks: the long-press must see pointerdown first
   const { menu, close: closeMenu } = useMapContextMenu({
     containerRef,
@@ -314,9 +346,10 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
         fontKey={fontKey}
         elementsLayerRef={elementsLayerRef}
         scope={groupScope}
+        dimHidden={dimHidden}
       />
     ),
-    [scene.map, scene.encounter, assets, archetypes, colors, fontKey, groupScope],
+    [scene.map, scene.encounter, assets, archetypes, colors, fontKey, groupScope, dimHidden],
   )
 
   return (
@@ -328,6 +361,8 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
       {size && (
         <Stage ref={stageRef} width={size.width} height={size.height}>
           {layers}
+          <PreviewLayers scene={scene} colors={colors} />
+          <PresenceLayer selfId={GM_PEER.id} sceneId={scene.id} showViewports />
           <SelectionLayer
             layerRef={selectionLayerRef}
             elementsLayerRef={elementsLayerRef}
