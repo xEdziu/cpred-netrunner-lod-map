@@ -20,6 +20,10 @@ export default defineConfig([
     },
   },
   {
+    files: ['server/**/*.ts', 'vite.config.ts'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     // shadcn/ui generated components export variants alongside components
     files: ['src/components/ui/**/*.{ts,tsx}'],
     rules: { 'react-refresh/only-export-components': 'off' },

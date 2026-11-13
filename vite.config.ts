@@ -12,7 +12,14 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  server: { host: true },
+  server: {
+    host: true,
+    // `npm run relay` (port 8787) provides the WebSocket relay and /api/info in dev.
+    proxy: {
+      '/ws': { target: 'ws://localhost:8787', ws: true },
+      '/api': 'http://localhost:8787',
+    },
+  },
   preview: { host: true },
   test: {
     environment: 'jsdom',
