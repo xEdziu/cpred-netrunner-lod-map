@@ -144,7 +144,7 @@ function SaveBody({ token, onClose }: { token: TokenElement; onClose: () => void
             <CheckField
               key={key}
               compact
-              label={`${DEFAULTS_KEY_LABELS[key]} (${describeDefault(key, all[key])})`}
+              label={`${DEFAULTS_KEY_LABELS[key]} (${describeDefault(key, all[key], all)})`}
               checked={keys.has(key)}
               onChange={(on) => toggle(key, on)}
             />

@@ -4,31 +4,20 @@ import { Circle, Group, Line, Rect, Shape, Text } from 'react-konva'
 import type { AreaElement } from '@/model'
 import { withAlpha } from '../canvasColors'
 import { hatchLines } from '../areas'
-import { TEXT_SUPER, type BBox } from '../geometry'
+import { TEXT_SUPER } from '../geometry'
+import {
+  AREA_HATCH_STROKE_M as HATCH_STROKE_M,
+  AREA_LABEL_GAP_M as LABEL_GAP,
+  AREA_LABEL_SIZE_M as LABEL_SIZE_M,
+  AREA_STROKE_M as STROKE_M,
+  areaLocalBox,
+  FONT_FAMILY,
+  RANGE_DASH,
+} from '../renderStyle'
 import type { ThemeColors } from '../useThemeColors'
 
-const FONT_FAMILY = "'Jost Variable', Jost, sans-serif"
 /** Minimum hit width (metres) so thin outlines stay easy to pick. */
 const HIT_WIDTH = 0.4
-const STROKE_M = 0.1
-const HATCH_STROKE_M = 0.05
-const LABEL_SIZE_M = 0.4
-
-function localBox(g: AreaElement['geometry']): BBox {
-  if (g.shape === 'rect') return { minX: 0, minY: 0, maxX: g.width, maxY: g.height }
-  if (g.shape === 'circle') return { minX: -g.radius, minY: -g.radius, maxX: g.radius, maxY: g.radius }
-  let minX = Infinity
-  let minY = Infinity
-  let maxX = -Infinity
-  let maxY = -Infinity
-  for (let i = 0; i + 1 < g.points.length; i += 2) {
-    minX = Math.min(minX, g.points[i])
-    maxX = Math.max(maxX, g.points[i])
-    minY = Math.min(minY, g.points[i + 1])
-    maxY = Math.max(maxY, g.points[i + 1])
-  }
-  return { minX, minY, maxX, maxY }
-}
 
 /** Fill/outline primitive of the area geometry. */
 function Primitive({ g, ...props }: { g: AreaElement['geometry'] } & Record<string, unknown>) {
@@ -51,7 +40,7 @@ interface AreaNodeProps {
 export function AreaNode({ element, colors, fontKey, interactive }: AreaNodeProps) {
   const g = element.geometry
   const { color, pattern } = element
-  const box = useMemo(() => localBox(g), [g])
+  const box = useMemo(() => areaLocalBox(g), [g])
   const lines = useMemo(() => (pattern === 'hatched' ? hatchLines(box) : []), [box, pattern])
   const clipFunc = (ctx: Konva.Context) => {
     if (g.shape === 'rect') {
@@ -107,7 +96,7 @@ export function AreaNode({ element, colors, fontKey, interactive }: AreaNodeProp
         stroke={color}
         strokeWidth={STROKE_M}
         hitStrokeWidth={HIT_WIDTH}
-        dash={dashed ? [0.5, 0.35] : undefined}
+        dash={dashed ? [...RANGE_DASH] : undefined}
         // an (almost) transparent fill makes the whole interior pickable
         fill={filled ? 'rgba(0,0,0,0.01)' : undefined}
         perfectDrawEnabled={false}
@@ -128,5 +117,3 @@ export function AreaNode({ element, colors, fontKey, interactive }: AreaNodeProp
     </Group>
   )
 }
-
-const LABEL_GAP = 0.12

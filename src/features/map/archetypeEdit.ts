@@ -1,4 +1,4 @@
-import { TOKEN_SIDE_NAMES } from '@/model'
+import { STANCE_HEIGHT_M, STANCE_LABELS, TOKEN_SIDE_NAMES, formatMeters } from '@/model'
 import type { ArchetypeDefaults, ArchetypeOverride, TokenArchetype, TokenElement } from '@/model'
 
 /** Editable look of an archetype (the form state of the manage dialog). */
@@ -11,10 +11,10 @@ export interface ArchetypeDraft {
   defaults?: ArchetypeDefaults
 }
 
-/** Defaults editable in the archetype dialog (stance / eye height are data-only for now, e.g. the drone). */
-export type DefaultsKey = Exclude<keyof ArchetypeDefaults, 'stance' | 'eyeHeightM'>
+/** Defaults editable in the archetype dialog (`stance` carries `eyeHeightM` along). */
+export type DefaultsKey = Exclude<keyof ArchetypeDefaults, 'eyeHeightM'>
 
-export const DEFAULTS_KEYS: readonly DefaultsKey[] = ['side', 'color', 'size', 'vision', 'hpMax', 'reflexes', 'notes']
+export const DEFAULTS_KEYS: readonly DefaultsKey[] = ['side', 'color', 'size', 'vision', 'stance', 'hpMax', 'reflexes', 'notes']
 
 /** Polish names of the default settings (checkbox labels, change lists). */
 export const DEFAULTS_KEY_LABELS: Record<DefaultsKey, string> = {
@@ -22,6 +22,7 @@ export const DEFAULTS_KEY_LABELS: Record<DefaultsKey, string> = {
   color: 'Kolor',
   size: 'Rozmiar',
   vision: 'Pole widzenia',
+  stance: 'Postawa',
   hpMax: 'PW maks.',
   reflexes: 'REF',
   notes: 'Notatki',
@@ -63,6 +64,10 @@ export function overrideFromDraft(
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
 
+/** Stance defaults of two sets are equal (stance + eye height together). */
+const sameStance = (a: ArchetypeDefaults, b: ArchetypeDefaults): boolean =>
+  same(a.stance, b.stance) && same(a.stance === 'custom' ? a.eyeHeightM : null, b.stance === 'custom' ? b.eyeHeightM : null)
+
 /**
  * Defaults override that turns the built-in `base` into `wanted`: changed keys are stored, a key
  * of `base` that `wanted` lacks is masked with null when its type allows it.
@@ -70,6 +75,18 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === 
 export function defaultsOverride(base: ArchetypeDefaults, wanted: ArchetypeDefaults): ArchetypeDefaults {
   const out: Record<string, unknown> = {}
   for (const key of DEFAULTS_KEYS) {
+    if (key === 'stance') {
+      if (sameStance(base, wanted)) continue
+      if (wanted.stance !== undefined) {
+        out.stance = wanted.stance
+        out.eyeHeightM = wanted.stance === 'custom' ? (wanted.eyeHeightM ?? null) : null
+      } else if (base.stance !== undefined) {
+        // stance cannot be null: mask a built-in one with the plain default
+        out.stance = 'standing'
+        out.eyeHeightM = null
+      }
+      continue
+    }
     if (wanted[key] !== undefined) {
       if (!same(wanted[key], base[key])) out[key] = wanted[key]
     } else if (base[key] !== undefined && NULLABLE_KEYS.includes(key)) out[key] = null
@@ -94,6 +111,12 @@ export function defaultsFromToken(token: TokenElement, keys: readonly DefaultsKe
       case 'vision':
         out.vision = token.vision ? { ...token.vision } : null
         break
+      case 'stance':
+        if (token.stance !== 'standing') {
+          out.stance = token.stance
+          if (token.stance === 'custom') out.eyeHeightM = token.eyeHeightM ?? STANCE_HEIGHT_M.standing
+        }
+        break
       case 'hpMax':
         out.hpMax = token.hp.max
         break
@@ -115,9 +138,14 @@ export function archetypeNameFromLabel(label: string): string {
 }
 
 /** Short human-readable value of one default setting. */
-export function describeDefault(key: DefaultsKey, value: unknown): string {
-  if (value === undefined || value === null) return 'brak'
+export function describeDefault(key: DefaultsKey, value: unknown, defaults?: ArchetypeDefaults): string {
+  if (value === undefined || value === null) return key === 'stance' ? STANCE_LABELS.standing : 'brak'
   switch (key) {
+    case 'stance': {
+      const stance = value as keyof typeof STANCE_LABELS
+      if (stance !== 'custom') return STANCE_LABELS[stance]
+      return `${STANCE_LABELS.custom} (${formatMeters(defaults?.eyeHeightM ?? STANCE_HEIGHT_M.standing)})`
+    }
     case 'side':
       return TOKEN_SIDE_NAMES[value as keyof typeof TOKEN_SIDE_NAMES]
     case 'size':
@@ -137,8 +165,10 @@ export function describeDefault(key: DefaultsKey, value: unknown): string {
 export function describeDefaultsChanges(before: ArchetypeDefaults, after: ArchetypeDefaults): string[] {
   const out: string[] = []
   for (const key of DEFAULTS_KEYS) {
-    if (same(before[key], after[key])) continue
-    out.push(`${DEFAULTS_KEY_LABELS[key]}: ${describeDefault(key, before[key])} → ${describeDefault(key, after[key])}`)
+    if (key === 'stance' ? sameStance(before, after) : same(before[key], after[key])) continue
+    out.push(
+      `${DEFAULTS_KEY_LABELS[key]}: ${describeDefault(key, before[key], before)} → ${describeDefault(key, after[key], after)}`,
+    )
   }
   return out
 }

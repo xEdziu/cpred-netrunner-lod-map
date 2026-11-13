@@ -5,6 +5,7 @@ import {
   Download,
   FilePlus,
   FolderOpen,
+  ImageDown,
   Menu,
   Pencil,
   Plus,
@@ -33,6 +34,8 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { ExportDialog } from '@/features/export/ExportDialog'
+import { useExportStore } from '@/features/export/exportStore'
 import { downloadTextFile } from '@/lib/download'
 import { parseProjectText, projectFileName, serializeProject } from '@/model'
 import type { Project } from '@/model'
@@ -212,6 +215,9 @@ function ProjectHeaderBar({ project }: ProjectHeaderBarProps) {
               <DropdownMenuItem onSelect={exportProject}>
                 <Download /> Eksportuj do pliku
               </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => useExportStore.getState().openDialog()}>
+                <ImageDown /> Eksport graficzny…
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -285,6 +291,13 @@ function ProjectHeaderBar({ project }: ProjectHeaderBarProps) {
               <Button variant="outline" className={sheetButton} onClick={() => runFromSheet(exportProject)}>
                 <Download /> Eksportuj do pliku
               </Button>
+              <Button
+                variant="outline"
+                className={sheetButton}
+                onClick={() => runFromSheet(() => useExportStore.getState().openDialog())}
+              >
+                <ImageDown /> Eksport graficzny…
+              </Button>
             </Section>
           </div>
         </SheetContent>
@@ -301,6 +314,7 @@ function ProjectHeaderBar({ project }: ProjectHeaderBarProps) {
         onChange={(e) => void onFileChosen(e)}
       />
       <ProjectsDialog open={projectsOpen} onOpenChange={setProjectsOpen} />
+      <ExportDialog />
       <ImportErrorDialog errors={importErrors} onClose={() => setImportErrors(null)} />
       <RenameSceneDialog
         scene={renamingScene}

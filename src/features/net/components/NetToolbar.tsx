@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
-import { Coins, Dices, PanelRight } from 'lucide-react'
+import { Coins, Dices, ImageDown, PanelRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useExportStore } from '@/features/export/exportStore'
 import { cn } from '@/lib/utils'
 import { DIFFICULTIES, DIFFICULTY_DV, DIFFICULTY_LABELS, FLOOR_CONTENT_LABELS } from '@/model'
 import type { Card, Difficulty, FloorContentType, NetArchitecture } from '@/model'
@@ -116,6 +117,15 @@ export function NetToolbar({ net, cards, showPanelToggle }: NetToolbarProps) {
           <CostBreakdown net={net} cards={cards} />
         </PopoverContent>
       </Popover>
+      <Button
+        variant="ghost"
+        className="pointer-coarse:h-11"
+        disabled={count === 0}
+        onClick={() => useExportStore.getState().openDialog({ view: 'net' })}
+      >
+        <ImageDown data-icon="inline-start" />
+        Eksportuj obraz…
+      </Button>
       {showPanelToggle && (
         <Button
           variant={panelOpen ? 'default' : 'ghost'}

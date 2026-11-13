@@ -56,6 +56,24 @@ describe('defaults helpers', () => {
     expect(defaultsFromToken(t, ['hpMax', 'side'])).toEqual({ hpMax: 30, side: 'player' })
     expect(defaultsFromToken(createToken('enemy'))).not.toHaveProperty('notes')
   })
+  it('captures stance and eye height only when non-default', () => {
+    expect(defaultsFromToken(createToken('enemy'))).not.toHaveProperty('stance')
+    expect(defaultsFromToken(createToken('enemy', { stance: 'prone' }))).toMatchObject({ stance: 'prone' })
+    expect(defaultsFromToken(createToken('enemy', { stance: 'prone' }))).not.toHaveProperty('eyeHeightM')
+    expect(defaultsFromToken(createToken('enemy', { stance: 'custom', eyeHeightM: 2.5 }))).toMatchObject({
+      stance: 'custom',
+      eyeHeightM: 2.5,
+    })
+    expect(defaultsFromToken(createToken('enemy', { stance: 'prone' }), ['hpMax'])).not.toHaveProperty('stance')
+  })
+  it('lists stance changes and masks a built-in stance', () => {
+    expect(describeDefaultsChanges({}, { stance: 'custom', eyeHeightM: 3 })).toEqual([
+      'Postawa: Stoi → Własna wysokość (3 m)',
+    ])
+    expect(defaultsOverride({ stance: 'custom', eyeHeightM: 3 }, { stance: 'custom', eyeHeightM: 3 })).toEqual({})
+    expect(defaultsOverride({ stance: 'custom', eyeHeightM: 3 }, {})).toEqual({ stance: 'standing', eyeHeightM: null })
+    expect(defaultsOverride({}, { stance: 'crouching' })).toEqual({ stance: 'crouching', eyeHeightM: null })
+  })
   it('derives the archetype name from a label by dropping the trailing number', () => {
     expect(archetypeNameFromLabel('Vex 2')).toBe('Vex')
     expect(archetypeNameFromLabel('Ochroniarz Arasaki')).toBe('Ochroniarz Arasaki')
