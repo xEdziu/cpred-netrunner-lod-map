@@ -42,6 +42,7 @@ import { ProjectNameField } from './ProjectNameField'
 import { ProjectsDialog } from './ProjectsDialog'
 import { SaveStatus } from './SaveStatus'
 import { DeleteSceneDialog, RenameSceneDialog } from './SceneDialogs'
+import { PresentationButton } from '@/features/presentation/PresentationPanel'
 import { ThemeToggle } from './ThemeToggle'
 
 const headerButton =
@@ -223,6 +224,7 @@ function ProjectHeaderBar({ project }: ProjectHeaderBarProps) {
         >
           <Menu />
         </Button>
+        <PresentationButton />
         <ThemeToggle />
       </div>
 

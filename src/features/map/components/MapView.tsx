@@ -10,6 +10,8 @@ import { useEditorSync } from '../useEditorSync'
 import { ArchetypeManagerDialog } from './ArchetypeManagerDialog'
 import { useArchetypeSource } from '../useArchetypes'
 import { SaveArchetypeDialog, UpdateArchetypeDialog } from './TokenArchetypeDialogs'
+import { FullPreview } from '../../presentation/FullPreview'
+import { usePresentationStore } from '../../presentation/presentationStore'
 import { MapCanvas } from './MapCanvas'
 import { Toolbar } from './Toolbar'
 
@@ -20,6 +22,9 @@ export function MapView() {
   const isMd = useMediaQuery('(min-width: 768px)')
   const panelOpen = useEditorStore((s) => s.panelOpen)
   const setPanelOpen = useEditorStore((s) => s.setPanelOpen)
+  const previewOn = useEditorStore((s) => s.playerView)
+  const previewMode = usePresentationStore((s) => s.previewMode)
+  const fullPreview = previewOn && previewMode === 'full'
 
   const archetypes = useArchetypeSource()
   useEditorSync(project)
@@ -35,7 +40,11 @@ export function MapView() {
       <DamageDialog />
       <AddToLibraryDialog />
       <div className="relative min-h-0 min-w-0 flex-1">
-        <MapCanvas scene={scene} assets={project.assets} archetypes={archetypes} />
+        {fullPreview ? (
+          <FullPreview />
+        ) : (
+          <MapCanvas scene={scene} assets={project.assets} archetypes={archetypes} />
+        )}
       </div>
       {isLg ? (
         <aside aria-label="Panel mapy" className="w-80 shrink-0 border-l bg-card">

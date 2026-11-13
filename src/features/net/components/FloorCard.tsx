@@ -15,6 +15,8 @@ interface FloorCardProps {
   selected: boolean
   selectedContentId: string | null
   revealed: boolean
+  /** „Podgląd: widok gracza” is on and the players do not see this floor: dimmed, with a badge. */
+  previewHidden?: boolean
   lobby: boolean
   bottom: boolean
   hints: readonly NetHint[]
@@ -36,6 +38,7 @@ export function FloorCard({
   selected,
   selectedContentId,
   revealed,
+  previewHidden = false,
   lobby,
   bottom,
   hints,
@@ -58,6 +61,7 @@ export function FloorCard({
         'absolute flex flex-col border bg-card text-card-foreground',
         selected ? 'z-10 border-primary outline-2 outline-primary' : 'border-border',
         dragOver && 'outline-2 outline-net',
+        previewHidden && 'opacity-45',
       )}
       style={{ left: placed.x, top: placed.y, width: placed.width, height: placed.height }}
       onDragOver={(e) => {
@@ -89,6 +93,11 @@ export function FloorCard({
         <span className="font-heading text-sm tracking-wide uppercase">Piętro {placed.label}</span>
         {lobby && <span className={cn(TAG, 'border border-current text-foreground')}>Lobby</span>}
         {bottom && <span className={cn(TAG, 'bg-foreground text-background')}>Dno</span>}
+        {previewHidden && (
+          <span className={cn(TAG, 'border border-current text-foreground')} data-testid="floor-preview-hidden">
+            ukryte
+          </span>
+        )}
         <span className="ml-auto flex items-center gap-1.5">
           {hints.length > 0 && (
             <span

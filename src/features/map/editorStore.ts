@@ -18,9 +18,14 @@ export type Tool =
   | 'wall'
   | 'device'
   | 'accessPoint'
+  | 'reveal'
+  | 'hide'
 
 /** Tools that create content by drawing on the canvas. */
-export const DRAWING_TOOLS: readonly Tool[] = ['rect', 'ellipse', 'line', 'pen', 'text', 'token', 'area', 'wall', 'device', 'accessPoint']
+export const DRAWING_TOOLS: readonly Tool[] = ['rect', 'ellipse', 'line', 'pen', 'text', 'token', 'area', 'wall', 'device', 'accessPoint', 'reveal', 'hide']
+
+/** The fog tools: they draw areas the players see / do not see (not map elements). */
+export const FOG_TOOLS: readonly Tool[] = ['reveal', 'hide']
 export type PanelTab = 'properties' | 'layers' | 'combat' | 'library'
 
 /** One-shot request to centre the map on a world point (e.g. clicking a tracker row). */

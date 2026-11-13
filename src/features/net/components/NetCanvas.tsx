@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import type { Card, Scene } from '@/model'
 import { linkCounts } from '../../links/links'
+import { useEditorStore } from '../../map/editorStore'
 import { ZoomControls } from '../../map/components/ZoomControls'
 import { bottomFloorId, buildTree, isLobbyFloor } from '../netTree'
 import type { NetHint } from '../netHints'
@@ -71,6 +72,7 @@ export function NetCanvas({
   const byId = useMemo(() => new Map(placed.floors.map((p) => [p.id, p])), [placed])
   const floorById = useMemo(() => new Map(scene.net.floors.map((f) => [f.id, f])), [scene.net])
   const revealed = useMemo(() => new Set(scene.reveal.floorIds), [scene.reveal.floorIds])
+  const previewOn = useEditorStore((s) => s.playerView)
   const hintsByFloor = useMemo(() => {
     const map = new Map<string, NetHint[]>()
     for (const h of hints) {
@@ -367,6 +369,7 @@ export function NetCanvas({
                     selected={p.id === selectedFloorId}
                     selectedContentId={selectedContentId}
                     revealed={revealed.has(p.id)}
+                    previewHidden={previewOn && !revealed.has(p.id)}
                     lobby={isLobbyFloor(tree, p.id)}
                     bottom={p.id === bottomId}
                     hints={hintsByFloor.get(p.id) ?? []}

@@ -3,6 +3,8 @@ import {
   BrickWall,
   Cctv,
   Circle,
+  Eye,
+  EyeOff,
   Hand,
   ImagePlus,
   MousePointer2,
@@ -24,12 +26,13 @@ import { cn } from '@/lib/utils'
 import { useEditorStore, type Tool } from '../editorStore'
 import { PanelToggleButton } from '../panels/MapSidePanel'
 import { chooseTool } from '../toolActions'
+import { FogFlyoutBody } from '../../presentation/FogFlyout'
 import { AccessPointFlyoutBody, AreaFlyoutBody, DeviceFlyoutBody, TokenFlyoutBody, WallFlyoutBody } from './ToolFlyouts'
 
 interface ToolDef {
   tool: Tool
   label: string
-  shortcut: string
+  shortcut?: string
   Icon: LucideIcon
 }
 
@@ -47,19 +50,23 @@ const TOOLS: readonly ToolDef[] = [
   { tool: 'device', label: 'Urządzenie', shortcut: 'D', Icon: Cctv },
   { tool: 'accessPoint', label: 'Punkt dostępu', shortcut: 'U', Icon: RadioTower },
   { tool: 'image', label: 'Obraz', shortcut: 'I', Icon: ImagePlus },
+  { tool: 'reveal', label: 'Odsłoń obszar', Icon: Eye },
+  { tool: 'hide', label: 'Zasłoń obszar', Icon: EyeOff },
 ]
 
 /** Tools with a flyout (archetype / area options) next to the button. */
-type FlyoutTool = 'token' | 'area' | 'wall' | 'device' | 'accessPoint'
+type FlyoutTool = 'token' | 'area' | 'wall' | 'device' | 'accessPoint' | 'reveal' | 'hide'
 const FLYOUT_TITLES: Record<FlyoutTool, string> = {
   token: 'Token',
   area: 'Obszar',
   wall: 'Ściana',
   device: 'Urządzenie',
   accessPoint: 'Punkt dostępu',
+  reveal: 'Odsłoń obszar',
+  hide: 'Zasłoń obszar',
 }
 const isFlyoutTool = (tool: Tool): tool is FlyoutTool =>
-  tool === 'token' || tool === 'area' || tool === 'wall' || tool === 'device' || tool === 'accessPoint'
+  tool === 'token' || tool === 'area' || tool === 'wall' || tool === 'device' || tool === 'accessPoint' || tool === 'reveal' || tool === 'hide'
 
 const BUTTON = 'size-10 shrink-0 pointer-coarse:size-11'
 
@@ -91,6 +98,8 @@ export function Toolbar() {
       <DeviceFlyoutBody onDone={() => setFlyout(null)} />
     ) : id === 'accessPoint' ? (
       <AccessPointFlyoutBody onDone={() => setFlyout(null)} />
+    ) : id === 'reveal' || id === 'hide' ? (
+      <FogFlyoutBody onDone={() => setFlyout(null)} />
     ) : (
       <AreaFlyoutBody onDone={() => setFlyout(null)} />
     )
@@ -107,6 +116,7 @@ export function Toolbar() {
         <div className="mx-auto flex w-max gap-1 md:mx-0 md:min-h-full md:w-auto md:flex-col">
           {TOOLS.map(({ tool: id, label, shortcut, Icon }) => {
             const active = tool === id
+            const fogGroupStart = id === 'reveal'
             const hasFlyout = isFlyoutTool(id)
             const button = (
               <Tooltip>
@@ -126,14 +136,23 @@ export function Toolbar() {
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side={isMd ? 'right' : 'top'}>
-                  {label} ({shortcut})
+                  {shortcut ? `${label} (${shortcut})` : label}
                 </TooltipContent>
               </Tooltip>
             )
-            if (!hasFlyout) return <span key={id} className="contents">{button}</span>
+            const divider = fogGroupStart ? (
+              <div
+                role="separator"
+                aria-label="Mgła"
+                title="Mgła: co widzą gracze"
+                className="mx-1 w-px shrink-0 self-stretch bg-border md:mx-0 md:my-1 md:h-px md:w-auto md:self-auto"
+              />
+            ) : null
+            if (!hasFlyout) return <span key={id} className="contents">{divider}{button}</span>
             const fid: FlyoutTool = id as FlyoutTool
             return (
               <div key={id} className="contents">
+                {divider}
                 {isMd ? (
                   <Popover open={flyout === fid} onOpenChange={(o) => !o && setFlyout((f) => (f === fid ? null : f))}>
                     <PopoverAnchor asChild>
