@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useUndoRedoShortcuts } from '@/hooks/useUndoRedoShortcuts'
+import { HelpDialog } from '@/features/help/HelpDialog'
 import { useGmHost } from '@/features/presentation/useGmHost'
 import { useProjectStore } from '@/store/projectStore'
 import { useViewStore, type AppView } from '@/store/viewStore'
@@ -92,6 +93,7 @@ export default function App() {
         </Tabs>
         )}
       </div>
+      <HelpDialog />
       <Toaster position="bottom-center" />
     </TooltipProvider>
   )

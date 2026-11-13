@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   BrickWall,
   Cctv,
@@ -70,11 +70,48 @@ const isFlyoutTool = (tool: Tool): tool is FlyoutTool =>
 
 const BUTTON = 'size-10 shrink-0 pointer-coarse:size-11'
 
-/** Tool column (md+) / bottom bar (phone). „Obraz” is an action: it opens the file picker. */
+/** Related tools share one button on desktop; its flyout lists them, the button shows the active one. */
+type GroupId = 'shapes' | 'net' | 'fog'
+interface GroupDef {
+  id: GroupId
+  label: string
+  tools: readonly Tool[]
+}
+const GROUPS: readonly GroupDef[] = [
+  { id: 'shapes', label: 'Kształty', tools: ['rect', 'ellipse', 'line', 'pen'] },
+  { id: 'net', label: 'NET', tools: ['device', 'accessPoint'] },
+  { id: 'fog', label: 'Mgła: odsłoń / zasłoń', tools: ['reveal', 'hide'] },
+]
+const GROUP_BY_ID = Object.fromEntries(GROUPS.map((g) => [g.id, g])) as Record<GroupId, GroupDef>
+const TOOL_BY_ID = Object.fromEntries(TOOLS.map((t) => [t.tool, t])) as Record<Tool, ToolDef>
+
+type DesktopItem = { kind: 'tool'; tool: Tool } | { kind: 'group'; group: GroupId } | { kind: 'divider' }
+const DESKTOP_ITEMS: readonly DesktopItem[] = [
+  { kind: 'tool', tool: 'select' },
+  { kind: 'tool', tool: 'hand' },
+  { kind: 'group', group: 'shapes' },
+  { kind: 'tool', tool: 'text' },
+  { kind: 'tool', tool: 'token' },
+  { kind: 'tool', tool: 'area' },
+  { kind: 'tool', tool: 'wall' },
+  { kind: 'group', group: 'net' },
+  { kind: 'tool', tool: 'image' },
+  { kind: 'divider' },
+  { kind: 'group', group: 'fog' },
+]
+
+const GROUP_ROW =
+  'flex min-h-9 w-full items-center gap-2 border border-transparent px-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11'
+
+/** Tool column (md+) / bottom bar (phone). "Obraz" is an action: it opens the file picker. */
 export function Toolbar() {
   const tool = useEditorStore((s) => s.tool)
   const isMd = useMediaQuery('(min-width: 768px)')
-  const [flyout, setFlyout] = useState<FlyoutTool | null>(null)
+  /** Open flyout: a tool id (token, area…) or a group id (desktop). */
+  const [flyout, setFlyout] = useState<string | null>(null)
+  const [lastInGroup, setLastInGroup] = useState<Partial<Record<GroupId, Tool>>>({})
+
+  const phoneFlyout = flyout !== null && isFlyoutTool(flyout as Tool) ? (flyout as FlyoutTool) : null
 
   const press = (id: Tool) => {
     if (isFlyoutTool(id)) {
@@ -87,6 +124,21 @@ export function Toolbar() {
     }
     setFlyout(null)
     chooseTool(id)
+  }
+
+  const pressGroup = (g: GroupDef) => {
+    const inGroup = g.tools.includes(tool)
+    if (!inGroup) {
+      chooseTool(lastInGroup[g.id] ?? g.tools[0])
+      setFlyout(g.id)
+    } else setFlyout((f) => (f === g.id ? null : g.id))
+  }
+
+  const pickInGroup = (g: GroupDef, id: Tool) => {
+    chooseTool(id)
+    setLastInGroup((l) => ({ ...l, [g.id]: id }))
+    // net and fog keep the flyout open: the options of the picked tool follow
+    if (g.id === 'shapes') setFlyout(null)
   }
 
   const body = (id: FlyoutTool) =>
@@ -104,6 +156,134 @@ export function Toolbar() {
       <AreaFlyoutBody onDone={() => setFlyout(null)} />
     )
 
+  const groupBody = (g: GroupDef) => (
+    <div className="flex flex-col gap-2" data-testid={`group-flyout-${g.id}`}>
+      <p className="px-1 font-heading text-sm tracking-wide text-muted-foreground uppercase">{g.label}</p>
+      <div role="group" aria-label={g.label} className="flex flex-col">
+        {g.tools.map((id) => {
+          const { label, shortcut, Icon } = TOOL_BY_ID[id]
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={tool === id}
+              aria-keyshortcuts={shortcut}
+              onClick={() => pickInGroup(g, id)}
+              className={cn(GROUP_ROW, tool === id && 'border-primary bg-accent text-accent-foreground')}
+            >
+              <Icon className="size-4 shrink-0" />
+              <span className="flex-1">{label}</span>
+              {shortcut && <kbd className="font-mono text-xs text-muted-foreground">{shortcut}</kbd>}
+            </button>
+          )
+        })}
+      </div>
+      {g.tools.includes(tool) && isFlyoutTool(tool) && g.id !== 'shapes' && body(tool)}
+    </div>
+  )
+
+  const toolButton = (def: ToolDef, opts: { flyoutId?: string; group?: GroupDef; onPress: () => void }): ReactNode => {
+    const { tool: id, label, shortcut, Icon } = def
+    const active = opts.group ? opts.group.tools.includes(tool) : tool === id
+    const hasFlyout = opts.flyoutId !== undefined
+    const groupLabel = opts.group ? `${opts.group.label}: ${label}` : label
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant={active ? 'default' : 'ghost'}
+            className={cn(BUTTON, 'relative')}
+            aria-label={opts.group ? groupLabel : label}
+            aria-pressed={id === 'image' ? undefined : active}
+            aria-haspopup={hasFlyout ? 'dialog' : undefined}
+            aria-expanded={hasFlyout ? flyout === opts.flyoutId : undefined}
+            aria-keyshortcuts={shortcut}
+            data-flyout-trigger={hasFlyout ? '' : undefined}
+            data-group={opts.group?.id}
+            onClick={opts.onPress}
+          >
+            <Icon />
+            {opts.group && (
+              <span
+                aria-hidden="true"
+                className="absolute right-0.5 bottom-0.5 size-0 border-b-[5px] border-l-[5px] border-b-current border-l-transparent opacity-70"
+              />
+            )}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side={isMd ? 'right' : 'top'}>
+          {shortcut ? `${groupLabel} (${shortcut})` : groupLabel}
+        </TooltipContent>
+      </Tooltip>
+    )
+  }
+
+  const withPopover = (id: string, button: ReactNode, content: ReactNode, label: string) => (
+    <Popover open={flyout === id} onOpenChange={(o) => !o && setFlyout((f) => (f === id ? null : f))}>
+      <PopoverAnchor asChild>
+        <div className="shrink-0">{button}</div>
+      </PopoverAnchor>
+      <PopoverContent
+        side="right"
+        align="start"
+        aria-label={label}
+        onInteractOutside={(e) => {
+          // the button itself toggles; do not close-and-reopen
+          if ((e.target as Element).closest?.('[data-flyout-trigger]')) e.preventDefault()
+        }}
+      >
+        {content}
+      </PopoverContent>
+    </Popover>
+  )
+
+  const divider = (key: string, label: string, title: string) => (
+    <div
+      key={key}
+      role="separator"
+      aria-label={label}
+      title={title}
+      className="mx-1 w-px shrink-0 self-stretch bg-border md:mx-0 md:my-1 md:h-px md:w-auto md:self-auto"
+    />
+  )
+
+  const desktopItems = DESKTOP_ITEMS.map((item, n) => {
+    if (item.kind === 'divider') return divider(`d${n}`, 'Mgła', 'Mgła: co widzą gracze')
+    if (item.kind === 'group') {
+      const g = GROUP_BY_ID[item.group]
+      const shown = g.tools.includes(tool) ? tool : (lastInGroup[g.id] ?? g.tools[0])
+      return (
+        <div key={g.id} className="contents">
+          {withPopover(g.id, toolButton(TOOL_BY_ID[shown], { flyoutId: g.id, group: g, onPress: () => pressGroup(g) }), groupBody(g), g.label)}
+        </div>
+      )
+    }
+    const def = TOOL_BY_ID[item.tool]
+    if (isFlyoutTool(item.tool)) {
+      return (
+        <div key={item.tool} className="contents">
+          {withPopover(item.tool, toolButton(def, { flyoutId: item.tool, onPress: () => press(item.tool) }), body(item.tool), FLYOUT_TITLES[item.tool])}
+        </div>
+      )
+    }
+    return (
+      <span key={item.tool} className="contents">
+        {toolButton(def, { onPress: () => press(item.tool) })}
+      </span>
+    )
+  })
+
+  const phoneItems = TOOLS.map((def) => {
+    const id = def.tool
+    const hasFlyout = isFlyoutTool(id)
+    return (
+      <span key={id} className="contents">
+        {id === 'reveal' && divider('fog', 'Mgła', 'Mgła: co widzą gracze')}
+        {toolButton(def, { flyoutId: hasFlyout ? id : undefined, onPress: () => press(id) })}
+      </span>
+    )
+  })
+
   return (
     <TooltipProvider delayDuration={300}>
       <div
@@ -114,82 +294,22 @@ export function Toolbar() {
         className="order-last shrink-0 overflow-x-auto border-t bg-card p-1 md:order-first md:overflow-x-visible md:overflow-y-auto md:border-t-0 md:border-r"
       >
         <div className="mx-auto flex w-max gap-1 md:mx-0 md:min-h-full md:w-auto md:flex-col">
-          {TOOLS.map(({ tool: id, label, shortcut, Icon }) => {
-            const active = tool === id
-            const fogGroupStart = id === 'reveal'
-            const hasFlyout = isFlyoutTool(id)
-            const button = (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant={active ? 'default' : 'ghost'}
-                    className={cn(BUTTON)}
-                    aria-label={label}
-                    aria-pressed={id === 'image' ? undefined : active}
-                    aria-haspopup={hasFlyout ? 'dialog' : undefined}
-                    aria-expanded={hasFlyout ? flyout === id : undefined}
-                    aria-keyshortcuts={shortcut}
-                    data-flyout-trigger={hasFlyout ? '' : undefined}
-                    onClick={() => press(id)}
-                  >
-                    <Icon />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side={isMd ? 'right' : 'top'}>
-                  {shortcut ? `${label} (${shortcut})` : label}
-                </TooltipContent>
-              </Tooltip>
-            )
-            const divider = fogGroupStart ? (
-              <div
-                role="separator"
-                aria-label="Mgła"
-                title="Mgła: co widzą gracze"
-                className="mx-1 w-px shrink-0 self-stretch bg-border md:mx-0 md:my-1 md:h-px md:w-auto md:self-auto"
-              />
-            ) : null
-            if (!hasFlyout) return <span key={id} className="contents">{divider}{button}</span>
-            const fid: FlyoutTool = id as FlyoutTool
-            return (
-              <div key={id} className="contents">
-                {divider}
-                {isMd ? (
-                  <Popover open={flyout === fid} onOpenChange={(o) => !o && setFlyout((f) => (f === fid ? null : f))}>
-                    <PopoverAnchor asChild>
-                      <div className="shrink-0">{button}</div>
-                    </PopoverAnchor>
-                    <PopoverContent
-                      side="right"
-                      align="start"
-                      aria-label={FLYOUT_TITLES[fid]}
-                      onInteractOutside={(e) => {
-                        // the button itself toggles; do not close-and-reopen
-                        if ((e.target as Element).closest?.('[data-flyout-trigger]')) e.preventDefault()
-                      }}
-                    >
-                      {body(fid)}
-                    </PopoverContent>
-                  </Popover>
-                ) : (
-                  button
-                )}
-              </div>
-            )
-          })}
+          {isMd ? desktopItems : phoneItems}
           <PanelToggleButton className={cn(BUTTON, 'lg:hidden md:mt-auto')} />
         </div>
       </div>
       {!isMd && (
-        <Sheet open={flyout !== null} onOpenChange={(o) => !o && setFlyout(null)}>
+        <Sheet open={phoneFlyout !== null} onOpenChange={(o) => !o && setFlyout(null)}>
           <SheetContent side="bottom" className="max-h-[70dvh] gap-0 overflow-y-auto p-3 pb-6">
             <SheetHeader className="p-0 pb-2">
-              <SheetTitle className="uppercase">{flyout ? FLYOUT_TITLES[flyout] : ''}</SheetTitle>
+              <SheetTitle className="uppercase">{phoneFlyout ? FLYOUT_TITLES[phoneFlyout] : ''}</SheetTitle>
               <SheetDescription className="sr-only">Opcje narzędzia</SheetDescription>
             </SheetHeader>
-            {flyout && body(flyout)}
+            {phoneFlyout && body(phoneFlyout)}
           </SheetContent>
         </Sheet>
       )}
     </TooltipProvider>
   )
 }
+

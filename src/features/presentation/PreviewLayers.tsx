@@ -2,6 +2,7 @@ import type { Scene } from '@/model'
 import { FOG_TOOLS, useEditorStore } from '../map/editorStore'
 import type { ThemeColors } from '../map/useThemeColors'
 import { FogLayer, FogRegionsLayer } from './FogLayer'
+import { previewHatchColor } from './fogDraw'
 import { usePlayerPreview } from './preview'
 import { usePresentationStore } from './presentationStore'
 
@@ -25,7 +26,7 @@ export function PreviewLayers({ scene, colors }: PreviewLayersProps) {
   const { reveals, hides } = scene.reveal.fog
   return (
     <>
-      {overlay && state?.fog && <FogLayer fog={state.fog} tone="preview" />}
+      {overlay && state?.fog && <FogLayer fog={state.fog} tone="preview" hatch={previewHatchColor(colors)} />}
       {(previewOn || fogTool) && (reveals.length > 0 || hides.length > 0) && (
         <FogRegionsLayer reveals={reveals} hides={hides} colors={colors} emphasis={fogTool} />
       )}
