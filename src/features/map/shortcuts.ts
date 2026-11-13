@@ -17,6 +17,7 @@ import {
 import type { CompoundOp } from '@/model'
 import type { ReorderMode } from './mapActions'
 import { chooseTool } from './toolActions'
+import { TOOL_SHORTCUTS } from './shortcutDefs'
 
 export type ShortcutAction =
   | { type: 'tool'; tool: Tool }
@@ -44,21 +45,7 @@ export interface KeyInfo {
 }
 
 /** Tool shortcuts (lowercase key). */
-export const TOOL_KEYS: Record<string, Tool> = {
-  v: 'select',
-  h: 'hand',
-  r: 'rect',
-  e: 'ellipse',
-  l: 'line',
-  p: 'pen',
-  t: 'text',
-  i: 'image',
-  k: 'token',
-  a: 'area',
-  w: 'wall',
-  d: 'device',
-  u: 'accessPoint',
-}
+export const TOOL_KEYS: Record<string, Tool> = Object.fromEntries(TOOL_SHORTCUTS.map((t) => [t.key, t.tool]))
 
 /** Tools that keep running after a placement; Esc leaves them before it clears the selection. */
 const isPlacingTool = (tool: Tool): boolean =>
