@@ -145,6 +145,15 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive, i
   const barX = barD * Math.sin(rad)
   const barY = -barD * Math.cos(rad)
 
+  // While the Transformer rotates the node (before the model is updated) keep label and bar upright.
+  const onTransform = (e: Konva.KonvaEventObject<Event>) => {
+    const node = e.currentTarget as Konva.Group
+    const up = -(node.rotation() + frameRotation)
+    const a = (up * Math.PI) / 180
+    node.findOne('.token-label')?.setAttrs({ x: -d * Math.sin(a), y: d * Math.cos(a), rotation: up })
+    node.findOne('.token-bar')?.setAttrs({ x: barD * Math.sin(a), y: -barD * Math.cos(a), rotation: up })
+  }
+
   const vision = element.vision
   return (
     <Group
@@ -155,6 +164,7 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive, i
       y={element.y}
       rotation={element.rotation}
       listening={interactive}
+      onTransform={onTransform}
     >
       {vision &&
         (vision.angleDeg >= 360 ? (
@@ -244,7 +254,7 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive, i
         )}
       </Group>
       {showBar && (
-        <Group x={barX} y={barY} rotation={upright} listening={false}>
+        <Group name="token-bar" x={barX} y={barY} rotation={upright} listening={false}>
           <Rect
             x={-barW / 2}
             y={-BAR_HEIGHT_M / 2}
@@ -270,7 +280,7 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive, i
         </Group>
       )}
       {element.label && (
-        <Group x={labelX} y={labelY} rotation={upright} scaleX={1 / TEXT_SUPER} scaleY={1 / TEXT_SUPER} listening={false}>
+        <Group name="token-label" x={labelX} y={labelY} rotation={upright} scaleX={1 / TEXT_SUPER} scaleY={1 / TEXT_SUPER} listening={false}>
           <Text
             key={fontKey}
             text={element.label}
