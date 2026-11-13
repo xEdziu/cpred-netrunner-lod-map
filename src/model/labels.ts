@@ -56,14 +56,14 @@ export const FLOOR_CONTENT_LABELS: Record<FloorContentType, string> = {
   password: 'Hasło',
   file: 'Plik',
   controlNode: 'Węzeł kontrolny',
-  blackIce: 'Black ICE',
+  blackIce: 'Czarny LOD',
   demon: 'Demon',
   note: 'Notatka',
 }
 
 export const CARD_TYPE_LABELS: Record<CardType, string> = {
   program: 'Program',
-  blackIce: 'Black ICE',
+  blackIce: 'Czarny LOD',
   demon: 'Demon',
   floor: 'Piętro',
   custom: 'Własna',
