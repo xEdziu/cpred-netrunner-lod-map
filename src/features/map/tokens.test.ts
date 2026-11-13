@@ -87,6 +87,14 @@ describe('createTokenFromArchetype', () => {
       showHpToPlayers: true,
     })
   })
+  it('applies stance and eye height, and the built-in drone keeps flying', () => {
+    const t = make('vex', withCustom({ defaults: { stance: 'custom', eyeHeightM: 2.2 } }))
+    expect(tokenElementSchema.safeParse(t).success).toBe(true)
+    expect(t).toMatchObject({ stance: 'custom', eyeHeightM: 2.2 })
+    expect(make('vex', withCustom({ defaults: { stance: 'prone' } }))).toMatchObject({ stance: 'prone', eyeHeightM: null })
+    expect(make('vex', withCustom())).toMatchObject({ stance: 'standing', eyeHeightM: null })
+    expect(make('drone')).toMatchObject({ stance: 'custom', eyeHeightM: 3 })
+  })
   it('does not share the vision object with the archetype', () => {
     const t = make('sniper')
     expect(t.vision).not.toBe(resolveArchetype(none, 'sniper').defaults.vision)

@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react'
-import { TOKEN_SIDES, TOKEN_SIDE_NAMES, DEFAULT_TOKEN_SIZE_M } from '@/model'
+import {
+  DEFAULT_TOKEN_SIZE_M,
+  STANCES,
+  STANCE_HEIGHT_M,
+  STANCE_LABELS,
+  STANCE_OPTION_LABELS,
+  TOKEN_SIDES,
+  TOKEN_SIDE_NAMES,
+} from '@/model'
 import type { ArchetypeDefaults } from '@/model'
 import { DEFAULTS_KEYS, DEFAULTS_KEY_LABELS, type DefaultsKey } from '../archetypeEdit'
 import { CheckField, ColorField, NumberField, SelectField, TextField } from '../panels/fields'
@@ -13,6 +21,7 @@ const INITIAL: { [K in DefaultsKey]: NonNullable<ArchetypeDefaults[K]> } = {
   color: '#e8e2dc',
   size: DEFAULT_TOKEN_SIZE_M,
   vision: { ...DEFAULT_VISION },
+  stance: 'crouching',
   hpMax: 10,
   reflexes: 5,
   notes: '',
@@ -28,7 +37,10 @@ export function ArchetypeDefaultsFields({ defaults, onChange }: ArchetypeDefault
   const toggle = (key: DefaultsKey, on: boolean) => {
     const next: Record<string, unknown> = { ...defaults }
     if (on) next[key] = structuredClone(INITIAL[key])
-    else delete next[key]
+    else {
+      delete next[key]
+      if (key === 'stance') delete next.eyeHeightM
+    }
     onChange(next as ArchetypeDefaults)
   }
   const patch = (p: ArchetypeDefaults) => onChange({ ...defaults, ...p })
@@ -71,6 +83,35 @@ export function ArchetypeDefaultsFields({ defaults, onChange }: ArchetypeDefault
           min={0.5}
           onCommit={(rangeM) => defaults.vision && patch({ vision: { ...defaults.vision, rangeM } })}
         />
+      </div>
+    ),
+    stance: defaults.stance !== undefined && (
+      <div className="flex flex-col gap-2">
+        <SelectField
+          label="Postawa (wysokość oczu)"
+          value={defaults.stance}
+          options={STANCES.map((value) => ({
+            value,
+            label: value === 'custom' ? STANCE_LABELS.custom : STANCE_OPTION_LABELS[value],
+          }))}
+          onChange={(stance) =>
+            onChange({
+              ...defaults,
+              stance,
+              eyeHeightM: stance === 'custom' ? (defaults.eyeHeightM ?? STANCE_HEIGHT_M.standing) : null,
+            })
+          }
+        />
+        {defaults.stance === 'custom' && (
+          <NumberField
+            label="Wysokość oczu (m)"
+            value={defaults.eyeHeightM ?? STANCE_HEIGHT_M.standing}
+            min={0.1}
+            max={100}
+            decimals={2}
+            onCommit={(eyeHeightM) => patch({ eyeHeightM })}
+          />
+        )}
       </div>
     ),
     hpMax: defaults.hpMax !== undefined && (
