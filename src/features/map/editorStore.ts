@@ -7,7 +7,7 @@ export type Tool = 'select' | 'hand' | 'rect' | 'ellipse' | 'line' | 'pen' | 'te
 
 /** Tools that create content by drawing on the canvas. */
 export const DRAWING_TOOLS: readonly Tool[] = ['rect', 'ellipse', 'line', 'pen', 'text', 'token', 'area']
-export type PanelTab = 'properties' | 'layers' | 'combat'
+export type PanelTab = 'properties' | 'layers' | 'combat' | 'library'
 
 /** One-shot request to centre the map on a world point (e.g. clicking a tracker row). */
 export interface FocusRequest {
@@ -73,6 +73,8 @@ export interface EditorState {
   saveArchetypeTokenId: string | null
   /** Token the „Zaktualizuj archetyp” confirmation is about (null = closed). */
   updateArchetypeTokenId: string | null
+  /** Elements the „Dodaj do biblioteki” dialog is about (null = closed). */
+  librarySaveIds: string[] | null
   focusRequest: FocusRequest | null
   /** Token (or entry) id whose damage / healing dialog is open. */
   damageTargetId: string | null
@@ -108,6 +110,7 @@ export interface EditorState {
   setArchetypeDialogOpen: (open: boolean) => void
   setSaveArchetypeTokenId: (id: string | null) => void
   setUpdateArchetypeTokenId: (id: string | null) => void
+  setLibrarySaveIds: (ids: string[] | null) => void
   requestFocus: (point: { x: number; y: number }) => void
   clearFocusRequest: () => void
   setDamageTargetId: (id: string | null) => void
@@ -133,6 +136,7 @@ const initial = {
   archetypeDialogOpen: false,
   saveArchetypeTokenId: null,
   updateArchetypeTokenId: null,
+  librarySaveIds: null as string[] | null,
   focusRequest: null as FocusRequest | null,
   damageTargetId: null as string | null,
 }
@@ -183,6 +187,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   setArchetypeDialogOpen: (archetypeDialogOpen) => set({ archetypeDialogOpen }),
   setSaveArchetypeTokenId: (saveArchetypeTokenId) => set({ saveArchetypeTokenId }),
   setUpdateArchetypeTokenId: (updateArchetypeTokenId) => set({ updateArchetypeTokenId }),
+  setLibrarySaveIds: (librarySaveIds) => set({ librarySaveIds }),
   requestFocus: (point) => set({ focusRequest: { ...point, at: Date.now() } }),
   clearFocusRequest: () => set({ focusRequest: null }),
   setDamageTargetId: (damageTargetId) => set({ damageTargetId }),

@@ -23,6 +23,7 @@ import {
 import { placeToken } from '../drawingCommands'
 import { visionFor } from '../tokens'
 import { getActiveScene, pasteClipboard, selectAllOnActiveLayer } from '../mapCommands'
+import { openAddToLibrary } from '../../library/objectCommands'
 import { editableIds, findElement } from '../selection'
 import type { MapMenuActions } from './mapMenu'
 
@@ -154,6 +155,9 @@ export function createMapMenuActions(fitView: () => void): MapMenuActions {
       if (ok.length === 0) return
       deleteElements(ok)
       useEditorStore.getState().clearSelection()
+    },
+    addToLibrary: (ids) => {
+      openAddToLibrary(ids)
     },
     group: (ids) => {
       const id = groupElements(editable(ids))

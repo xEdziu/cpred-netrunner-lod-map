@@ -18,6 +18,7 @@ import {
 } from '../geometry'
 import { useThemeColors, type ThemeColors } from '../useThemeColors'
 import { ElementNode, type ElementTreeContext } from './ElementNode'
+import { useObjectDrop } from '../../library/useObjectDrop'
 import { SelectionLayer } from './SelectionLayer'
 import { useSelectionController } from './useSelectionController'
 import { GridLayer } from './GridLayer'
@@ -244,6 +245,7 @@ export function MapCanvas({ scene, assets, archetypes }: MapCanvasProps) {
     coarsePointer,
   })
   useImageInput(containerRef)
+  useObjectDrop(containerRef)
 
   // Scene switch (or first size): restore the stored view, otherwise fit to content.
   const hasSize = size !== null
