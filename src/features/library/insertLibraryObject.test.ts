@@ -4,7 +4,7 @@ import type { Asset, GroupElement, ImageElement, LibraryObject, MapElement, Proj
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from '../map/editorStore'
 import { elementBBox } from '../map/geometry'
-import { insertLibraryObject } from '../map/mapActions'
+import { insertLibraryObject, setGridOptions } from '../map/mapActions'
 import { buildLibraryObject } from './objectLogic'
 
 const PNG: Asset = { mime: 'image/png', dataUrl: 'data:image/png;base64,AAAA' }
@@ -55,6 +55,17 @@ beforeEach(() => {
 })
 
 describe('insertLibraryObject', () => {
+  it('snaps the corner to the grid unless snapping is bypassed', () => {
+    const object = makeObject()
+    const minX = () => Math.min(...layerOf().elements.slice(1).map((e) => elementBBox(e).minX))
+    setGridOptions({ snap: true })
+    insertLibraryObject(object, { x: 20.7, y: 10 })
+    const snapped = minX()
+    expect(snapped / 2).toBeCloseTo(Math.round(snapped / 2), 6)
+    useProjectStore.temporal.getState().undo()
+    insertLibraryObject(object, { x: 20.7, y: 10 }, true)
+    expect(minX()).toBeCloseTo(20.7 - object.size.w / 2, 6)
+  })
   it('inserts on top of the layer in ONE undo step with assets and archetypes, schema-valid', () => {
     const object = makeObject()
     const before = steps()

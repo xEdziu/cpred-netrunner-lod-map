@@ -4,6 +4,7 @@ import {
   baseNodeScale,
   bakeTransform,
   exceedsDragThreshold,
+  isSnapBypass,
   isTransformable,
   nudgeDelta,
   rotationSnapAngles,
@@ -43,6 +44,13 @@ describe('drag helpers', () => {
     expect(snapDragDelta({ x: 1, y: 1 }, raw, { enabled: false, cellM: 2 }, false)).toEqual(raw)
     expect(snapDragDelta({ x: 1, y: 1 }, raw, { enabled: true, cellM: 2 }, true)).toEqual(raw)
     expect(snapDragDelta({ x: 1, y: 1 }, raw, { enabled: true, cellM: 0 }, false)).toEqual(raw)
+  })
+  it('places freely while Ctrl, Cmd or Alt is held', () => {
+    const keys = { altKey: false, ctrlKey: false, metaKey: false }
+    expect(isSnapBypass(keys)).toBe(false)
+    expect(isSnapBypass({ ...keys, ctrlKey: true })).toBe(true)
+    expect(isSnapBypass({ ...keys, metaKey: true })).toBe(true)
+    expect(isSnapBypass({ ...keys, altKey: true })).toBe(true)
   })
   it('nudges by 0.5 m or one cell with Shift', () => {
     expect(nudgeDelta('ArrowLeft', false, 2)).toEqual({ x: -0.5, y: 0 })

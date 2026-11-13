@@ -15,6 +15,13 @@ export function exceedsDragThreshold(from: Point, to: Point, threshold = DRAG_TH
   return Math.hypot(to.x - from.x, to.y - from.y) >= threshold
 }
 
+/**
+ * Held modifier that places freely instead of snapping to the grid: Ctrl (Cmd on macOS) or Alt.
+ */
+export function isSnapBypass(e: { altKey: boolean; ctrlKey: boolean; metaKey: boolean }): boolean {
+  return e.altKey || e.ctrlKey || e.metaKey
+}
+
 export interface GridSnap {
   enabled: boolean
   cellM: number
@@ -23,7 +30,7 @@ export interface GridSnap {
 /**
  * World delta for a drag. With snapping the `anchor` (start position of the grabbed element)
  * lands on a grid corner and every other dragged element keeps its offset to it.
- * `bypass` (Alt) disables snapping.
+ * `bypass` (Ctrl/Alt, see isSnapBypass) disables snapping.
  */
 export function snapDragDelta(anchor: Point, raw: Point, grid: GridSnap, bypass: boolean): Point {
   if (bypass || !grid.enabled || !(grid.cellM > 0)) return { x: raw.x, y: raw.y }
