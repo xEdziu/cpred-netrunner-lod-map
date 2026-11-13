@@ -90,13 +90,19 @@ export function ContextMenuHost({ position, items, onClose, ignoreSelectMs = 0, 
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') close()
     }
+    // scrolling a long menu (or submenu) itself must not close it; only page/panel scrolls do
+    const onScroll = (e: Event) => {
+      const target = e.target as Element | null
+      if (target?.closest?.('[role="menu"]')) return
+      close()
+    }
     window.addEventListener('resize', close)
-    window.addEventListener('scroll', close, true)
+    window.addEventListener('scroll', onScroll, true)
     window.addEventListener('blur', close)
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
       window.removeEventListener('resize', close)
-      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('blur', close)
       document.removeEventListener('visibilitychange', onVisibility)
     }
