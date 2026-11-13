@@ -98,6 +98,7 @@ export function useMapContextMenu(options: Options): { menu: OpenMenu | null; cl
       map: scene.map,
       archetypes: project ? listArchetypes(project) : [],
       encounterTokenIds: encounterTokenIds(scene),
+      playerView: editor.playerView,
       hasClipboard: (useEditorStore.getState().clipboard?.elements.length ?? 0) > 0,
       actions: createMapMenuActions(o.fitView),
     })

@@ -52,6 +52,7 @@ export const TOOL_KEYS: Record<string, Tool> = {
   i: 'image',
   k: 'token',
   a: 'area',
+  w: 'wall',
 }
 
 const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
@@ -122,7 +123,7 @@ export function runShortcut(action: ShortcutAction): boolean {
       return ungroupSelection().length > 0
     case 'deselect':
       // placing tokens / drawing areas: Esc leaves the tool first, then the entered group
-      if (editor.tool === 'token' || editor.tool === 'area') editor.setTool('select')
+      if (editor.tool === 'token' || editor.tool === 'area' || editor.tool === 'wall') editor.setTool('select')
       else if (editor.groupScope.length > 0) editor.exitGroup()
       else editor.clearSelection()
       return true

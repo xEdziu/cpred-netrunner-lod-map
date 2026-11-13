@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { hexColorSchema, idSchema, intSchema } from './primitives'
-import { TOKEN_SIDES, tokenVisionSchema } from './elements'
+import { MAX_HEIGHT_M, STANCES, TOKEN_SIDES, tokenVisionSchema } from './elements'
 
 export const CARD_TYPES = ['program', 'blackIce', 'demon', 'floor', 'custom'] as const
 export const CARD_SOURCES = ['book', 'user'] as const
@@ -58,6 +58,9 @@ export const archetypeDefaultsSchema = z.strictObject({
   size: z.number().positive().optional(),
   /** Vision cone; null = explicitly none. */
   vision: tokenVisionSchema.nullable().optional(),
+  /** Posture of newly placed tokens (a drone flies: custom + eyeHeightM). */
+  stance: z.enum(STANCES).optional(),
+  eyeHeightM: z.number().positive().max(MAX_HEIGHT_M).nullable().optional(),
   hpMax: intSchema.min(1).optional(),
   reflexes: intSchema.nullable().optional(),
   notes: z.string().max(4000).optional(),

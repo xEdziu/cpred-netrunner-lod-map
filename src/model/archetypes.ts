@@ -11,7 +11,7 @@ export const BUILT_IN_ARCHETYPES: readonly TokenArchetype[] = [
   { id: 'netrunner', name: 'Netrunner', shape: 'hexagon', icon: 'network', color: '#3ac9c9' },
   { id: 'solo', name: 'Solo', shape: 'square', icon: 'swords', color: '#d94a4a' },
   { id: 'medtech', name: 'Medtech', shape: 'circle', icon: 'cross', color: '#4ac97a' },
-  { id: 'drone', name: 'Dron', shape: 'triangle', icon: 'bot', color: '#9a7ad9' },
+  { id: 'drone', name: 'Dron', shape: 'triangle', icon: 'bot', color: '#9a7ad9', defaults: { stance: 'custom', eyeHeightM: 3 } },
   { id: 'heavy', name: 'Ciężki', shape: 'octagon', icon: 'dumbbell', color: '#c98a3a' },
   { id: 'player', name: 'Gracz', shape: 'circle', icon: ICON_INITIALS, color: '#4a8ad9', defaults: { side: 'player' } },
 ]

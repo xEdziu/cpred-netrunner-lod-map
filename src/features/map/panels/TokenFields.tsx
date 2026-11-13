@@ -1,5 +1,5 @@
 import { BookmarkPlus, RefreshCw } from 'lucide-react'
-import { TOKEN_SIDES, TOKEN_SIDE_NAMES, resolveArchetype } from '@/model'
+import { STANCES, STANCE_HEIGHT_M, STANCE_LABELS, STANCE_OPTION_LABELS, TOKEN_SIDES, TOKEN_SIDE_NAMES, resolveArchetype } from '@/model'
 import type { TokenElement } from '@/model'
 import { Button } from '@/components/ui/button'
 import { useEditorStore } from '../editorStore'
@@ -85,6 +85,29 @@ export function TokenFields({ el, set }: { el: TokenElement; set: (patch: Elemen
               onCommit={(rangeM) => el.vision && set({ vision: { ...el.vision, rangeM } })}
             />
           </div>
+        )}
+      </Section>
+      <Section title="Postawa">
+        <SelectField
+          label="Postawa (wysokość oczu)"
+          value={el.stance}
+          options={STANCES.map((value) => ({
+            value,
+            label: value === 'custom' ? STANCE_LABELS.custom : STANCE_OPTION_LABELS[value],
+          }))}
+          onChange={(stance) =>
+            set(stance === 'custom' ? { stance, eyeHeightM: el.eyeHeightM ?? STANCE_HEIGHT_M.standing } : { stance })
+          }
+        />
+        {el.stance === 'custom' && (
+          <NumberField
+            label="Wysokość oczu (m)"
+            value={el.eyeHeightM ?? STANCE_HEIGHT_M.standing}
+            min={0.1}
+            max={100}
+            decimals={2}
+            onCommit={(eyeHeightM) => set({ eyeHeightM })}
+          />
         )}
       </Section>
       <Section title="Statystyki">

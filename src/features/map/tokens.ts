@@ -125,6 +125,8 @@ export function createTokenFromArchetype(archetype: ResolvedArchetype, input: To
     hiddenFromPlayers: false,
     size: d.size ?? DEFAULT_TOKEN_SIZE_M,
     vision: d.vision ? { ...d.vision } : null,
+    stance: d.stance ?? 'standing',
+    eyeHeightM: d.eyeHeightM ?? null,
     archetypeId: archetype.id,
     label: archetypeTokenLabel(archetype, input.existingLabels),
     side,

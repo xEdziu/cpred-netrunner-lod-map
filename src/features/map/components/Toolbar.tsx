@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  BrickWall,
   Circle,
   Hand,
   ImagePlus,
@@ -21,7 +22,7 @@ import { cn } from '@/lib/utils'
 import { useEditorStore, type Tool } from '../editorStore'
 import { PanelToggleButton } from '../panels/MapSidePanel'
 import { chooseTool } from '../toolActions'
-import { AreaFlyoutBody, TokenFlyoutBody } from './ToolFlyouts'
+import { AreaFlyoutBody, TokenFlyoutBody, WallFlyoutBody } from './ToolFlyouts'
 
 interface ToolDef {
   tool: Tool
@@ -40,12 +41,14 @@ const TOOLS: readonly ToolDef[] = [
   { tool: 'text', label: 'Tekst', shortcut: 'T', Icon: Type },
   { tool: 'token', label: 'Token', shortcut: 'K', Icon: UserRound },
   { tool: 'area', label: 'Obszar', shortcut: 'A', Icon: SquareDashed },
+  { tool: 'wall', label: 'Ściana', shortcut: 'W', Icon: BrickWall },
   { tool: 'image', label: 'Obraz', shortcut: 'I', Icon: ImagePlus },
 ]
 
 /** Tools with a flyout (archetype / area options) next to the button. */
-type FlyoutTool = 'token' | 'area'
-const FLYOUT_TITLES: Record<FlyoutTool, string> = { token: 'Token', area: 'Obszar' }
+type FlyoutTool = 'token' | 'area' | 'wall'
+const FLYOUT_TITLES: Record<FlyoutTool, string> = { token: 'Token', area: 'Obszar', wall: 'Ściana' }
+const isFlyoutTool = (tool: Tool): tool is FlyoutTool => tool === 'token' || tool === 'area' || tool === 'wall'
 
 const BUTTON = 'size-10 shrink-0 pointer-coarse:size-11'
 
@@ -56,7 +59,7 @@ export function Toolbar() {
   const [flyout, setFlyout] = useState<FlyoutTool | null>(null)
 
   const press = (id: Tool) => {
-    if (id === 'token' || id === 'area') {
+    if (isFlyoutTool(id)) {
       // first press picks the tool and offers its options, the next one toggles them
       if (tool !== id) {
         chooseTool(id)
@@ -71,6 +74,8 @@ export function Toolbar() {
   const body = (id: FlyoutTool) =>
     id === 'token' ? (
       <TokenFlyoutBody onDone={() => setFlyout(null)} />
+    ) : id === 'wall' ? (
+      <WallFlyoutBody onDone={() => setFlyout(null)} />
     ) : (
       <AreaFlyoutBody onDone={() => setFlyout(null)} />
     )
@@ -87,7 +92,7 @@ export function Toolbar() {
         <div className="mx-auto flex w-max gap-1 md:mx-0 md:min-h-full md:w-auto md:flex-col">
           {TOOLS.map(({ tool: id, label, shortcut, Icon }) => {
             const active = tool === id
-            const hasFlyout = id === 'token' || id === 'area'
+            const hasFlyout = isFlyoutTool(id)
             const button = (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -111,7 +116,7 @@ export function Toolbar() {
               </Tooltip>
             )
             if (!hasFlyout) return <span key={id} className="contents">{button}</span>
-            const fid: FlyoutTool = id
+            const fid: FlyoutTool = id as FlyoutTool
             return (
               <div key={id} className="contents">
                 {isMd ? (

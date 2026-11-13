@@ -193,6 +193,7 @@ export function buildRect(box: Box, background: string): RectElement {
     stroke: defaultInk(background),
     fill: null,
     strokeWidth: DEFAULT_STROKE_WIDTH_M,
+    occluder: null,
   }
 }
 
@@ -208,6 +209,7 @@ export function buildEllipse(box: Box, background: string): EllipseElement {
     stroke: defaultInk(background),
     fill: null,
     strokeWidth: DEFAULT_STROKE_WIDTH_M,
+    occluder: null,
   }
 }
 
@@ -228,7 +230,23 @@ export function buildLine(points: readonly Point[], closed: boolean, background:
     dashed: false,
     closed,
     fill: null,
+    occluder: null,
   }
+}
+
+/** Thickness (metres) of a wall drawn by the wall tool. */
+export const WALL_STROKE_WIDTH_M = 0.25
+
+/** A wall: a thick polyline (or closed room outline) that blocks line of sight up to `heightM` (null = ceiling). */
+export function buildWall(
+  points: readonly Point[],
+  closed: boolean,
+  background: string,
+  heightM: number | null,
+): LineElement | null {
+  const line = buildLine(points, closed, background)
+  if (!line) return null
+  return { ...line, strokeWidth: WALL_STROKE_WIDTH_M, occluder: { heightM } }
 }
 
 /** Freehand stroke from raw points: simplified, origin = first point; null under 2 points. */

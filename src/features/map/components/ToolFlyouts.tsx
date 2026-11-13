@@ -2,6 +2,7 @@ import { Circle, Pentagon, Settings2, Square, type LucideIcon } from 'lucide-rea
 import { AREA_KINDS, AREA_KIND_LABELS } from '@/model'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { NumberField } from '../panels/fields'
 import { AREA_MODE_LABELS, AREA_MODES, AREA_PRESETS, type AreaMode } from '../areas'
 import { useEditorStore } from '../editorStore'
 import { ArchetypeList } from './ArchetypePicker'
@@ -36,6 +37,42 @@ export function TokenFlyoutBody({ onDone }: { onDone: () => void }) {
         <Settings2 />
         Zarządzaj archetypami…
       </Button>
+    </div>
+  )
+}
+
+/** Height of the walls drawn next: to the ceiling, a 1 m low cover, or a custom number of metres. */
+export function WallFlyoutBody({ onDone }: { onDone: () => void }) {
+  const heightM = useEditorStore((s) => s.wallHeightM)
+  const set = (h: number | null) => useEditorStore.getState().setWallHeightM(h)
+  const custom = heightM !== null && heightM !== 1
+  const rows: { key: string; label: string; active: boolean; pick: () => void }[] = [
+    { key: 'full', label: 'Do sufitu', active: heightM === null, pick: () => set(null) },
+    { key: 'low', label: 'Niska osłona 1 m', active: heightM === 1, pick: () => set(1) },
+    { key: 'custom', label: 'Własna…', active: custom, pick: () => !custom && set(2) },
+  ]
+  return (
+    <div className="flex flex-col gap-2" data-testid="wall-flyout">
+      <p className="px-1 font-heading text-sm tracking-wide text-muted-foreground uppercase">Wysokość ściany</p>
+      <div role="group" aria-label="Wysokość ściany" className="flex flex-col">
+        {rows.map((r) => (
+          <button
+            key={r.key}
+            type="button"
+            aria-pressed={r.active}
+            onClick={() => {
+              r.pick()
+              if (r.key !== 'custom') onDone()
+            }}
+            className={cn(ROW, r.active && 'border-primary bg-accent text-accent-foreground')}
+          >
+            {r.label}
+          </button>
+        ))}
+      </div>
+      {custom && (
+        <NumberField label="Wysokość (m)" value={heightM} min={0.1} max={100} decimals={2} onCommit={(v) => set(v)} />
+      )}
     </div>
   )
 }

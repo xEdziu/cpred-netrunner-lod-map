@@ -88,6 +88,8 @@ interface TokenNodeProps {
   activeTurn?: boolean
   /** Summed rotation of the groups the token sits in (the label stays upright inside them). */
   frameRotation?: number
+  /** The cone is drawn by the sight layer (the scene has walls). */
+  hideVision?: boolean
 }
 
 const BAR_HEIGHT_M = 0.2
@@ -97,7 +99,7 @@ const BAR_GAP_M = 0.26
  * Token = silhouette by archetype shape + glyph, filled by side. Label and vision cone live in the
  * same group so they follow drags; the Transformer only sees the body (see getClientRect below).
  */
-export function TokenNode({ element, archetypes, colors, fontKey, interactive, inCombat = false, activeTurn = false, frameRotation = 0 }: TokenNodeProps) {
+export function TokenNode({ element, archetypes, colors, fontKey, interactive, inCombat = false, activeTurn = false, frameRotation = 0, hideVision = false }: TokenNodeProps) {
   const archetype = useMemo(
     () => resolveArchetype(archetypes, element.archetypeId),
     [archetypes, element.archetypeId],
@@ -167,6 +169,7 @@ export function TokenNode({ element, archetypes, colors, fontKey, interactive, i
       onTransform={onTransform}
     >
       {vision &&
+        !hideVision &&
         (vision.angleDeg >= 360 ? (
           <Circle
             radius={vision.rangeM}

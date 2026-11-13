@@ -12,6 +12,20 @@ const baseShape = {
 
 const fillSchema = hexColorSchema.nullable()
 
+/** Tallest obstacle / eye height accepted (metres). */
+export const MAX_HEIGHT_M = 100
+
+/**
+ * Makes a shape block line of sight. `heightM: null` = full height (to the ceiling), a number =
+ * the obstacle's height in metres (lower than the observer's eyes = only partial cover).
+ * `null` on the element = it does not block at all.
+ */
+export const occluderSchema = z.strictObject({
+  heightM: z.number().positive().max(MAX_HEIGHT_M).nullable(),
+})
+/** Absent = null = does not block (old files have no such key). */
+const occluderField = occluderSchema.nullable().optional()
+
 export const rectElementSchema = z.strictObject({
   ...baseShape,
   type: z.literal('rect'),
@@ -20,6 +34,7 @@ export const rectElementSchema = z.strictObject({
   stroke: hexColorSchema,
   fill: fillSchema,
   strokeWidth: z.number().min(0),
+  occluder: occluderField,
 })
 
 export const ellipseElementSchema = z.strictObject({
@@ -30,6 +45,7 @@ export const ellipseElementSchema = z.strictObject({
   stroke: hexColorSchema,
   fill: fillSchema,
   strokeWidth: z.number().min(0),
+  occluder: occluderField,
 })
 
 export const lineElementSchema = z.strictObject({
@@ -41,6 +57,7 @@ export const lineElementSchema = z.strictObject({
   dashed: z.boolean().default(false),
   closed: z.boolean().default(false),
   fill: fillSchema,
+  occluder: occluderField,
 })
 
 export const freehandElementSchema = z.strictObject({
@@ -72,6 +89,8 @@ export const TOKEN_SIDES = ['player', 'enemy', 'neutral'] as const
 
 export const DEFAULT_TOKEN_SIZE_M = 1.6
 
+export const STANCES = ['standing', 'crouching', 'prone', 'custom'] as const
+
 export const tokenVisionSchema = z.strictObject({
   angleDeg: z.number().min(10).max(360),
   rangeM: z.number().positive(),
@@ -84,6 +103,10 @@ export const tokenElementSchema = z.strictObject({
   size: z.number().positive().default(DEFAULT_TOKEN_SIZE_M),
   /** Vision cone drawn in the token's facing direction (rotation); null = none. */
   vision: tokenVisionSchema.nullable().default(null),
+  /** Posture: sets the eye height / body height for line of sight (see tokenHeight). */
+  stance: z.enum(STANCES).default('standing'),
+  /** Eye height in metres, used only for the 'custom' stance (a drone, a sniper on a balcony). */
+  eyeHeightM: z.number().positive().max(MAX_HEIGHT_M).nullable().default(null),
   archetypeId: idSchema,
   label: z.string().max(60),
   side: z.enum(TOKEN_SIDES),
@@ -116,6 +139,7 @@ export const areaElementSchema = z.strictObject({
   color: hexColorSchema,
   pattern: z.enum(AREA_PATTERNS),
   geometry: areaGeometrySchema,
+  occluder: occluderField,
 })
 
 export const DEVICE_KINDS = ['camera', 'turret', 'door', 'drone', 'alarm', 'other'] as const
@@ -204,6 +228,8 @@ export type DeviceElement = z.infer<typeof deviceElementSchema>
 export type AccessPointElement = z.infer<typeof accessPointElementSchema>
 export type AreaGeometry = z.infer<typeof areaGeometrySchema>
 export type TokenVision = z.infer<typeof tokenVisionSchema>
+export type Occluder = z.infer<typeof occluderSchema>
+export type Stance = (typeof STANCES)[number]
 export type TokenSide = (typeof TOKEN_SIDES)[number]
 export type AreaKind = (typeof AREA_KINDS)[number]
 export type AreaPattern = (typeof AREA_PATTERNS)[number]

@@ -9,6 +9,7 @@ import {
   ArrowUpToLine,
   ArrowDown,
   ArrowUp,
+  BrickWall,
   ClipboardPaste,
   Copy,
   CopyPlus,
@@ -29,9 +30,11 @@ import {
   Maximize,
   MousePointer2,
   Pencil,
+  PersonStanding,
   RefreshCw,
   SlidersHorizontal,
   Scan,
+  ScanEye,
   Swords,
   Trash2,
   Type,
@@ -40,13 +43,21 @@ import {
   UsersRound,
 } from 'lucide-react'
 import { buildMenu, type MenuContributor, type MenuIcon, type MenuItem } from '@/components/context-menu'
-import { TOKEN_SIDES, TOKEN_SIDE_NAMES } from '@/model'
-import type { ArchetypeDefaults } from '@/model'
+import {
+  OCCLUDER_HEIGHT_PRESETS,
+  STANCES,
+  STANCE_LABELS,
+  STANCE_OPTION_LABELS,
+  TOKEN_SIDES,
+  TOKEN_SIDE_NAMES,
+} from '@/model'
+import type { ArchetypeDefaults, Occluder, Stance } from '@/model'
 import { groupArchetypes } from '../archetypeEdit'
 import type { TacticalMap, TokenSide } from '@/model'
 import type { Point } from '../geometry'
 import type { AlignMode, ReorderMode } from '../mapActions'
 import { allElements, editableIds } from '../selection'
+import { canOcclude } from '../sight/segments'
 
 /** What the menu was opened on: empty ground (with the world point) or a set of elements. */
 export type MapMenuTarget = { kind: 'canvas'; world: Point } | { kind: 'elements'; ids: string[] }
@@ -63,6 +74,13 @@ export interface MapMenuActions {
   updateArchetype: (id: string) => void
   setSide: (ids: string[], side: TokenSide) => void
   setVision: (ids: string[], on: boolean) => void
+  /** Makes shapes block line of sight (null = stop blocking). */
+  setOccluder: (ids: string[], occluder: Occluder | null) => void
+  setStance: (ids: string[], stance: Stance) => void
+  /** Selects the two tokens and reports whether each sees the other (toast). */
+  checkLineOfSight: (ids: string[]) => void
+  /** „Widok graczy”: preview of what the player tokens see. */
+  setPlayerView: (on: boolean) => void
   addToEncounter: (ids: string[]) => void
   removeFromEncounter: (ids: string[]) => void
   /** Puts the tokens into the encounter if needed and rolls REF + 1d10 for those with REF. */
@@ -134,6 +152,8 @@ export interface MapMenuContext {
   archetypes?: readonly MenuArchetype[]
   /** Ids of the tokens that are in the scene's encounter. */
   encounterTokenIds?: ReadonlySet<string>
+  /** „Widok graczy” is on. */
+  playerView?: boolean
   actions: MapMenuActions
 }
 
@@ -157,7 +177,7 @@ const elementsOnly =
     target.kind === 'elements' && target.ids.length > 0 ? fn(target.ids) : []
 
 /** Contributors of the map, as sections (separators go between non-empty sections). */
-export function mapContributors({ map, hasClipboard, archetypes = [], encounterTokenIds, actions }: MapMenuContext): MenuContributor<MapMenuTarget>[][] {
+export function mapContributors({ map, hasClipboard, archetypes = [], encounterTokenIds, playerView = false, actions }: MapMenuContext): MenuContributor<MapMenuTarget>[][] {
   const located = (ids: string[]) => {
     const wanted = new Set(ids)
     return allElements(map).filter((x) => wanted.has(x.el.id))
@@ -211,6 +231,13 @@ export function mapContributors({ map, hasClipboard, archetypes = [], encounterT
           icon: Magnet,
           checked: map.grid.snap,
           onSelect: () => actions.setSnap(!map.grid.snap),
+        },
+        {
+          id: 'player-view',
+          label: 'Widok graczy',
+          icon: ScanEye,
+          checked: playerView,
+          onSelect: () => actions.setPlayerView(!playerView),
         },
       ]),
     ],
@@ -326,6 +353,74 @@ export function mapContributors({ map, hasClipboard, archetypes = [], encounterT
           },
           ...(tokens.length === 1 ? singleTokenArchetypeItems(tokens[0].id, tokens[0].archetypeId, noEdit) : []),
         ]
+      }),
+    ],
+
+    // ---- line of sight: walls (rect / ellipse / line / area), stance, two-token check
+    [
+      elementsOnly((ids) => {
+        const noEdit = editableIds(map, ids).length === 0
+        const all = located(ids)
+        const shapes = all.flatMap((x) => (canOcclude(x.el) ? [x.el] : []))
+        const tokens = all.flatMap((x) => (x.el.type === 'token' ? [x.el] : []))
+        const items: MenuItem[] = []
+        if (shapes.length > 0) {
+          const shapeIds = shapes.map((s) => s.id)
+          const blocking = shapes.filter((s) => s.occluder)
+          const allBlock = blocking.length === shapes.length
+          items.push(
+            {
+              id: 'occluder',
+              label: 'Blokuje widok',
+              icon: BrickWall,
+              checked: allBlock,
+              disabled: noEdit,
+              onSelect: () => actions.setOccluder(shapeIds, allBlock ? null : { heightM: blocking[0]?.occluder?.heightM ?? null }),
+            },
+            {
+              id: 'occluder-height',
+              label: 'Wysokość',
+              icon: BrickWall,
+              disabled: noEdit,
+              items: OCCLUDER_HEIGHT_PRESETS.map((p) => ({
+                id: `occluder-height-${p.heightM ?? 'full'}`,
+                label: p.label,
+                checked: allBlock && blocking.every((s) => s.occluder?.heightM === p.heightM),
+                onSelect: () => actions.setOccluder(shapeIds, { heightM: p.heightM }),
+              })),
+            },
+          )
+        }
+        if (tokens.length > 0 && tokens.length === ids.length) {
+          const sameStance = tokens.every((t) => t.stance === tokens[0].stance) ? tokens[0].stance : null
+          items.push({
+            id: 'token-stance',
+            label: 'Postawa',
+            icon: PersonStanding,
+            disabled: noEdit,
+            items: [
+              ...STANCES.filter((s) => s !== 'custom').map((stance) => ({
+                id: `token-stance-${stance}`,
+                label: STANCE_OPTION_LABELS[stance as Exclude<Stance, 'custom'>],
+                checked: sameStance === stance,
+                onSelect: () => actions.setStance(ids, stance),
+              })),
+              {
+                id: 'token-stance-custom',
+                label: `${STANCE_LABELS.custom}…`,
+                checked: sameStance === 'custom',
+                onSelect: () => {
+                  actions.setStance(ids, 'custom')
+                  actions.openProperties()
+                },
+              },
+            ],
+          })
+        }
+        if (tokens.length === 2 && ids.length === 2) {
+          items.push({ id: 'token-los', label: 'Sprawdź linię wzroku', icon: ScanEye, onSelect: () => actions.checkLineOfSight(ids) })
+        }
+        return items
       }),
     ],
 

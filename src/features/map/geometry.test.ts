@@ -102,7 +102,7 @@ describe('elementBBox', () => {
     expect(elementBBox({ ...common, geometry: { shape: 'polygon', points: [0, 0, 4, 0, 4, 4] } })).toEqual({ minX: 0, minY: 0, maxX: 4, maxY: 4 })
   })
   it('token, device and accessPoint are centred', () => {
-    const token: MapElement = { ...base, type: 'token', size: 1, vision: null, archetypeId: 'a', label: '', side: 'player', notes: '', hp: { current: 1, max: 1 }, reflexes: null, showHpToPlayers: false, color: null }
+    const token: MapElement = { ...base, type: 'token', size: 1, vision: null, stance: 'standing', eyeHeightM: null, archetypeId: 'a', label: '', side: 'player', notes: '', hp: { current: 1, max: 1 }, reflexes: null, showHpToPlayers: false, color: null }
     const tb = elementBBox(token)
     close((tb.minX + tb.maxX) / 2, 0)
     const dev: MapElement = { ...base, type: 'device', kind: 'camera', label: '', nodeRef: null }

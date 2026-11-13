@@ -41,6 +41,7 @@ interface SelectionLayerProps {
   /** Pixels per metre of the current view. */
   scale: number
   onTransformStart: () => void
+  onTransform: () => void
   onTransformEnd: () => void
 }
 
@@ -56,6 +57,7 @@ export function SelectionLayer({
   coarsePointer,
   scale,
   onTransformStart,
+  onTransform,
   onTransformEnd,
 }: SelectionLayerProps) {
   const selected = useMemo(() => {
@@ -132,6 +134,7 @@ export function SelectionLayer({
           Math.abs(newBox.width) < MIN_BOX_PX || Math.abs(newBox.height) < MIN_BOX_PX ? oldBox : newBox
         }
         onTransformStart={onTransformStart}
+        onTransform={onTransform}
         onTransformEnd={onTransformEnd}
       />
       <Rect
