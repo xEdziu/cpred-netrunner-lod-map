@@ -291,11 +291,17 @@ export function Toolbar() {
         aria-label="Narzędzia mapy"
         aria-orientation={isMd ? 'vertical' : 'horizontal'}
         data-testid="map-toolbar"
-        className="order-last shrink-0 overflow-x-auto border-t bg-card p-1 md:order-first md:overflow-x-visible md:overflow-y-auto md:border-t-0 md:border-r"
+        className="order-last flex shrink-0 border-t bg-card p-1 md:order-first md:min-h-0 md:flex-col md:border-t-0 md:border-r"
       >
-        <div className="mx-auto flex w-max gap-1 md:mx-0 md:min-h-full md:w-auto md:flex-col">
-          {isMd ? desktopItems : phoneItems}
-          <PanelToggleButton className={cn(BUTTON, 'lg:hidden md:mt-auto')} />
+        <div className="min-w-0 flex-1 overflow-x-auto md:overflow-x-visible md:overflow-y-auto">
+          <div className="mx-auto flex w-max gap-1 md:mx-0 md:min-h-full md:w-auto md:flex-col">
+            {isMd ? desktopItems : phoneItems}
+          </div>
+        </div>
+        {/* outside the scrolling strip so it is always reachable on phones */}
+        <div className="flex shrink-0 gap-1 md:mt-1 lg:hidden">
+          <div role="separator" aria-hidden="true" className="mx-1 w-px self-stretch bg-border md:hidden" />
+          <PanelToggleButton className={BUTTON} />
         </div>
       </div>
       {!isMd && (

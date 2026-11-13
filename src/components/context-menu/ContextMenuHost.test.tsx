@@ -93,3 +93,27 @@ it('stays open when the menu itself scrolls, closes on page scroll', async () =>
   document.dispatchEvent(new Event('scroll'))
   expect(onClose).toHaveBeenCalled()
 })
+
+it('drills into submenus on narrow screens and goes back', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('max-width: 639px'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+  try {
+    const user = userEvent.setup()
+    const onSub = vi.fn()
+    render(<ContextMenuHost position={{ x: 1, y: 1 }} items={items(vi.fn(), onSub)} onClose={() => {}} />)
+    await user.click(await screen.findByRole('menuitem', { name: 'Kolejność' }))
+    expect(screen.queryByRole('menuitem', { name: /Duplikuj/ })).not.toBeInTheDocument()
+    expect(await screen.findByRole('menuitem', { name: 'Na wierzch' })).toBeInTheDocument()
+    await user.click(screen.getByRole('menuitem', { name: 'Wstecz' }))
+    expect(await screen.findByRole('menuitem', { name: /Duplikuj/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('menuitem', { name: 'Kolejność' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Na wierzch' }))
+    await waitFor(() => expect(onSub).toHaveBeenCalledTimes(1))
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
