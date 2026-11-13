@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Poradnik Mistrza Gry - CPRED Netrunner LoD Map</title>
+<meta name="author" content="CPRED Netrunner LoD Map">
+<meta name="description" content="Poradnik dla Mistrza Gry: mapa, Sieć, Cyberdeck, walka i prezentacja dla graczy w Cyberpunk RED.">
+<link rel="stylesheet" href="../../node_modules/@fontsource-variable/oswald/index.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource-variable/jost/index.css">
+<link rel="stylesheet" href="print.css">
+<script src="img/shots.js"></script>
+<script src="img/shortcuts.js"></script>
+</head>
+<body data-title="Poradnik Mistrza Gry">
+
+<!-- ============================================================ okładka -->
+<section class="page cover">
+  <div class="body">
+    <div class="kicker">Cyberpunk RED · narzędzie dla Mistrza Gry</div>
+    <h1>Netrunner<br>LoD Map</h1>
+    <p class="sub">Poradnik Mistrza Gry</p>
+    <p class="lead">Mapa taktyczna, Architektura Sieci, Cyberdeck i tracker walki w jednym oknie przeglądarki, a gracze widzą na telefonach tylko to, co im odsłonisz. Od uruchomienia po przygotowanie całego włamania, krok po kroku.</p>
+    <figure class="shot cover-shot" data-shot="gm-overview" data-plain="1" data-alt="Widok mapy w aplikacji"></figure>
+    <p class="fine">Projekt nieoficjalny, tworzony przez fanów i niezwiązany z wydawcą. Treści podręcznika Cyberpunk RED należą do R. Talsorian Games / Black Monk.</p>
+  </div>
+</section>
+
+<!-- ============================================================ spis treści -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 style="margin-bottom:5mm">Spis treści</h2>
+    <nav class="toc" aria-label="Spis treści"></nav>
+  </div>
+</section>
+
+<!-- ============================================================ 1. czym jest -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r1"><span class="num">1</span>Czym jest aplikacja</h2>
+    <p>CPRED Netrunner LoD Map to narzędzie webowe dla Mistrza Gry w <strong>Cyberpunk RED</strong>. W jednym oknie przeglądarki masz <strong>mapę taktyczną</strong>, <strong>Architekturę Sieci</strong> (Netrunning), <strong>Cyberdeck</strong> z kartami Czarnego LOD-a, Demonów i programów oraz <strong>tracker walki</strong>. Gracze dołączają ze swoich telefonów i laptopów przez link lub kod QR, bez instalacji i bez kont, i widzą tylko to, co im odsłonisz.</p>
+
+    <h3 data-toc="Jak to jest zbudowane" id="r1-budowa">Jak to jest zbudowane</h3>
+    <div class="arch">
+      <div class="box gm"><b>Przeglądarka MG</b>Tu edytujesz i prowadzisz sesję. Projekt zapisuje się w tej przeglądarce (IndexedDB). Tu powstaje to, co dostają gracze.</div>
+      <div class="arrow">⇄</div>
+      <div class="box srv"><b>Serwer</b>Jeden kontener Node: serwuje aplikację i działa jako przekaźnik WebSocket (<code>/ws</code>). Niczego nie zapisuje na dysku.</div>
+      <div class="arrow">⇄</div>
+      <div class="box"><b>Telefony graczy</b>Zwykła przeglądarka, adres <code>/player</code>. Tylko podgląd, bez edycji i bez zapisu.</div>
+    </div>
+
+    <ul>
+      <li><strong>Projekt zostaje u Ciebie.</strong> Sceny, mapy, Sieć, karty i archetypy leżą w przeglądarce MG. Serwer ich nie widzi, a kopię zapasową robisz plikiem <code>*.cpred.json</code>.</li>
+      <li><strong>Do graczy trafia tylko przefiltrowany stan.</strong> Ukryte elementy, nieodsłonięte piętra Sieci, notatki MG i wrogowie poza polem widzenia nie opuszczają Twojej przeglądarki, więc nie da się ich podejrzeć nawet w narzędziach deweloperskich.</li>
+      <li><strong>Gracze nie mają kont.</strong> Wpisują imię i wybierają kolor kursora, nic więcej.</li>
+      <li><strong>Wystarczy sieć lokalna.</strong> Internet jest potrzebny tylko wtedy, gdy ktoś gra zdalnie (opcjonalny tunel, rozdział 2).</li>
+    </ul>
+
+    <h3 data-toc="Podstawowe pojęcia" id="r1-pojecia">Podstawowe pojęcia</h3>
+    <table>
+      <thead><tr><th style="width:36mm">Pojęcie</th><th>Co to jest</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Projekt</strong></td><td>Cała kampania lub przygoda. Składa się ze scen, kart użytych w Sieci i własnych archetypów tokenów. Zapisuje się sam.</td></tr>
+        <tr><td><strong>Scena</strong></td><td>Jedna lokacja lub starcie. Ma własną mapę (warstwy), własną Architekturę Sieci, ustawienia mgły wojny i tracker walki.</td></tr>
+        <tr><td><strong>Warstwa</strong></td><td>Przezroczysta „kartka” na mapie. Dzielisz na niej podłogę, ściany i postacie, żeby łatwo je ukrywać i blokować.</td></tr>
+        <tr><td><strong>Archetyp</strong></td><td>Wzór tokenu: wygląd i ustawienia domyślne (strona, HP, REF, stożek widzenia). Własne archetypy należą do projektu.</td></tr>
+        <tr><td><strong>Biblioteka obiektów</strong></td><td>Zapisane kształty i grupy (kontener, biurko, drzwi), gotowe do wstawienia w każdej scenie każdego projektu w tej przeglądarce.</td></tr>
+        <tr><td><strong>Cyberdeck</strong></td><td>Biblioteka kart (Czarny LOD, Demony, programy, piętra, własne). Też wspólna dla wszystkich projektów w tej przeglądarce.</td></tr>
+      </tbody>
+    </table>
+
+    <div class="tip"><span class="t">Wskazówka</span>Traktuj <strong>jeden projekt jak jedną kampanię</strong>, a każdą sesję lub lokację jak osobną scenę. Archetypy drużyny, Cyberdeck i bibliotekę obiektów ustawiasz wtedy raz.</div>
+  </div>
+</section>
+
+<!-- ============================================================ 2. uruchomienie -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r2"><span class="num">2</span>Uruchomienie</h2>
+
+    <h3 data-toc="Docker (zalecane)" id="r2-docker">Docker (zalecane)</h3>
+    <p>Wymagany jest Docker. W katalogu projektu uruchom:</p>
+    <pre>docker compose up -d --build</pre>
+    <p>Aplikacja działa pod adresem <code>http://localhost:8080</code>, a z innych urządzeń w sieci pod <code>http://&lt;IP komputera&gt;:8080</code> (adres IP sprawdzisz poleceniem <code>ipconfig</code>, pole „IPv4 Address”). Zatrzymanie: <code>docker compose down</code>.</p>
+
+    <h3 data-toc="Zapora Windows" id="r2-zapora">Zapora Windows</h3>
+    <p>Zapora może blokować połączenia przychodzące z telefonów. Zezwól na port tylko w sieci lokalnej (PowerShell uruchomiony jako administrator):</p>
+    <pre>New-NetFirewallRule -DisplayName "CPRED Netrunner" -Direction Inbound -Protocol TCP -LocalPort 8080 -RemoteAddress LocalSubnet -Action Allow -Profile Any</pre>
+
+    <h3 data-toc="Adres w sieci lokalnej" id="r2-lan">Adres w sieci lokalnej</h3>
+    <p>Linki dla graczy (panel <span class="ui">Prezentacja</span>) używają adresu serwera w Twojej sieci. Kontener Dockera nie widzi IP komputera, więc podaj go zmienną <code>LAN_URL</code> (przykład jest zakomentowany w <code>docker-compose.yml</code>), np. <code>LAN_URL=http://192.168.1.20:8080</code>. Bez Dockera adres wykrywa się automatycznie. Złe adresy poprawisz też ręcznie w polu <span class="ui">Adres serwera w sieci lokalnej</span> w panelu Prezentacja.</p>
+
+    <h3 data-toc="Gracze spoza sieci lokalnej (tunel)" id="r2-tunel">Gracze spoza sieci lokalnej (tunel)</h3>
+    <pre>docker compose --profile tunnel up -d</pre>
+    <p>Kontener <code>tunnel</code> (Cloudflare quick tunnel) wystawia aplikację pod losowym adresem <code>https://&lt;nazwa&gt;.trycloudflare.com</code>. W panelu Prezentacja pojawia się wtedy wybór <span class="ui">Sieć lokalna</span> / <span class="ui">Internet (tunel)</span>. Adres jest publiczny: dostępu do pokoju pilnuje tylko tajny kod w linku, a serwer waliduje i limituje każdą wiadomość. Adres zmienia się przy każdym uruchomieniu tunelu, więc po restarcie wyślij graczom nowy link.</p>
+
+    <h3 data-toc="Bez Dockera i tryb deweloperski" id="r2-bez">Bez Dockera i tryb deweloperski</h3>
+    <ul>
+      <li><strong>Bez Dockera:</strong> <code>npm install</code>, <code>npm run build</code>, potem <code>npm run serve</code> (port 8080, zmienna <code>PORT</code>).</li>
+      <li><strong>Tryb deweloperski:</strong> <code>npm run dev</code> (Vite, port 5173) i równolegle <code>npm run relay</code> (przekaźnik na porcie 8797, Vite przekazuje do niego <code>/ws</code> i <code>/api</code>). W zaporze wystarczy wtedy port 5173.</li>
+      <li>Zwykły <code>http</code> w sieci lokalnej jest w porządku: aplikacja nie wymaga HTTPS.</li>
+    </ul>
+
+    <div class="note"><span class="t">Dobrze wiedzieć</span>Mapa, Sieć, Cyberdeck i walka działają także bez serwera sieciowego. Serwer jest potrzebny tylko po to, żeby gracze mogli dołączać z innych urządzeń. Drugie okno graczy na tym samym komputerze (np. na projektorze) otworzysz przyciskiem <span class="ui">Otwórz okno graczy</span> w panelu Prezentacja.</div>
+  </div>
+</section>
+
+<!-- ============================================================ 3. interfejs -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r3"><span class="num">3</span>Interfejs</h2>
+    <figure class="shot" data-shot="gm-overview" data-legend="lg-overview" style="width:164mm;margin-left:auto;margin-right:auto"><figcaption>Widok mapy z projektem demonstracyjnym „Magazyn Hoshi”. Na takim projekcie powstały wszystkie zrzuty w tym poradniku.</figcaption></figure>
+    <ol class="legend two" id="lg-overview">
+      <li><strong>Nagłówek projektu.</strong> Nazwę projektu zmienisz kliknięciem. Obok jest menu scen (nowa, zmiana nazwy, usuwanie) i status zapisu „Zapisano”.</li>
+      <li><strong>Główne widoki:</strong> Mapa, Sieć i Cyberdeck.</li>
+      <li><strong>Pasek narzędzi mapy.</strong> Skrót klawiszowy każdego narzędzia widać w podpowiedzi.</li>
+      <li><strong>Płótno mapy.</strong> Prawy przycisk myszy (na telefonie: długie przytrzymanie) otwiera menu kontekstowe.</li>
+      <li><strong>Panel boczny:</strong> Właściwości zaznaczonego elementu, Warstwy, Walka i Biblioteka obiektów.</li>
+      <li><strong>Prezentacja.</strong> Okno graczy, link, kod QR i mgła wojny. Kropka pokazuje stan serwera, liczba w ramce to połączeni gracze.</li>
+      <li><strong>Podgląd gracza</strong> pokazuje na Twojej mapie dokładnie to, co dostają gracze. Obok jest przycisk Laser.</li>
+      <li><strong>Powiększenie</strong> i <span class="ui">Dopasuj</span>: dopasowanie widoku do całej zawartości.</li>
+    </ol>
+    <p>Po prawej stronie nagłówka są jeszcze: <span class="ui">Cofnij</span> i <span class="ui">Ponów</span>, menu <span class="ui">Projekt</span>, przycisk pomocy <kbd>?</kbd> oraz przełącznik motywu jasnego i ciemnego.</p>
+    <h3 data-toc="Pomoc w aplikacji" id="r3-pomoc">Pomoc w aplikacji</h3>
+    <div class="cols side">
+      <div>
+        <figure class="shot" data-shot="gm-help" data-legend="lg-help"></figure>
+      </div>
+      <div>
+        <p>Klawisz <kbd>?</kbd> (lub przycisk <span class="ui">Pomoc</span> w nagłówku) otwiera okno <strong>Skróty i pomoc</strong>. Zawiera linki do obu poradników PDF oraz aktualną listę skrótów klawiszowych i gestów. Poradniki otwierają się w nowej karcie.</p>
+        <ol class="legend" id="lg-help">
+          <li>Linki do poradnika MG i poradnika gracza (PDF).</li>
+          <li>Skróty pogrupowane tematycznie.</li>
+        </ol>
+        <p class="small">Poradnik gracza otwiera się też z ekranu dołączania i z nagłówka widoku gracza (przycisk „Pomoc”).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 3. interfejs II -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 class="cont" id="r3b" data-toc="Interfejs: menu projektu i telefon"><span class="num">3</span>Interfejs <small>Menu projektu i telefon</small></h2>
+    <div class="cols two">
+      <div>
+        <figure class="shot" data-shot="gm-project-menu" data-legend="lg-pmenu"></figure>
+        <ol class="legend" id="lg-pmenu">
+          <li><strong>Nowy projekt</strong> tworzy pusty projekt.</li>
+          <li><strong>Projekty…</strong> to lista projektów zapisanych w tej przeglądarce (otwieranie i usuwanie).</li>
+          <li><strong>Importuj z pliku…</strong> wczytuje <code>*.cpred.json</code> jako nową kopię projektu.</li>
+          <li><strong>Eksportuj do pliku</strong> zapisuje kopię zapasową <code>*.cpred.json</code>.</li>
+          <li><strong>Eksport graficzny…</strong> przygotowuje obraz PNG, SVG lub PDF (rozdział 14).</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Zapis i cofanie</h3>
+        <p>Projekt zapisuje się automatycznie, a stan widać w nagłówku („Zapisano”). Każda zmiana to osobny krok historii: <kbd>Ctrl+Z</kbd> cofa, <kbd>Ctrl+Shift+Z</kbd> lub <kbd>Ctrl+Y</kbd> ponawia. To samo robią przyciski w nagłówku.</p>
+        <h3>Zakładki widoków</h3>
+        <p><span class="ui">Mapa</span> to edytor sceny. <span class="ui">Sieć</span> to drzewo pięter Architektury. <span class="ui">Cyberdeck</span> to biblioteka kart. Panel boczny ma w każdym widoku inną zawartość: przy mapie Właściwości, Warstwy, Walka i Biblioteka, przy Sieci Piętro, Karty, Walka i Uwagi.</p>
+        <h3>Menu kontekstowe</h3>
+        <p>Prawy przycisk myszy na elemencie lub na pustym miejscu daje menu z poleceniami pasującymi do tego, co kliknięto. Na ekranie dotykowym użyj <strong>długiego przytrzymania</strong>.</p>
+      </div>
+    </div>
+
+    <h3 class="mt" data-toc="Telefon i tablet" id="r3-tel">Telefon i tablet</h3>
+    <p>Aplikacja jest w pełni obsługiwana dotykiem. Na wąskim ekranie narzędzia przechodzą na dolny pasek, a menu projektu i panel boczny otwierają się jako wysuwane arkusze.</p>
+    <div class="cols two">
+      <div class="pair">
+        <figure class="shot small" data-shot="gm-phone-map" data-legend="lg-phone1"></figure>
+        <ol class="legend" id="lg-phone1">
+          <li>Menu projektu (arkusz z boku).</li>
+          <li>Prezentacja, skrócona do ikony.</li>
+          <li>Główne widoki.</li>
+          <li>Podgląd gracza (obok Laser).</li>
+          <li>Dolny pasek narzędzi, przewijany w bok.</li>
+          <li>Panel boczny.</li>
+        </ol>
+      </div>
+      <div class="pair">
+        <figure class="shot small" data-shot="gm-phone-menu" data-legend="lg-phone2"></figure>
+        <ol class="legend" id="lg-phone2">
+          <li>Sceny: nowa, zmiana nazwy, usunięcie.</li>
+          <li>Import projektu z pliku.</li>
+          <li>Eksport kopii zapasowej.</li>
+          <li>Eksport graficzny.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 4. mapa I -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r4" data-toc="Mapa: siatka i narzędzia"><span class="num">4</span>Mapa <small style="font-size:11pt;color:var(--muted);font-weight:400">siatka i narzędzia</small></h2>
+    <h3>Siatka i przyciąganie</h3>
+    <p>Świat mapy jest liczony w <strong>metrach</strong>. Kratka siatki ma domyślnie <strong>2 m</strong> (tyle co kratka w RED), a przyciąganie do siatki jest włączone. Wszystko „zaskakuje” na kratki. Gdy potrzebujesz precyzji, przytrzymaj <kbd>Ctrl</kbd> lub <kbd>Alt</kbd> podczas rysowania lub przeciągania, żeby wyłączyć przyciąganie na chwilę. Stałe przełączenie znajdziesz w menu kontekstowym pustego miejsca (<span class="ui">Przyciąganie do siatki</span>).</p>
+    <p>Widok przesuwasz <span class="ui">Rączką</span> (<kbd>H</kbd>), <kbd>Spacją</kbd> z przeciąganiem albo środkowym przyciskiem myszy. Kółko myszy (lub szczypanie) powiększa.</p>
+
+    <h3>Narzędzia</h3>
+    <table>
+      <thead><tr><th style="width:21mm">Klawisz</th><th style="width:36mm">Narzędzie</th><th>Do czego służy</th></tr></thead>
+      <tbody>
+        <tr><td class="keys"><kbd>V</kbd></td><td><strong>Zaznacz</strong></td><td>Zaznaczanie, przesuwanie, skalowanie i obracanie.</td></tr>
+        <tr><td class="keys"><kbd>H</kbd></td><td><strong>Rączka</strong></td><td>Przesuwanie widoku.</td></tr>
+        <tr><td class="keys"><kbd>R</kbd> <kbd>E</kbd> <kbd>L</kbd> <kbd>P</kbd></td><td><strong>Kształty</strong></td><td>Prostokąt, elipsa, linia lub wielokąt, pióro. Wspólny przycisk z listą.</td></tr>
+        <tr><td class="keys"><kbd>T</kbd></td><td><strong>Tekst</strong></td><td>Napisy na mapie (nazwy pomieszczeń, notatki).</td></tr>
+        <tr><td class="keys"><kbd>K</kbd></td><td><strong>Token</strong></td><td>Postacie, przeciwnicy, drony. Wysuwana lista archetypów.</td></tr>
+        <tr><td class="keys"><kbd>A</kbd></td><td><strong>Obszar</strong></td><td>Strefy: osłona, zagrożenie, zasięg i własne.</td></tr>
+        <tr><td class="keys"><kbd>W</kbd></td><td><strong>Ściana</strong></td><td>Grube linie blokujące widok, z wybieraną wysokością.</td></tr>
+        <tr><td class="keys"><kbd>D</kbd> <kbd>U</kbd></td><td><strong>NET</strong></td><td>Urządzenie NET (kamera, wieżyczka, drzwi…) i punkt dostępu.</td></tr>
+        <tr><td class="keys"><kbd>I</kbd></td><td><strong>Obraz</strong></td><td>Wstawia obraz z pliku (PNG, JPEG, WebP, GIF), np. gotową mapę.</td></tr>
+        <tr><td class="keys">bez skrótu</td><td><strong>Mgła: odsłoń / zasłoń</strong></td><td>Ręczne odsłanianie i zasłanianie obszarów (rozdział 12).</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Narzędzia z opcjami</h3>
+    <p>Token, ściana, urządzenie, punkt dostępu i obszar mają <strong>panel opcji</strong>: pierwsze naciśnięcie wybiera narzędzie i pokazuje opcje, kolejne je zwija.</p>
+    <div class="cols two">
+      <div class="pair">
+        <figure class="shot small" data-shot="gm-flyout-token" data-legend="lg-ft"></figure>
+        <ol class="legend" id="lg-ft">
+          <li>Przycisk Token.</li>
+          <li>Siatka archetypów: Gracze, Własne, Wbudowane. Wybierz wzór i klikaj na mapie.</li>
+          <li><span class="ui">Zarządzaj archetypami…</span> (rozdział 5).</li>
+        </ol>
+      </div>
+      <div class="pair">
+        <figure class="shot small" data-shot="gm-flyout-wall" data-legend="lg-fw"></figure>
+        <ol class="legend" id="lg-fw">
+          <li>Przycisk Ściana.</li>
+          <li><strong>Do sufitu</strong>: blokuje widok całkowicie.</li>
+          <li><strong>Niska osłona 1 m</strong>: barierka, skrzynie, blat.</li>
+          <li><strong>Własna…</strong>: dowolna wysokość w metrach.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 4. mapa II -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 class="cont" id="r4b" data-toc="Mapa: kształty, tekst, warstwy i grupy"><span class="num">4</span>Mapa <small>kształty, tekst, warstwy i grupy</small></h2>
+    <div class="cols side-r">
+      <div>
+        <h3>Rysowanie</h3>
+        <ul>
+          <li><strong>Prostokąt i elipsa:</strong> przeciągnij. Z <kbd>Shift</kbd> powstaje kwadrat lub koło.</li>
+          <li><strong>Linia / wielokąt</strong> (<kbd>L</kbd>): klikaj kolejne punkty. <kbd>Enter</kbd> kończy, <kbd>Backspace</kbd> cofa ostatni punkt. W Właściwościach zaznaczysz <span class="ui">Zamknięta (wielokąt)</span> i <span class="ui">Linia przerywana</span>.</li>
+          <li><strong>Pióro</strong> (<kbd>P</kbd>): rysunek odręczny.</li>
+          <li><strong>Tekst</strong> (<kbd>T</kbd>): kliknij miejsce i pisz. <kbd>Ctrl+Enter</kbd> zatwierdza, <kbd>Esc</kbd> anuluje. Dwuklik na tekście otwiera edycję.</li>
+          <li><strong>Obraz</strong> (<kbd>I</kbd>): wybór pliku. Obraz trafia na środek widoku.</li>
+        </ul>
+        <h3>Zaznaczanie i edycja</h3>
+        <ul>
+          <li>Klik zaznacza. <kbd>Shift</kbd> lub <kbd>Ctrl</kbd> + klik dodaje albo odejmuje element. Przeciągnięcie ramki zaznacza wiele elementów, a <kbd>Ctrl+A</kbd> całą aktywną warstwę.</li>
+          <li>Uchwyty skalują i obracają (z <kbd>Shift</kbd> obrót co 15°). Dokładne wartości wpiszesz w <span class="ui">Położenie i rozmiar</span>.</li>
+          <li>Strzałki przesuwają zaznaczenie o 0,5 m, <kbd>Shift</kbd>+strzałki o kratkę.</li>
+          <li><kbd>Ctrl+C</kbd> / <kbd>Ctrl+V</kbd> kopiuje i wkleja, <kbd>Ctrl+D</kbd> duplikuje, <kbd>Delete</kbd> usuwa.</li>
+          <li>Kolejność wyświetlania: <kbd>]</kbd> wyżej, <kbd>[</kbd> niżej, <kbd>Shift+]</kbd> na wierzch, <kbd>Shift+[</kbd> na spód (też w menu <span class="ui">Kolejność</span>). Menu <span class="ui">Wyrównaj</span> ustawia zaznaczone elementy względem siebie.</li>
+        </ul>
+      </div>
+      <div>
+        <figure class="shot" data-shot="gm-layers" data-legend="lg-layers"></figure>
+        <ol class="legend" id="lg-layers">
+          <li>Dodaj warstwę.</li>
+          <li>Ukryj lub pokaż warstwę.</li>
+          <li>Zablokuj warstwę, żeby niczego na niej nie przesunąć przez pomyłkę.</li>
+          <li>Grupa lub kształt złożony: strzałka rozwija zawartość, kłódka blokuje element.</li>
+          <li><span class="ui">Odblokuj elementy</span> zdejmuje blokady z pojedynczych elementów warstwy.</li>
+        </ol>
+      </div>
+    </div>
+
+    <h3>Warstwy</h3>
+    <p>Panel <span class="ui">Warstwy</span> (zakładka w panelu bocznym) pozwala dzielić scenę, np. na <em>Podłogę</em>, <em>Ściany i obiekty</em> oraz <em>Postacie</em>. Warstwa wyżej na liście jest rysowana na wierzchu. Strzałkami zmieniasz kolejność, ołówkiem nazwę, a kosz usuwa warstwę (ostatniej nie da się usunąć). Nowe elementy trafiają na <strong>aktywną warstwę</strong>. Ukryta warstwa znika też z widoku graczy i z „wersji dla graczy” eksportu.</p>
+
+    <h3>Grupy</h3>
+    <p><kbd>Ctrl+G</kbd> łączy zaznaczone elementy w grupę, <kbd>Ctrl+Shift+G</kbd> ją rozgrupowuje (przyciski <span class="ui">Edytuj zawartość</span> i <span class="ui">Rozgrupuj</span> są też w Właściwościach). Grupę przesuwasz i obracasz jak jeden obiekt, a skalujesz <strong>zawsze proporcjonalnie</strong> (tylko narożne uchwyty), przy czym wszystkie elementy w środku skalują się razem z nią. <strong>Dwuklik</strong> wchodzi do grupy (u góry pojawia się chip „Grupa: nazwa”, a <kbd>Esc</kbd> lub ✕ z niej wychodzi). Nazwę grupy zmienisz w Właściwościach lub w menu kontekstowym.</p>
+  </div>
+</section>
+
+<!-- ============================================================ 4. mapa III łączenie -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 class="cont" id="r4c" data-toc="Mapa: łączenie kształtów"><span class="num">4</span>Mapa <small>łączenie kształtów</small></h2>
+    <p>Z prostych figur zbudujesz dowolny kształt: z dwóch prostokątów literę L, z prostokąta i okręgu zatokę z wnęką. Zaznacz <strong>co najmniej dwa kształty</strong> i wybierz operację.</p>
+    <figure class="shot" data-shot="gm-combine" data-legend="lg-combine" style="width:118mm;margin-left:auto;margin-right:auto"></figure>
+    <ol class="legend two" id="lg-combine">
+      <li>Dwa prostokąty narysowane obok mapy i zaznaczone razem.</li>
+      <li>Sekcja <span class="ui">Łączenie kształtów</span> w Właściwościach (pojawia się przy 2+ kształtach).</li>
+      <li><strong>Połącz</strong> (suma): jeden kształt z obu.</li>
+      <li><strong>Odejmij</strong>: od najniższego kształtu odejmowane są pozostałe.</li>
+      <li><strong>Część wspólna</strong>: zostaje tylko wspólny fragment.</li>
+      <li><strong>Wyklucz</strong>: zostaje wszystko poza częścią wspólną.</li>
+    </ol>
+    <div class="cols side-r">
+      <div>
+        <ul>
+          <li>Wynik to <strong>kształt złożony</strong>. Wypełnienie, kontur i blokowanie widoku ustawiasz dla całości, a kształty składowe pozostają edytowalne: <span class="ui">Edytuj kształty</span> (lub dwuklik) wchodzi do środka, <kbd>Esc</kbd> wychodzi.</li>
+          <li>Operację zmienisz później polem <span class="ui">Operacja</span> lub poleceniem <span class="ui">Zmień operację</span> w menu kontekstowym.</li>
+          <li><strong>Spłaszcz</strong> zamienia wynik w jeden zwykły wielokąt (bez możliwości wrócenia do składowych), a <strong>Rozłącz</strong> zwraca składowe jako osobne kształty.</li>
+          <li>Łączyć można prostokąty, elipsy, zamknięte linie (wielokąty), obszary i inne kształty złożone.</li>
+          <li>Skróty: <kbd>Ctrl+Alt+U</kbd> suma, <kbd>Ctrl+Alt+S</kbd> różnica, <kbd>Ctrl+Alt+I</kbd> część wspólna, <kbd>Ctrl+Alt+X</kbd> wykluczenie.</li>
+        </ul>
+        <div class="tip"><span class="t">Przykład z projektu demo</span><em>Wieża chłodnicza</em> (zrzut obok) to suma prostokąta-korpusu i trzech małych prostokątów-blanków.</div>
+      </div>
+      <div>
+        <figure class="shot" data-shot="gm-props-compound" data-legend="lg-compound"></figure>
+
+      </div>
+    </div>
+    <ol class="legend two" id="lg-compound">
+          <li>Sekcja kształtu złożonego.</li>
+          <li>Operacja (Połącz, Odejmij, Część wspólna, Wyklucz).</li>
+          <li>Wejście do kształtów składowych.</li>
+          <li>Spłaszczenie do jednego wielokąta.</li>
+          <li>Rozłączenie na osobne kształty.</li>
+          <li>Blokowanie widoku (rozdział 6).</li>
+        </ol>
+  </div>
+</section>
+
+<!-- ============================================================ 4. mapa IV obszary + menu -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 class="cont" id="r4d" data-toc="Mapa: obszary i menu kontekstowe"><span class="num">4</span>Mapa <small>obszary i menu kontekstowe</small></h2>
+    <h3>Obszary</h3>
+    <p>Narzędzie <span class="ui">Obszar</span> (<kbd>A</kbd>) zaznacza fragment mapy o określonym znaczeniu. W panelu opcji wybierasz <strong>kształt</strong> (prostokąt, okrąg, wielokąt) i <strong>rodzaj</strong>. Każdy rodzaj ma gotowy wygląd, który zmienisz w Właściwościach (<span class="ui">Etykieta</span>, <span class="ui">Rodzaj</span>, <span class="ui">Wzór</span>, <span class="ui">Kolor</span>):</p>
+    <table>
+      <thead><tr><th style="width:30mm">Rodzaj</th><th style="width:48mm">Domyślny wygląd</th><th>Zastosowanie</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Strefa</strong></td><td>szary kontur</td><td>Pomieszczenia i obszary opisowe.</td></tr>
+        <tr><td><strong>Osłona</strong></td><td>żółte kreskowanie</td><td>Miejsca, gdzie postać ma osłonę.</td></tr>
+        <tr><td><strong>Zagrożenie</strong></td><td>czerwone kreskowanie</td><td>Pole ostrzału wieżyczki, ogień, gaz.</td></tr>
+        <tr><td><strong>Zasięg</strong></td><td>szary przerywany kontur</td><td>Zasięg broni lub umiejętności.</td></tr>
+        <tr><td><strong>Własny</strong></td><td>pełne wypełnienie</td><td>Wszystko inne.</td></tr>
+      </tbody>
+    </table>
+    <p>Obszar jest <strong>znacznikiem wizualnym</strong> i sam nie zasłania widoku. Jeśli ma blokować linię wzroku, zaznacz w nim <span class="ui">Blokuje widok</span> (rozdział 6).</p>
+
+    <h3>Menu kontekstowe</h3>
+    <div class="cols side-wide">
+      <div>
+        <figure class="shot" data-shot="gm-context-menu" data-legend="lg-ctx"></figure>
+        <ol class="legend" id="lg-ctx">
+          <li>Zapisz token jako archetyp.</li>
+          <li>Postawa (stoi, kuca, leży, własna wysokość).</li>
+          <li>Obrażenia i leczenie bez otwierania trackera.</li>
+          <li>Zapis zaznaczenia do biblioteki obiektów.</li>
+          <li>Kolejność i przeniesienie do innej warstwy.</li>
+        </ol>
+      </div>
+      <div>
+        <p>Menu zmienia się zależnie od tego, co klikniesz. Na <strong>tokenie</strong> (jak na zrzucie) znajdziesz m.in.: <span class="ui">Właściwości</span>, <span class="ui">Zmień archetyp</span>, <span class="ui">Strona</span>, <span class="ui">Pole widzenia</span>, <span class="ui">Dodaj do walki</span> lub <span class="ui">Usuń z walki</span>, <span class="ui">Rzuć inicjatywę</span> oraz <span class="ui">Sprawdź linię wzroku</span>.</p>
+        <p>Na <strong>kształcie</strong>: <span class="ui">Blokuje widok</span> i <span class="ui">Wysokość</span>, <span class="ui">Łączenie kształtów</span>, <span class="ui">Grupuj</span> i <span class="ui">Rozgrupuj</span>. Na <strong>urządzeniu</strong>: <span class="ui">Powiąż z węzłem</span> i <span class="ui">Przejdź do węzła</span>. Przy wielu elementach: <span class="ui">Wyrównaj</span>.</p>
+        <p>Na <strong>pustym miejscu</strong>: <span class="ui">Wklej</span>, <span class="ui">Dodaj tekst tutaj</span>, <span class="ui">Dodaj token tutaj</span> (z wyborem archetypu), <span class="ui">Przyciąganie do siatki</span>, <span class="ui">Widok graczy</span>, <span class="ui">Zaznacz wszystko</span>, <span class="ui">Dopasuj widok</span> i <span class="ui">Eksportuj obraz…</span>.</p>
+        <div class="tip"><span class="t">Wskazówka</span>Nie pamiętasz skrótu? Prawy przycisk myszy zwykle pokazuje to samo polecenie razem ze skrótem.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 5. tokeny -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r5"><span class="num">5</span>Tokeny i archetypy</h2>
+    <div class="cols side">
+      <div>
+        <figure class="shot" data-shot="gm-props-token" data-legend="lg-token"></figure>
+      </div>
+      <div>
+        <ol class="legend two" id="lg-token">
+          <li>Etykieta: nazwa pod tokenem (gracz ma w kółku inicjały).</li>
+          <li>Archetyp: wygląd tokenu.</li>
+          <li>Strona: Gracz, Wróg lub Neutralny.</li>
+          <li>Zapis wzoru do własnych archetypów.</li>
+          <li>Stożek widzenia.</li>
+          <li>Postawa i wysokość oczu.</li>
+          <li>HP i maksimum.</li>
+          <li>REF do rzutu inicjatywy.</li>
+          <li>Ukrycie tokenu przed graczami.</li>
+        </ol>
+        <p>Token stawiasz narzędziem <span class="ui">Token</span> (<kbd>K</kbd>): wybierz archetyp w panelu opcji i klikaj na mapie. Możesz też użyć menu kontekstowego <span class="ui">Dodaj token tutaj</span>. Wbudowane archetypy to <em>Gracz</em>, <em>Cieć</em>, <em>Opancerzony</em>, <em>Snajper</em>, <em>Netrunner</em>, <em>Solo</em>, <em>Medtech</em>, <em>Dron</em> i <em>Ciężki</em>. Każdy ma inny kształt, kolor i ikonę, więc przeciwników odróżnisz na mapie bez czytania podpisów.</p>
+        <h3>Ustawienia tokenu</h3>
+        <ul>
+          <li><strong>Strona</strong> decyduje o kolorze i o tym, czy token liczy się do widoczności graczy (tylko strona Gracze). Gracz ma też własny <strong>kolor</strong>.</li>
+          <li><strong>Obrót</strong> to kierunek patrzenia. Stożek widzenia (<em>Kąt</em> i <em>Zasięg</em>) rysuje się w tym kierunku i jest przycinany przez ściany. Snajper ma domyślnie 30° i 40 m.</li>
+          <li><strong>Postawa</strong> ustawia wysokość oczu i ciała: stoi 1,7 m, kuca 1 m, leży 0,3 m. <em>Własna wysokość</em> służy np. dronowi (3 m) albo snajperowi na galerii.</li>
+          <li><strong>HP, HP maks., REF.</strong> REF służy do rzutu inicjatywy (REF + 1k10). <span class="ui">Pokaż HP graczom</span> jest domyślnie włączone tylko dla graczy.</li>
+          <li><strong>Notatki</strong> są tylko dla Ciebie. <span class="ui">Ukryj przed graczami</span> sprawia, że token w ogóle nie trafia do ich widoku.</li>
+        </ul>
+        <h3>Archetypy własne</h3>
+        <p><span class="ui">Zapisz jako archetyp…</span> (Właściwości lub menu kontekstowe) zapamiętuje wygląd i ustawienia domyślne tokenu: stronę, rozmiar, stożek, postawę, HP maks., REF i notatki. Potem stawiasz takie tokeny jednym kliknięciem. <span class="ui">Zaktualizuj archetyp z tego tokena…</span> nadpisuje wzór nowymi wartościami.</p>
+        <p><span class="ui">Zarządzaj archetypami…</span> (w panelu opcji tokenu) otwiera listę wszystkich wzorów: edycja, <em>Przywróć domyślne</em>, <em>Ukryj w palecie</em> i usuwanie własnych. Wbudowane archetypy możesz zmieniać, ale zmiany dotyczą tylko tego projektu.</p>
+        <div class="tip"><span class="t">Wskazówka</span>Ustaw archetypy drużyny (imię, kolor, REF, HP) raz, na początku kampanii. W nowej scenie wystarczy wtedy postawić gotowe tokeny graczy.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 6. linia wzroku -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r6"><span class="num">6</span>Linia wzroku</h2>
+    <p>Aplikacja liczy, kto kogo widzi, i może zrobić z tego mgłę wojny dla graczy. Podstawą są <strong>przeszkody</strong>, czyli kształty, które blokują widok.</p>
+    <div class="cols side">
+      <div>
+        <figure class="shot" data-shot="gm-props-wall" data-legend="lg-wall"></figure>
+        <ol class="legend" id="lg-wall">
+          <li><span class="ui">Blokuje widok</span>: włącza przeszkodę.</li>
+          <li>Wysokość: <em>Do sufitu</em> lub <em>W metrach</em>.</li>
+          <li>Wysokość w metrach (np. 1 m dla niskiej osłony).</li>
+        </ol>
+        <figure class="shot" data-shot="gm-pair-sight" data-legend="lg-pair"></figure>
+        <ol class="legend" id="lg-pair">
+          <li>Wynik testu „Czy A widzi B?” dla obu kierunków.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Ściany i przeszkody</h3>
+        <ul>
+          <li><strong>Ściana</strong> (<kbd>W</kbd>) to gruba linia (0,25 m), która od razu blokuje widok. Wysokość wybierasz w panelu opcji: <em>Do sufitu</em>, <em>Niska osłona 1 m</em> albo <em>Własna</em>. Zamknięta linia to obrys całego pomieszczenia.</li>
+          <li>Przeszkodą może być też <strong>prostokąt, elipsa, linia, obszar lub kształt złożony</strong>: zaznacz go i włącz <span class="ui">Blokuje widok</span> w sekcji <span class="ui">Linia wzroku</span>. Tak powstają kontenery, filary i kolumny. Wiele elementów ustawisz naraz.</li>
+          <li>Niska przeszkoda jest rysowana jaśniej. Blokuje tylko widok poniżej wysokości oczu obserwatora.</li>
+        </ul>
+        <h3>Jak liczone jest „widzi”</h3>
+        <p>Promień biegnie od oczu obserwatora do góry i do środka ciała celu. Na każdej przeszkodzie porównywana jest jej wysokość z wysokością promienia. Zasięg w tym teście się nie liczy.</p>
+        <table>
+          <thead><tr><th style="width:24mm">Wynik</th><th>Znaczenie</th></tr></thead>
+          <tbody>
+            <tr><td><strong>widzi</strong></td><td>Nic nie przeszkadza.</td></tr>
+            <tr><td><strong>osłona</strong></td><td>Góra celu jest widoczna, ale przeszkoda zasłania środek ciała (cel częściowo za osłoną, np. za niskim murkiem).</td></tr>
+            <tr><td><strong>nie widzi</strong></td><td>Przeszkoda zasłania nawet górę celu.</td></tr>
+          </tbody>
+        </table>
+        <h3>Sprawdzanie</h3>
+        <p>Zaznacz <strong>dwa tokeny</strong>: w Właściwościach zobaczysz wynik w obie strony (obserwatorzy mają różne wysokości oczu, więc A może widzieć B, a B nie widzieć A). Pojedynczy token sprawdzisz poleceniem <span class="ui">Sprawdź linię wzroku</span> w menu kontekstowym.</p>
+        <p>Na mapie ze ścianami stożki widzenia tokenów są przycinane przez przeszkody, więc od razu widać, co ma w polu widzenia Snajper, kamera czy dron.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 6. linia wzroku II -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 class="cont" id="r6b" data-toc="Linia wzroku: podgląd widoku graczy"><span class="num">6</span>Linia wzroku <small>podgląd widoku graczy</small></h2>
+    <p>Przycisk <span class="ui">Podgląd: widok gracza</span> w lewym dolnym rogu mapy pokazuje wynik liczenia bez wychodzenia z edytora. Wybierasz, czyj widok oglądasz (<em>Wszyscy gracze</em> lub jeden z graczy-tokenów) i tryb: <em>Nakładka</em> albo <em>Pełny podgląd</em>.</p>
+    <figure class="shot" data-shot="gm-sight-overlay" data-legend="lg-ov"></figure>
+    <ol class="legend" id="lg-ov">
+      <li>Przycisk podglądu. Gdy podgląd jest włączony, jest czerwony i pokazuje wybraną opcję.</li>
+      <li><strong>Rampa:</strong> drużyna widzi całe pomieszczenie. Wieża zasłania fragment podłogi pod sobą.</li>
+      <li><strong>Hala:</strong> przez otwarte przejście drużyna widzi pas hali wraz z Dronem, a dalej, przez drzwi do biura, także Snajpera.</li>
+    </ol>
+    <div class="cols two">
+      <div>
+        <p><strong>Nakładka</strong> zaciemnia na Twojej mapie to, czego gracze nie widzą (kreskowanie), ale nadal możesz edytować. <strong>Pełny podgląd</strong> podmienia edytor na widok identyczny z telefonem gracza i jest tylko do oglądania.</p>
+        <p>Ten sam podgląd służy do sprawdzenia, czy nie zostawiłeś gdzieś widocznego sekretu, zanim pokażesz scenę drużynie.</p>
+      </div>
+      <figure class="shot" data-shot="gm-sight-full" data-nolegend="1"><figcaption>Pełny podgląd: tak widzą scenę gracze (bez zaznaczeń i siatki edytora).</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 7. biblioteka -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r7"><span class="num">7</span>Biblioteka obiektów</h2>
+    <p>Wszystko, co składa się z kilku kształtów i będzie się powtarzać (stos kontenerów, biurko, szafa serwerowa, drzwi), zapisz raz i wstawiaj w każdej scenie każdego projektu. Biblioteka jest wspólna dla całej przeglądarki, więc obiekty są pod ręką także w nowej kampanii.</p>
+    <div class="cols two">
+      <div>
+        <h3>Dodawanie</h3>
+        <ol>
+          <li>Zaznacz elementy (kształty, tokeny, grupy).</li>
+          <li>Wybierz <span class="ui">Dodaj do biblioteki…</span> w menu kontekstowym albo przyciskiem na górze Właściwości.</li>
+          <li>Nadaj nazwę i oddziel tagi przecinkami.</li>
+        </ol>
+        <figure class="shot" data-shot="gm-library-add" data-legend="lg-libadd"></figure>
+        <ol class="legend" id="lg-libadd">
+          <li>Podgląd zapisywanego obiektu.</li>
+          <li>Nazwa.</li>
+          <li>Tagi, wpisywane po przecinku.</li>
+          <li>Zatwierdzenie.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Używanie</h3>
+        <figure class="shot" data-shot="gm-library" data-legend="lg-lib"></figure>
+        <ol class="legend" id="lg-lib">
+          <li>Wyszukiwanie po nazwie i tagach. Pod spodem są chipy tagów do filtrowania.</li>
+          <li>Obiekt: kliknięcie wstawia go w środek widoku. Można go też <strong>przeciągnąć na mapę</strong> (z <kbd>Ctrl</kbd> lub <kbd>Alt</kbd> bez przyciągania do siatki).</li>
+          <li>Import i eksport obiektów do pliku (przenoszenie biblioteki między komputerami).</li>
+        </ol>
+        <p>Przycisk <span class="ui">⋯</span> przy obiekcie otwiera menu: <span class="ui">Wstaw</span>, <span class="ui">Zmień nazwę / tagi…</span> i <span class="ui">Usuń…</span>. Wstawiony obiekt to zwykłe elementy (często grupa), które możesz dalej edytować.</p>
+      </div>
+    </div>
+    <div class="tip"><span class="t">Wskazówka</span>Zbuduj sobie zestaw powtarzalnych pomieszczeń: biuro, serwerownia, magazyn, korytarz z drzwiami. Przy przygotowaniu sceny wstawiasz je i tylko dorysowujesz różnice, zamiast rysować wszystko od zera.</div>
+  </div>
+</section>
+
+<!-- ============================================================ 8. Sieć I -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r8"><span class="num">8</span>Architektura Sieci</h2>
+    <p>Zakładka <span class="ui">Sieć</span> to drzewo pięter Architektury danej sceny. Każde piętro ma zawartość: <strong>Hasło</strong>, <strong>Plik</strong>, <strong>Węzeł kontrolny</strong>, <strong>Czarny LOD</strong>, <strong>Demona</strong> albo <strong>Notatkę</strong>. Hasła, pliki i węzły mają <strong>PT</strong> (poziom trudności testu).</p>
+    <figure class="shot" data-shot="gm-net" data-legend="lg-net"></figure>
+    <ol class="legend two" id="lg-net">
+      <li><strong>Poziom trudności</strong> architektury: Podstawowy (PT 6), Standardowy (PT 8), Wysoki (PT 10), Zaawansowany (PT 12). Przycisk obok ustawia ten PT we wszystkich hasłach, plikach i węzłach.</li>
+      <li><strong>Generuj…</strong> otwiera generator architektury (dalej w tym rozdziale).</li>
+      <li><strong>Szacunkowy koszt</strong> architektury według cen z podręcznika. Kliknięcie pokazuje rozbicie na piętra i zawartość.</li>
+      <li>Drzewo pięter. Piętra 1 i 2 mają znacznik <em>LOBBY</em>, ostatnie piętro najdłuższej gałęzi <em>DNO</em>. Zielono-żółty pasek to Czarny LOD, a ikona łańcucha z cyfrą liczy urządzenia na mapie powiązane z węzłem.</li>
+      <li>Oko: piętro jest <strong>odsłonięte graczom</strong> (tu pierwsze dwa).</li>
+      <li>Panel boczny: <em>Piętro</em>, <em>Karty</em>, <em>Walka</em> i <em>Uwagi</em>.</li>
+    </ol>
+    <h3>Praca z drzewem</h3>
+    <ul>
+      <li>Zaznacz piętro kliknięciem. Strzałki przechodzą do sąsiednich pięter, <kbd>Delete</kbd> usuwa zaznaczone, a <kbd>Enter</kbd> na piętrze przenosi do panelu właściwości.</li>
+      <li><strong>Prawy przycisk</strong> na piętrze otwiera menu: <span class="ui">Dodaj piętro poniżej</span>, <span class="ui">Dodaj odgałęzienie</span> (niedostępne w Lobby), <span class="ui">Dodaj zawartość</span>, <span class="ui">Odsłoń graczom</span> lub <span class="ui">Ukryj przed graczami</span>, <span class="ui">Dodaj LOD-y z piętra do walki</span>, <span class="ui">Przesuń w górę / w dół</span> (kolejność rodzeństwa), <span class="ui">Przelosuj zawartość piętra</span>, <span class="ui">Wygeneruj architekturę…</span>, <span class="ui">Usuń piętro…</span> (z całą gałęzią albo z podniesieniem dzieci).</li>
+      <li>Wolisz pracować na zawartości: menu elementu ma <span class="ui">Edytuj</span>, <span class="ui">Dodaj do walki</span>, <span class="ui">Przenieś na piętro</span>, <span class="ui">Powiąż urządzenie</span>, <span class="ui">Pokaż na mapie</span>, <span class="ui">Odłącz wszystkie urządzenia</span> i <span class="ui">Usuń</span>.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 8. Sieć II -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 class="cont" id="r8b" data-toc="Sieć: piętro, zawartość i uwagi"><span class="num">8</span>Architektura Sieci <small>piętro, zawartość i uwagi</small></h2>
+    <div class="cols side">
+      <div>
+        <figure class="shot" data-shot="gm-net-floor" data-legend="lg-floor"></figure>
+        <ol class="legend" id="lg-floor">
+          <li><span class="ui">Odsłonięte graczom</span>: gracze zobaczą to piętro i jego zawartość.</li>
+          <li>Dodawanie Hasła, Pliku, Węzła kontrolnego i Notatki.</li>
+          <li>Czarny LOD lub Demon z biblioteki kart.</li>
+          <li><span class="ui">Dodaj do walki</span> wrzuca LOD-a do trackera z jego REZ.</li>
+          <li>Powiązanie węzła z urządzeniem z mapy.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Zawartość piętra</h3>
+        <ul>
+          <li><strong>Hasło, Plik, Węzeł kontrolny:</strong> pola PT, a dla pliku i węzła także nazwa (plik ma jeszcze notatkę dla Ciebie). Nazwij je po swojemu, np. „Manifest dostaw” albo „Kamera – hala”.</li>
+          <li><strong>Czarny LOD i Demon:</strong> wybierasz kartę z listy lub przyciskiem <span class="ui">LOD / Demon z kart…</span>. Pod kartą widać statystyki i efekt. Zawartość można przesuwać strzałkami albo <span class="ui">Przenieś na piętro</span>.</li>
+          <li><strong>Notatka</strong> jest tylko dla MG: nigdy nie trafia do graczy.</li>
+          <li>Piętro wolno oznaczyć jako <strong>odsłonięte graczom</strong>. Nieodsłonięte rodzica gracze zobaczą jako kartę „???”, żeby drzewo miało sens.</li>
+        </ul>
+        <h3>Karty w widoku Sieci</h3>
+        <p>Zakładka <span class="ui">Karty</span> w panelu bocznym to ta sama biblioteka co w Cyberdecku, z wyszukiwarką. Kartę dodasz na zaznaczone piętro przyciskiem <span class="ui">Dodaj na piętro</span> albo przeciągając ją na piętro.</p>
+        <h3>Uwagi</h3>
+        <p>Zakładka <span class="ui">Uwagi</span> to podpowiedzi zgodne z zaleceniami podręcznika. Nigdy nie blokują edycji, tylko ostrzegają, np.:</p>
+        <ul>
+          <li>architektura ma mieć od 3 do 18 pięter,</li>
+          <li>odgałęzienia mogą zaczynać się dopiero poniżej Lobby (piętra 3+),</li>
+          <li>powinna być jedna najdłuższa gałąź (jedno „dno”),</li>
+          <li>jeden Demon na 6 pięter i nie więcej niż jeden na piętro,</li>
+          <li>PT odbiegające od poziomu trudności, puste piętra i węzły bez żadnego urządzenia na mapie.</li>
+        </ul>
+        <p>Gdy wszystko się zgadza, zobaczysz „Brak uwag. Architektura zgadza się z zaleceniami.”</p>
+        <h3>Eksport</h3>
+        <p><span class="ui">Eksportuj obraz…</span> na pasku Sieci otwiera ten sam dialog eksportu co menu Projekt, ustawiony na widok Sieci (rozdział 14).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 8. Sieć III generator -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 class="cont" id="r8c" data-toc="Sieć: generator architektury"><span class="num">8</span>Architektura Sieci <small>generator</small></h2>
+    <div class="cols side-r wide">
+      <div>
+        <p>Przycisk <span class="ui">Generuj…</span> (lub <span class="ui">Wygeneruj architekturę…</span> w menu piętra) losuje całą architekturę według tabel z podręcznika (s. 210–211): kształt drzewa, zawartość Lobby i zawartość pozostałych pięter z kartami Czarnego LOD-a.</p>
+        <h3>Parametry</h3>
+        <ul>
+          <li><strong>Poziom trudności:</strong> wpływa na PT i na tabele zawartości.</li>
+          <li><strong>Piętra:</strong> <em>Rzut 3k6</em> albo stała liczba (3–18).</li>
+          <li><strong>Odgałęzienia:</strong> <em>Rzut 1k10</em> albo stała liczba (ograniczona liczbą pięter).</li>
+          <li><strong>Seed:</strong> ziarno losowania. <strong>Ten sam seed i te same parametry dają tę samą architekturę</strong>, więc możesz ją odtworzyć albo przekazać komuś. Przycisk <span class="ui">Nowy</span> losuje inne ziarno.</li>
+        </ul>
+        <h3>Krok po kroku</h3>
+        <ol>
+          <li>Ustaw parametry i naciśnij <span class="ui">Losuj</span>: pojawi się <strong>podgląd</strong> (lista pięter z zawartością, „dno” jest oznaczone) i dziennik rzutów do rozwinięcia.</li>
+          <li>Nie pasuje? Zmień seed (<span class="ui">Nowy</span>) i losuj ponownie. Nic nie zmienia się w projekcie, dopóki nie wybierzesz <span class="ui">Zastosuj</span>.</li>
+          <li><span class="ui">Zastosuj</span> zamienia architekturę sceny na wylosowaną. Jeśli scena już ma piętra, aplikacja zapyta o potwierdzenie i wyliczy, co zniknie (piętra, zawartość, odsłonięcia, wpisy walki, powiązania urządzeń). Całość to jeden krok historii, więc <kbd>Ctrl+Z</kbd> przywraca poprzednią architekturę.</li>
+          <li>Karty Czarnego LOD-a są kopiowane z Cyberdecka do projektu.</li>
+        </ol>
+        <div class="note"><span class="t">Krok 3 z podręcznika</span>Wylosowana Architektura to szkielet. Dopasuj ją do świata: nazwij pliki i węzły, dodaj Demona, jeśli węzły obsługują systemy obronne, i powiąż węzły z urządzeniami na mapie.</div>
+        <h3>Przelosowanie jednego piętra</h3>
+        <p>Menu piętra: <span class="ui">Przelosuj zawartość piętra</span> losuje od nowa Hasła, Pliki, Węzły i Czarne LOD-y tego piętra (według tabeli jego głębokości), unikając powtórzeń z reszty architektury. Notatki i Demony zostają. To także jeden krok historii.</p>
+      </div>
+      <div>
+        <figure class="shot" data-shot="gm-net-generator" data-legend="lg-gen"></figure>
+        <ol class="legend" id="lg-gen">
+          <li>Poziom trudności.</li>
+          <li>Liczba pięter.</li>
+          <li>Seed (ziarno).</li>
+          <li>Losuj.</li>
+          <li>Podgląd wyniku.</li>
+          <li>Zastosuj.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 9. Cyberdeck -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r9"><span class="num">9</span>Cyberdeck</h2>
+    <p>Zakładka <span class="ui">Cyberdeck</span> to biblioteka kart: Czarny LOD, Demony, programy, piętra i karty własne. Zawiera statystyki z podręcznika (karty z napisem <em>Podręcznik</em>), a efekty są naszymi krótkimi opisami, nie cytatami. Biblioteka jest wspólna dla projektów w tej przeglądarce, a karta użyta na piętrze jest kopiowana do projektu.</p>
+    <figure class="shot" data-shot="gm-cyberdeck" data-legend="lg-deck" style="width:140mm;margin-left:auto;margin-right:auto"></figure>
+    <ol class="legend two" id="lg-deck">
+      <li>Wyszukiwanie po nazwie, podtypie i efekcie.</li>
+      <li>Filtry typów: Wszystkie, Czarny LOD, Demony, Programy, Piętra i Własne.</li>
+      <li><span class="ui">Nowa karta</span>: własny Czarny LOD, program, Demon itd.</li>
+      <li>Menu biblioteki: import, eksport i przywracanie kart z podręcznika.</li>
+      <li>Karta: typ, podtyp, statystyki, efekt i cena. Menu karty (⋮) ma <em>Edytuj</em>, <em>Duplikuj</em> i <em>Usuń…</em>. Kliknięcie skanu powiększa go.</li>
+    </ol>
+    <div class="cols side-r">
+      <div>
+        <h3>Własne karty i skany</h3>
+        <p><span class="ui">Nowa karta</span> otwiera edytor. Wybierz <strong>typ</strong> (Program, Czarny LOD, Demon, Piętro, Własna), wpisz nazwę, podtyp i statystyki. Pola statystyk zależą od typu: Czarny LOD ma PER, PRĘ, ATK, OBR i REZ, Demon REZ, INT, AKC i WB, a program ATK, OBR i REZ. Dodaj <strong>efekt</strong> i <strong>cenę</strong>.</p>
+        <p>Do karty możesz dołączyć <strong>skan lub zdjęcie</strong> prawdziwej karty: przeciągnij plik na pole, wklej obraz (<kbd>Ctrl+V</kbd>) albo użyj <span class="ui">Wgraj skan</span>. Zmiany zapisują się w przeglądarce i nie zmieniają istniejących projektów.</p>
+        <h3>Import, eksport i przywracanie</h3>
+        <ul>
+          <li><span class="ui">Eksportuj wszystkie karty</span> lub <span class="ui">Eksportuj tylko widoczne w filtrze</span> zapisują plik z kartami, a <span class="ui">Importuj karty…</span> wczytuje go (na innym komputerze, od innego MG).</li>
+          <li>Usunięta karta z podręcznika trafia do ukrytych (<span class="ui">Pokaż ukryte</span>), a <span class="ui">Przywróć karty z podręcznika…</span> przywraca oryginały, nie ruszając kart własnych.</li>
+        </ul>
+      </div>
+      <figure class="shot" data-shot="gm-card-editor" data-legend="lg-card"></figure>
+    </div>
+    <ol class="legend two" id="lg-card">
+      <li>Typ karty.</li>
+      <li>Statystyki dla wybranego typu.</li>
+      <li>Efekt.</li>
+      <li>Skan lub zdjęcie karty.</li>
+      <li>Zapis.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================================ 10. Urządzenia -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r10"><span class="num">10</span>Urządzenia i punkty dostępu</h2>
+    <p>Netrunner zwykle nie zna Architektury z góry, a musi dostać się do systemów obiektu. Aplikacja łączy świat fizyczny z Siecią: <strong>urządzenie NET</strong> na mapie wskazuje <strong>węzeł kontrolny</strong> w Architekturze, a <strong>punkt dostępu</strong> pokazuje, skąd można się do niej włamać.</p>
+    <figure class="shot" data-shot="gm-device" data-legend="lg-dev" style="width:150mm;margin-left:auto;margin-right:auto"></figure>
+    <ol class="legend two" id="lg-dev">
+      <li>Urządzenie na mapie: tu kamera „Kamera 2”.</li>
+      <li>Punkt dostępu „Terminal” z pierścieniem zasięgu. Kreskowana linia łączy zaznaczone urządzenie z punktem dostępu.</li>
+      <li>Sekcja <span class="ui">Urządzenie</span>: rodzaj i etykieta.</li>
+      <li><span class="ui">Węzeł kontrolny</span>: powiązanie z węzłem z Sieci (zobaczysz jego piętro i nazwę).</li>
+      <li><span class="ui">Przejdź do węzła</span> otwiera Sieć na odpowiednim piętrze.</li>
+    </ol>
+    <div class="cols two">
+      <div>
+        <h3>Urządzenia (<kbd>D</kbd>)</h3>
+        <p>Narzędzie <span class="ui">Urządzenie</span> stawia znacznik z ikoną rodzaju: <strong>kamera, wieżyczka, drzwi, dron, alarm</strong> lub <strong>inne</strong>. Rodzaj wybierasz w panelu opcji, a zmieniasz w Właściwościach. Etykieta pojawia się pod ikoną.</p>
+        <p><strong>Powiązanie z węzłem</strong> ustawiasz w Właściwościach urządzenia (<span class="ui">Węzeł kontrolny</span>), w menu kontekstowym (<span class="ui">Powiąż z węzłem</span>) albo od strony Sieci: w panelu piętra węzeł ma listę <span class="ui">Urządzenia na mapie</span> i pole <span class="ui">Powiąż urządzenie</span>. Urządzenie może wskazywać tylko <strong>węzły kontrolne</strong>. Na karcie piętra liczba przy ikonie łańcucha mówi, ile urządzeń jest podpiętych.</p>
+        <p>Dzięki temu, gdy netrunner przejmuje węzeł „Wieżyczka”, wiesz od razu, która wieżyczka na mapie przestaje strzelać. Lokalizator na liście urządzeń (ikona pinezki) przeskakuje do niego na mapie.</p>
+      </div>
+      <div>
+        <h3>Punkty dostępu (<kbd>U</kbd>)</h3>
+        <p>Punkt dostępu to okrąg o zasięgu <strong>6 m</strong> albo <strong>8 m</strong> (wybierasz w panelu opcji). Netrunner musi znajdować się w tym zasięgu, żeby włamać się do Architektury. W Właściwościach punktu zobaczysz, które tokeny są w zasięgu („Nikt w zasięgu”, gdy nikogo nie ma).</p>
+        <h3>Linie powiązań</h3>
+        <p>Po zaznaczeniu urządzenia lub punktu dostępu rysują się kreskowane niebieskie linie między urządzeniami i punktami dostępu sceny, a nad zaznaczonym urządzeniem pojawia się etykieta powiązanego węzła („Piętro 4 · Węzeł kontrolny PT 8 – Kamera – hala”). Bez zaznaczenia linie nie zaśmiecają mapy.</p>
+        <div class="tip"><span class="t">Wskazówka</span>Uwagi w widoku Sieci ostrzegają o węzłach kontrolnych, do których nie podpięto żadnego urządzenia. To dobra kontrola przed sesją.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 11. Walka -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r11"><span class="num">11</span>Walka</h2>
+    <div class="cols side">
+      <div>
+        <figure class="shot" data-shot="gm-combat" data-legend="lg-combat"></figure>
+        <ol class="legend" id="lg-combat">
+          <li>Numer rundy.</li>
+          <li>Menu walki.</li>
+          <li><span class="ui">Następny</span> (<kbd>N</kbd>), obok <span class="ui">Poprzedni</span> (<kbd>Shift+N</kbd>).</li>
+          <li>Inicjatywa (pole do edycji).</li>
+          <li>Obrażenia −1 (obok Leczenie +1 i ±).</li>
+          <li>Stan rany.</li>
+          <li>REZ Czarnego LOD-a w walce.</li>
+        </ol>
+        <figure class="shot" data-shot="gm-damage" data-nolegend="1"><figcaption>Okienko „±”: liczba, <kbd>Enter</kbd> zadaje obrażenia, <kbd>Shift+Enter</kbd> leczy.</figcaption></figure>
+      </div>
+      <div>
+        <p>Tracker walki jest w panelu bocznym (zakładka <span class="ui">Walka</span>; zakładka o tej samej nazwie jest też w widoku Sieci). Wszystko działa na tokenach z mapy i na Czarnych LOD-ach z Sieci.</p>
+        <h3>Przygotowanie starcia</h3>
+        <ul>
+          <li>W <span class="ui">Menu walki</span> (⋮ obok rundy): <span class="ui">Dodaj zaznaczone</span> (tokeny zaznaczone na mapie), <span class="ui">Dodaj wszystkie tokeny</span>, <span class="ui">Rzuć dla brakujących</span>, <span class="ui">Rzuć dla wszystkich</span>, <span class="ui">Nowa runda od początku</span> i <span class="ui">Wyczyść walkę</span>. Pojedynczy token dodasz też menu kontekstowym.</li>
+          <li><strong>Inicjatywa</strong> to REF + 1k10 (bez kości wybuchającej). Rzut dostają tokeny, które mają ustawiony REF. Wartość zawsze możesz poprawić ręcznie w polu przy wpisie.</li>
+          <li>Kolejność jest malejąca według inicjatywy, a wpisy zmieniasz też menu ⋮ przy wpisie: <span class="ui">Rzuć inicjatywę</span>, <span class="ui">Ustaw jako aktywnego</span>, przesunięcie w górę i w dół.</li>
+        </ul>
+        <h3>Prowadzenie tur</h3>
+        <ul>
+          <li><span class="ui">Następny</span> przechodzi do kolejnej tury (po ostatnim zaczyna się nowa runda), <span class="ui">Poprzedni</span> cofa. Aktywny wpis jest podświetlony czerwonym paskiem, a token na mapie dostaje wyróżnienie.</li>
+          <li><strong>Obrażenia i leczenie:</strong> przyciski −1 i +1 przy wpisie albo <strong>±</strong> z dowolną liczbą. To samo jest w menu kontekstowym tokenu (<span class="ui">Obrażenia / Leczenie…</span>).</li>
+          <li><strong>Stany ran:</strong> poniżej połowy maksymalnych HP (w górę) wpis dostaje znacznik <em>Ciężko ranny</em>, poniżej 1 HP <em>Na skraju śmierci</em>.</li>
+        </ul>
+        <h3>LOD-y i Demony w walce</h3>
+        <p>Czarny LOD lub Demon może walczyć jak postać: <span class="ui">Dodaj do walki</span> w panelu piętra (albo <span class="ui">Dodaj LOD-y z piętra do walki</span> w menu piętra) dodaje go z <strong>REZ</strong> z karty zamiast HP i z inicjatywą na szczycie kolejki. Obrażenia zmniejszają REZ tak samo jak HP.</p>
+        <div class="note"><span class="t">Co widzą gracze</span>Gracze widzą kolejność tur, rundę i HP tylko graczy oraz tokenów z włączonym <span class="ui">Pokaż HP graczom</span>. Wpisów przeciwników poza ich polem widzenia i ukrytych tokenów nie widzą wcale. LOD-y i Demony są widoczne wyłącznie na odsłoniętych piętrach i z REZ.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 12. Prezentacja I -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r12"><span class="num">12</span>Prezentacja dla graczy</h2>
+    <div class="cols side">
+      <div>
+        <figure class="shot" data-shot="gm-presentation" data-legend="lg-pres"></figure>
+      </div>
+      <div>
+        <ol class="legend two" id="lg-pres">
+          <li><span class="ui">Otwórz okno graczy</span> (np. projektor).</li>
+          <li>Status serwera: „połączono”.</li>
+          <li>Adres serwera w sieci lokalnej (można poprawić).</li>
+          <li>Kopiuj link.</li>
+          <li>Kod QR do zeskanowania.</li>
+          <li>Nowy link.</li>
+          <li>Lista połączonych graczy.</li>
+          <li>Mgła wojny.</li>
+          <li>Linia wzroku graczy.</li>
+          <li>Zamroź widok graczy.</li>
+          <li>Tokeny liczone do widoczności.</li>
+        </ol>
+        <p>Przycisk <span class="ui">Prezentacja</span> w nagłówku otwiera panel, który decyduje, <strong>co dostają gracze</strong> i jak do Ciebie dołączają. Gracze widzą trzy rzeczy: mapę, odsłonięte piętra Sieci i walkę. Wszystko, co ukryte, jest wycinane już w Twojej przeglądarce.</p>
+        <h3>Co widzą gracze</h3>
+        <ul>
+          <li><strong>Mgła wojny wyłączona:</strong> gracze widzą całą mapę, ale bez elementów ukrytych (token, kształt lub warstwa oznaczone jako ukryte nigdy do nich nie trafiają).</li>
+          <li><strong>Mgła wojny włączona:</strong> gracze widzą tylko to, co jest <em>odsłonięte</em>. Odsłonięte jest to, co widzą ich tokeny (przy włączonej <em>Linii wzroku graczy</em>) oraz obszary, które odsłonisz ręcznie. Obszary zasłonięte ręcznie wygrywają ze wszystkim.</li>
+          <li><strong>Linia wzroku graczy</strong> wyłączona: widoczne są tylko obszary odsłonięte ręcznie.</li>
+          <li><strong>Tokeny liczone do widoczności:</strong> domyślnie wszystkie tokeny graczy. Odznacz <em>Wszystkie tokeny graczy</em>, żeby wybrać, których widoku mają używać gracze (np. tylko zwiadowcę).</li>
+          <li><strong>Zamroź widok graczy:</strong> gracze dostają komunikat „Widok wstrzymany przez MG” i nie widzą kolejnych zmian, dopóki nie odmrozisz. Przydaje się przy przebudowie mapy w trakcie sesji.</li>
+          <li><span class="ui">Wyczyść odsłonięcia i zasłonięcia</span> kasuje wszystkie ręczne obszary mgły w scenie.</li>
+          <li>Przy kilku scenach pojawia się wybór <span class="ui">Scena pokazywana graczom</span>: możesz przygotować następną scenę, gdy gracze nadal oglądają poprzednią.</li>
+        </ul>
+        <div class="tip"><span class="t">Zasada</span>Gracze nie dostają „całej mapy z zasłonką”. Dostają stan już przefiltrowany, więc elementy poza ich polem widzenia w ogóle nie istnieją na ich telefonach.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 12. Prezentacja II -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 class="cont" id="r12b" data-toc="Prezentacja: odsłanianie, kursory i laser"><span class="num">12</span>Prezentacja dla graczy <small>odsłanianie, kursory i laser</small></h2>
+    <h3>Odsłanianie i zasłanianie ręczne</h3>
+    <p>W grupie <span class="ui">Mgła: odsłoń / zasłoń</span> na pasku narzędzi masz dwa narzędzia: <span class="ui">Odsłoń obszar</span> i <span class="ui">Zasłoń obszar</span>. Rysujesz <strong>prostokąt</strong> albo <strong>wielokąt</strong> (kształt wybierasz w panelu opcji, wielokąt kończysz <kbd>Enter</kbd>). Odsłonięty obszar jest widoczny dla graczy niezależnie od linii wzroku, zasłonięty pozostaje ukryty bez względu na wszystko. Tak odsłaniasz pomieszczenie, do którego drużyna jeszcze nie weszła, albo pokazujesz plan zdobyty z kamery.</p>
+    <div class="cols two">
+      <div>
+        <h3>Kursory i prostokąty widoku</h3>
+        <p>Gdy gracz porusza palcem lub myszą po mapie, widzisz jego <strong>kursor z imieniem i kolorem</strong>. Kreskowany prostokąt w kolorze gracza pokazuje <strong>fragment mapy, który ma na ekranie</strong> (jego widok). Dzięki temu wiesz, czy zauważył miejsce, o którym mówisz. Lista graczy w panelu Prezentacja pokazuje, w jakiej zakładce są (Mapa, Sieć, Walka) i kiedy ostatnio coś zrobili.</p>
+        <figure class="shot" data-shot="gm-presence" data-legend="lg-presence"></figure>
+        <ol class="legend" id="lg-presence">
+          <li>Kursor gracza Kasi.</li>
+          <li>Brzeg jej widoku (przerywana linia): resztę mapy ma poza ekranem.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Laser</h3>
+        <p>Laser wskazuje graczom miejsce na mapie. Włącz przycisk <span class="ui">Laser</span> (obok podglądu gracza) i przeciągaj po mapie albo przytrzymaj <kbd>Shift+L</kbd>. Gracze zobaczą ślad lasera z podpisem „MG”. Gracz ma własny laser (przytrzymany <kbd>L</kbd> albo przycisk <span class="ui">Laser</span>), który widzisz na swojej mapie z jego imieniem.</p>
+        <figure class="shot" data-shot="gm-laser" data-legend="lg-laser"></figure>
+        <ol class="legend" id="lg-laser">
+          <li>Włączony Laser.</li>
+          <li>Ślad lasera na mapie.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="tip"><span class="t">Wskazówka</span>Włącz <em>Mgłę wojny</em> i <em>Linię wzroku graczy</em> raz na początku sceny. Zamiast ręcznie odsłaniać pomieszczenia, wystarczy przesuwać tokeny graczy: reszta odsłania się sama. Ręcznego odsłaniania używaj tylko tam, gdzie fabuła tego wymaga.</div>
+  </div>
+</section>
+
+<!-- ============================================================ 13. Zapraszanie -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r13"><span class="num">13</span>Zapraszanie graczy</h2>
+    <div class="cols side-r">
+      <div>
+        <ol class="steps">
+          <li><strong>Otwórz panel Prezentacja.</strong>W sekcji „Gracze w sieci” sprawdź, czy <em>Serwer sieciowy</em> ma status „połączono”. Gdy jest „niedostępny (tryb lokalny)”, serwer nie działa (patrz rozdział 18).</li>
+          <li><strong>Sprawdź adres.</strong>Link zawiera adres Twojego komputera w sieci lokalnej. Jeśli jest zły, popraw pole <em>Adres serwera w sieci lokalnej</em>. Z włączonym tunelem pojawia się też wybór <em>Sieć lokalna</em> / <em>Internet (tunel)</em>.</li>
+          <li><strong>Wyślij link lub pokaż kod QR.</strong><span class="ui">Kopiuj link</span> kopiuje adres (np. do czatu). Kod QR gracze skanują aparatem telefonu. Przycisk pod kodem kopiuje obraz QR do schowka albo pobiera go jako PNG, zależnie od przeglądarki.</li>
+          <li><strong>Gracz wpisuje imię i wybiera kolor.</strong>Na liście <em>Połączeni gracze</em> pojawia się jego pozycja z kolorem i zakładką, w której jest. Liczba połączonych jest też na przycisku Prezentacja.</li>
+          <li><strong>Gdy link wyciekł albo chcesz zacząć od nowa:</strong> <span class="ui">Nowy link</span> rozłącza wszystkich graczy i unieważnia stary adres (aplikacja prosi o potwierdzenie).</li>
+        </ol>
+        <p>Link zawiera tajny kod pokoju (<code>/player#room=…</code>). Kod pokoju nie jest zapisywany na serwerze ani w jego logach, a serwer przekazuje tylko wiadomości między członkami pokoju. Nowy projekt dostaje nowy pokój.</p>
+        <div class="warn"><span class="t">Uwaga</span>Nie umieszczaj linku z kodem w publicznych miejscach (screeny, streamy). Kto ma link, ten dołączy do sesji. Przy tunelu adres jest dostępny z internetu, więc kod w linku to jedyna ochrona.</div>
+        <h3>Okno graczy na tym samym komputerze</h3>
+        <p><span class="ui">Otwórz okno graczy</span> uruchamia widok gracza w nowej karcie. Działa bez serwera sieciowego (komunikacja idzie między oknami przeglądarki), więc nadaje się na drugi monitor lub projektor z mgłą wojny. Okno MG musi być otwarte w tej samej przeglądarce.</p>
+      </div>
+      <div>
+        <figure class="shot small" data-shot="player-join" data-legend="lg-join"></figure>
+        <ol class="legend" id="lg-join">
+          <li>Imię gracza (widoczne dla MG i na kursorze).</li>
+          <li>Kolor kursora: osiem do wyboru.</li>
+          <li>Dołączenie do sesji.</li>
+          <li>Link do poradnika gracza (PDF).</li>
+        </ol>
+        <p class="small">Tak wygląda pierwszy ekran gracza po otwarciu linku lub zeskanowaniu kodu QR.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 14. Eksport -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r14"><span class="num">14</span>Eksport graficzny</h2>
+    <p>Dialog <span class="ui">Eksport graficzny</span> (menu <em>Projekt</em>, przycisk <em>Eksportuj obraz…</em> w Sieci albo menu kontekstowe mapy) zapisuje mapę lub architekturę Sieci jako obraz <strong>PNG</strong>, wektor <strong>SVG</strong> albo <strong>PDF do druku</strong>. Po prawej widzisz podgląd wyniku.</p>
+    <div class="cols two">
+      <div>
+        <figure class="shot" data-shot="gm-export" data-legend="lg-exp"></figure>
+        <ol class="legend" id="lg-exp">
+          <li><strong>Widok:</strong> Mapa, Sieć albo Oba. Dla mapy wybierasz też <em>Zakres</em>: cała zawartość, bieżący widok lub zaznaczenie.</li>
+          <li><strong>Warstwy</strong> do uwzględnienia. <em>Każda warstwa do osobnego pliku</em> daje wiele plików w jednym ZIP-ie.</li>
+          <li><strong>Wersja dla graczy</strong> pomija ukryte elementy i warstwy, a w Sieci tylko odsłonięte piętra (bez LOD-ów, Demonów i notatek).</li>
+          <li><strong>Format pliku.</strong></li>
+          <li><span class="ui">Eksportuj</span> zapisuje plik.</li>
+        </ol>
+      </div>
+      <div>
+        <figure class="shot" data-shot="gm-export-pdf" data-legend="lg-exppdf"></figure>
+        <ol class="legend" id="lg-exppdf">
+          <li>Format <strong>PDF</strong>.</li>
+          <li>Papier (A4, A3, Letter) i orientacja.</li>
+          <li><strong>Skala mapy:</strong> <em>Dopasuj do strony</em> albo <em>Skala 1:1 do druku</em>.</li>
+          <li>Liczba stron i skala po zmianach.</li>
+        </ol>
+      </div>
+    </div>
+    <h3>Wygląd i formaty</h3>
+    <ul>
+      <li><strong>Tło:</strong> kolor mapy, własny kolor lub przezroczyste (nie dla PDF). Możesz włączyć <em>Siatkę</em> i <em>Stożki widzenia</em>.</li>
+      <li><strong>PNG:</strong> rozdzielczość w pikselach na metr (domyślnie 64 px/m). Aplikacja pokazuje rozmiar obrazu i ostrzega, gdy trzeba go zmniejszyć.</li>
+      <li><strong>SVG:</strong> opcjonalnie z osadzoną czcionką (Jost, ok. 280 KB), żeby tekst wyglądał tak samo na każdym komputerze.</li>
+      <li><strong>PDF „Skala 1:1 do druku”:</strong> podajesz <em>Milimetry na kratkę</em> (np. 25 mm na kratkę 2 m, czyli 1 m = 12,5 mm), a duża mapa jest dzielona na strony A4 z zakładką 10 mm i znacznikami cięcia. Po złożeniu masz makietę na stół pod miniatury.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 15. Zapis -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r15"><span class="num">15</span>Zapis, kopie zapasowe i przenoszenie</h2>
+    <h3>Gdzie są dane</h3>
+    <ul>
+      <li>Projekt zapisuje się <strong>automatycznie w IndexedDB przeglądarki MG</strong>, na tym komputerze i w tym profilu przeglądarki. Status „Zapisano” w nagłówku mówi, że ostatnia zmiana jest już na dysku.</li>
+      <li><strong>Wyczyszczenie danych witryny usuwa projekty.</strong> Dotyczy to także Cyberdecka i biblioteki obiektów, które leżą w tej samej przeglądarce.</li>
+      <li>Urządzenia graczy niczego nie przechowują poza imieniem i kolorem (w <code>localStorage</code>). Stan sesji idzie z Twojej przeglądarki przez serwer, który nie zapisuje go na dysku.</li>
+    </ul>
+    <h3>Kopia zapasowa projektu</h3>
+    <ol>
+      <li>Menu <span class="ui">Projekt → Eksportuj do pliku</span> zapisuje plik <code>nazwa-projektu.cpred.json</code>. Zawiera sceny, mapy, Sieć, karty użyte w projekcie, obrazy i archetypy.</li>
+      <li>Menu <span class="ui">Projekt → Importuj z pliku…</span> wczytuje plik jako <strong>nową kopię</strong> projektu (aplikacja pokazuje komunikat „Zaimportowano projekt … jako nową kopię”), więc nie nadpisujesz niczego przez pomyłkę.</li>
+      <li>Plik jest sprawdzany przy wczytaniu. Gdy jest uszkodzony lub ma nieprawidłową zawartość, zobaczysz listę błędów z miejscem w pliku (np. brakujące karty lub zduplikowane identyfikatory).</li>
+    </ol>
+    <div class="tip"><span class="t">Wskazówka</span>Eksportuj projekt <strong>po każdej sesji</strong> i trzymaj plik w chmurze lub na dysku zewnętrznym. To najprostsza ochrona przed utratą danych, a jednocześnie sposób na przeniesienie projektu na inny komputer.</div>
+    <h3>Projekty i sceny</h3>
+    <ul>
+      <li><span class="ui">Projekt → Projekty…</span> pokazuje wszystkie projekty zapisane w tej przeglądarce. Otwierasz je albo usuwasz (po potwierdzeniu).</li>
+      <li>Menu sceny w nagłówku: <span class="ui">Nowa scena</span>, <span class="ui">Zmień nazwę sceny…</span> i <span class="ui">Usuń scenę…</span> (ostatniej sceny nie usuniesz).</li>
+    </ul>
+    <h3>Przenoszenie na drugi komputer</h3>
+    <table>
+      <thead><tr><th style="width:44mm">Co</th><th>Jak</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Projekt</strong></td><td>Eksport do pliku <code>*.cpred.json</code> → import na drugim komputerze.</td></tr>
+        <tr><td><strong>Karty (Cyberdeck)</strong></td><td>Menu biblioteki: eksport kart → <em>Importuj karty…</em>. Karty użyte w projekcie są już w pliku projektu.</td></tr>
+        <tr><td><strong>Biblioteka obiektów</strong></td><td>Ikony eksportu i importu w zakładce <em>Biblioteka</em>.</td></tr>
+        <tr><td><strong>Obrazy</strong></td><td>Obrazy wstawione na mapę i skany kart są częścią pliku projektu.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ 16. Skróty -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r16"><span class="num">16</span>Skróty klawiszowe</h2>
+    <p class="small" style="margin-bottom:2mm">Tabela jest generowana z tych samych definicji, z których aplikacja buduje okno pomocy (klawisz <kbd>?</kbd>), więc zawsze jest z nią zgodna.</p>
+    <div data-shortcuts="Narzędzia,Edycja,Zaznaczenie"></div>
+  </div>
+</section>
+
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 class="cont"><span class="num">16</span>Skróty klawiszowe <small>dalszy ciąg</small></h2>
+    <div data-shortcuts="Kształty,Widok,Walka,Prezentacja,Sieć,Pomoc"></div>
+    <div class="cols two">
+      <div data-gestures="1"></div>
+      <div>
+        <div class="tip"><span class="t">Wskazówka</span>Skróty pojedynczych liter nie działają, gdy piszesz w polu tekstowym. Klawisz <kbd>?</kbd> otwiera pomoc w każdym widoku, a w niej, poza skrótami, są linki do obu poradników PDF.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 17. wykorzystanie -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r17"><span class="num">17</span>Jak w pełni wykorzystać aplikację</h2>
+    <p>Przykład przygotowania włamania do magazynu korporacji Hoshi. To dokładnie ta scena, którą widzisz na zrzutach. Całość zajmuje około godziny, a kolejne sesje dużo mniej, bo korzystasz z gotowych archetypów i biblioteki.</p>
+    <ol class="steps">
+      <li><strong>Zaplanuj scenę (5 min).</strong>Nowa scena w nagłówku. Zdecyduj, które pomieszczenia mają znaczenie: rampa załadunkowa, hala główna, biuro ochrony, serwerownia. Zrób trzy warstwy: <em>Podłoga</em>, <em>Ściany i obiekty</em>, <em>Postacie</em>, a podłogę zablokuj, żeby jej nie ruszać.</li>
+      <li><strong>Narysuj pomieszczenia (15 min).</strong>Prostokąty na warstwie podłogi, potem <strong>ściany</strong> (<kbd>W</kbd>) z przerwami na drzwi. Powtarzalne elementy wstaw z <strong>biblioteki obiektów</strong>, a kontenery lub skrzynie zbuduj raz i zapisz do biblioteki. Obszary (<kbd>A</kbd>) oznaczą osłonę i pole ostrzału wieżyczki.</li>
+      <li><strong>Ustaw wysokości (3 min).</strong>Niską osłonę (barierki, blaty) narysuj ścianą 1 m. Dzięki temu przeciwnik za nią będzie „w osłonie”, a nie „niewidoczny”. Kontenery zaznacz jako przeszkody <em>Blokuje widok</em>.</li>
+      <li><strong>Postaw tokeny (5 min).</strong>Drużyna z gotowych archetypów (imię, kolor, REF, HP). Przeciwnicy: dwóch Cieci, Snajper ze stożkiem 30°/40 m, Netrunner, Dron z własną wysokością oczu 3 m. Obróć ich w stronę, w którą patrzą.</li>
+      <li><strong>Zbuduj Sieć (10 min).</strong>W zakładce Sieć użyj <strong>generatora</strong> (poziom Standardowy), a gdy wynik jest dobry, <span class="ui">Zastosuj</span>. Nazwij pliki i węzły, np. „Manifest dostaw”, „Kamera – hala”, „Wieżyczka”. Dodaj Demona do końcowego piętra, jeśli węzły obsługują systemy obronne.</li>
+      <li><strong>Powiąż świat z Siecią (5 min).</strong>Na mapie postaw kamery, wieżyczkę, drzwi i <strong>punkt dostępu</strong> (Terminal). Powiąż urządzenia z węzłami kontrolnymi. W <span class="ui">Uwagach</span> upewnij się, że żaden węzeł nie został bez urządzenia.</li>
+      <li><strong>Sprawdź widoczność (5 min).</strong>Włącz <strong>Podgląd gracza</strong> i obejrzyj scenę oczami drużyny. Zaznacz parę tokenów, żeby sprawdzić „Czy A widzi B?” (Snajper kontra drużyna, kamera kontra drzwi).</li>
+      <li><strong>Przygotuj walkę (3 min).</strong>W trackerze: <span class="ui">Dodaj wszystkie tokeny</span> i <span class="ui">Rzuć dla wszystkich</span>. Czarnego LOD-a z piętra 1 dodaj do walki przyciskiem na piętrze.</li>
+      <li><strong>Eksport i kopia (2 min).</strong>Wyeksportuj projekt do pliku. Jeśli grasz przy stole, wydrukuj mapę: <em>Eksport graficzny → PDF → Skala 1:1</em>.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 class="cont" id="r17b" data-toc="Sesja i dobre praktyki"><span class="num">17</span>Jak w pełni wykorzystać aplikację <small>sesja i dobre praktyki</small></h2>
+    <h3>W trakcie sesji</h3>
+    <ol class="steps">
+      <li><strong>Zaproś graczy.</strong>Prezentacja → link lub QR. Poproś o imię i kolor, a w liście połączonych sprawdź, czy są wszyscy.</li>
+      <li><strong>Włącz mgłę wojny i linię wzroku graczy.</strong>Gracze zobaczą tylko to, co widzą ich tokeny. Przesuwasz tokeny, mapa odsłania się sama.</li>
+      <li><strong>Używaj lasera.</strong>Wskazujesz miejsce na mapie, a gracze widzą je na telefonach. Mówią „co to za drzwi?”, a Ty pokazujesz je laserem zamiast opisywać słowami.</li>
+      <li><strong>Prowadź walkę z trackera.</strong><kbd>N</kbd> i <kbd>Shift+N</kbd> przechodzą po turach, a obrażenia wpisujesz przyciskami lub oknem „±”. Gracze widzą kolejkę i HP drużyny.</li>
+      <li><strong>Odsłaniaj Sieć stopniowo.</strong>Gdy netrunner schodzi o piętro niżej, zaznacz <span class="ui">Odsłonięte graczom</span> dla tego piętra. Wcześniej gracze widzą tylko „???”.</li>
+      <li><strong>Zamroź widok, gdy przebudowujesz scenę.</strong>Przebudowa nie miga na ich telefonach. Gdy skończysz, odmroź.</li>
+    </ol>
+    <h3>Dobre praktyki</h3>
+    <ul>
+      <li><strong>Archetypy drużyny raz na kampanię.</strong> Trzymaj kampanię w jednym projekcie, a sesje jako sceny: archetypy, biblioteka i Cyberdeck są wtedy zawsze pod ręką.</li>
+      <li><strong>Biblioteka obiektów na powtarzalne pomieszczenia.</strong> Biuro, serwerownia, korytarz, kontener, a nawet całe „moduły” z ustawionymi ścianami.</li>
+      <li><strong>Generator, a potem dopasowanie.</strong> Losowanie daje szkielet w kilka sekund. Prawdziwa wartość to Twoje nazwy plików i węzłów oraz powiązanie z mapą.</li>
+      <li><strong>Mgła i linia wzroku zamiast ręcznego odsłaniania.</strong> To mniej klikania w trakcie gry i uczciwa widoczność dla wszystkich.</li>
+      <li><strong>Zapisz „Wersję dla graczy”.</strong> Eksport z tą opcją daje plan lokacji bez Twoich sekretów, który możesz wysłać drużynie lub wydrukować.</li>
+      <li><strong>Eksport PDF 1:1 na stół.</strong> Wydrukowana mapa w skali kratki to najlepsza podstawa pod miniatury, gdy gracze siedzą przy jednym stole.</li>
+      <li><strong>Kopia po każdej sesji.</strong> Plik <code>*.cpred.json</code> to Twoje ubezpieczenie.</li>
+    </ul>
+    <div class="note"><span class="t">Pomysł</span>Przed sesją otwórz <strong>okno graczy</strong> na drugim monitorze albo projektorze. Pełny podgląd i prawdziwy widok gracza obok siebie wykrywają większość pomyłek (nieukryty sekret, zasłonięty niechcący obszar).</div>
+  </div>
+</section>
+
+<!-- ============================================================ 18. problemy -->
+<section class="page">
+  <header class="band"><span class="brand">Netrunner</span><span class="run">Poradnik Mistrza Gry</span></header>
+  <div class="body">
+    <h2 id="r18"><span class="num">18</span>Rozwiązywanie problemów</h2>
+    <table>
+      <thead><tr><th style="width:55mm">Objaw</th><th>Co zrobić</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Telefon nie łączy się</strong></td><td>Sprawdź, czy telefon i komputer są w tej samej sieci Wi-Fi (nie w sieci dla gości), czy zapora zezwala na port 8080 (rozdział 2) i czy adres w linku zgadza się z IP komputera. W Dockerze ustaw <code>LAN_URL</code> albo popraw adres w polu <em>Adres serwera w sieci lokalnej</em>.</td></tr>
+        <tr><td><strong>„Serwer sieciowy: niedostępny (tryb lokalny)”</strong></td><td>Przekaźnik nie działa. W trybie deweloperskim uruchom równolegle <code>npm run relay</code>, a w produkcji użyj Dockera lub <code>npm run serve</code>.</td></tr>
+        <tr><td><strong>Port 8787 zajęty</strong></td><td>Port bywa zajęty przez lokalne proxy, dlatego przekaźnik deweloperski używa portu 8797 (Vite przekazuje do niego <code>/ws</code> i <code>/api</code>).</td></tr>
+        <tr><td><strong>Tunel przestał działać</strong></td><td>Adres tunelu zmienia się przy każdym uruchomieniu. Po restarcie tunelu wyślij graczom nowy link z panelu Prezentacja.</td></tr>
+        <tr><td><strong>Gracz widzi „MG się rozłączył – czekam…”</strong></td><td>Okno MG zostało zamknięte lub straciło połączenie. Po powrocie MG gracz połączy się sam, bez ponownego logowania.</td></tr>
+        <tr><td><strong>Gracz widzi „Połączenie przerwane – ponawiam…”</strong></td><td>Telefon stracił łączność z serwerem. Aplikacja próbuje połączyć się ponownie. Jeśli nie pomaga, sprawdź Wi-Fi albo odśwież stronę (imię i kolor zostają zapamiętane).</td></tr>
+        <tr><td><strong>Gracz widzi pustą mapę</strong></td><td>Przy włączonej mgle wojny nic nie jest widać, jeśli żaden token gracza nie ma pola widzenia i nic nie odsłonięto ręcznie. Sprawdź podglądem gracza i listę <em>Tokeny liczone do widoczności</em>.</td></tr>
+        <tr><td><strong>Zmiany nie dochodzą do graczy</strong></td><td>Sprawdź, czy nie włączono <em>Zamroź widok graczy</em> i czy panel pokazuje scenę, którą rzeczywiście zmieniasz (<em>Scena pokazywana graczom</em>).</td></tr>
+        <tr><td><strong>Zniknęły projekty</strong></td><td>Wyczyszczono dane witryny lub użyto innej przeglądarki albo profilu. Odtwórz projekt z pliku <code>*.cpred.json</code> (Importuj z pliku).</td></tr>
+        <tr><td><strong>Import pliku się nie udaje</strong></td><td>Okno błędów wskazuje miejsca w pliku. Sprawdź, czy to plik <code>*.cpred.json</code> z tej aplikacji i czy nie został zmieniony ręcznie. Limit rozmiaru to 50 MB.</td></tr>
+        <tr><td><strong>Po aktualizacji aplikacji widok jest stary</strong></td><td>Odśwież stronę z pominięciem pamięci podręcznej (<kbd>Ctrl+Shift+R</kbd>).</td></tr>
+      </tbody>
+    </table>
+    <h3>Prawa autorskie</h3>
+    <p class="small">Treści podręcznika Cyberpunk RED należą do R. Talsorian Games / Black Monk. Projekt jest nieoficjalny, tworzony przez fanów i niezwiązany z wydawcą. Kod projektu jest udostępniony na licencji MIT (plik <code>LICENSE</code>). Statystyki kart pochodzą z polskiego podręcznika podstawowego, a opisy efektów są własnymi, krótkimi parafrazami.</p>
+    <p class="small">Mapa, postacie i Sieć na zrzutach (magazyn Hoshi) są oryginalną scenką stworzoną na potrzeby tego poradnika. Plik projektu demonstracyjnego (<code>docs/tutorials/demo.cpred.json</code>) możesz zaimportować i obejrzeć samodzielnie.</p>
+  </div>
+</section>
+
+</body>
+<script src="tutorial.js"></script>
+</html>

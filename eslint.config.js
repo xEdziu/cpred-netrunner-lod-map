@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'docs/tutorials/img']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
@@ -20,7 +20,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['server/**/*.ts', 'vite.config.ts', 'e2e/**/*.ts', 'playwright.config.ts'],
+    files: ['server/**/*.ts', 'vite.config.ts', 'e2e/**/*.ts', 'playwright.config.ts', 'docs/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
   {

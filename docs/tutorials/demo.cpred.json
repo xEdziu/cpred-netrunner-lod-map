@@ -1,0 +1,1265 @@
+{
+  "format": "cpred-netmap",
+  "version": 1,
+  "id": "48080fbf-bbda-4331-af5a-e9d65063a319",
+  "name": "Magazyn Hoshi",
+  "createdAt": "2026-11-13T09:00:00.000Z",
+  "updatedAt": "2026-11-13T09:00:00.000Z",
+  "activeSceneId": "68869668-23ca-44ce-9e83-814bdd87ee92",
+  "scenes": [
+    {
+      "id": "68869668-23ca-44ce-9e83-814bdd87ee92",
+      "name": "Włamanie do magazynu",
+      "map": {
+        "grid": {
+          "metersPerCell": 2,
+          "visible": true,
+          "snap": true
+        },
+        "background": "#0b0f14",
+        "layers": [
+          {
+            "id": "83076f8c-d978-48fa-9925-29baea071077",
+            "name": "Podłoga",
+            "visible": true,
+            "locked": false,
+            "elements": [
+              {
+                "id": "f37e5af3-b91a-4586-853a-5be6030f4689",
+                "x": 2,
+                "y": 2,
+                "rotation": 0,
+                "locked": true,
+                "hiddenFromPlayers": false,
+                "type": "rect",
+                "width": 18,
+                "height": 30,
+                "stroke": "#2b3646",
+                "fill": "#161d28",
+                "strokeWidth": 0.05,
+                "occluder": null
+              },
+              {
+                "id": "34d324ed-ef01-4d93-a1ec-3a0ed9fcc1d0",
+                "x": 20,
+                "y": 2,
+                "rotation": 0,
+                "locked": true,
+                "hiddenFromPlayers": false,
+                "type": "rect",
+                "width": 16,
+                "height": 30,
+                "stroke": "#2b3646",
+                "fill": "#141a24",
+                "strokeWidth": 0.05,
+                "occluder": null
+              },
+              {
+                "id": "37c20c6c-e00e-4b89-8d38-cff65cf4dac4",
+                "x": 36,
+                "y": 2,
+                "rotation": 0,
+                "locked": true,
+                "hiddenFromPlayers": false,
+                "type": "rect",
+                "width": 18,
+                "height": 12,
+                "stroke": "#2b3646",
+                "fill": "#1a2230",
+                "strokeWidth": 0.05,
+                "occluder": null
+              },
+              {
+                "id": "0f42fa24-0916-41ae-99c2-f7771ff7f36c",
+                "x": 36,
+                "y": 14,
+                "rotation": 0,
+                "locked": true,
+                "hiddenFromPlayers": false,
+                "type": "rect",
+                "width": 18,
+                "height": 18,
+                "stroke": "#2b3646",
+                "fill": "#101a2a",
+                "strokeWidth": 0.05,
+                "occluder": null
+              },
+              {
+                "id": "a354820e-15fd-43db-a211-f01afd6ea0cc",
+                "x": 4,
+                "y": 3,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "text",
+                "text": "RAMPA",
+                "fontSize": 0.8,
+                "color": "#8a97ab"
+              },
+              {
+                "id": "25a4a9f3-add4-4605-a459-3eb81ec88363",
+                "x": 22,
+                "y": 3,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "text",
+                "text": "HALA GŁÓWNA",
+                "fontSize": 0.8,
+                "color": "#8a97ab"
+              },
+              {
+                "id": "91737dab-f4da-4a4a-a5f9-9af6ba2af7d1",
+                "x": 38,
+                "y": 3,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "text",
+                "text": "BIURO OCHRONY",
+                "fontSize": 0.8,
+                "color": "#8a97ab"
+              },
+              {
+                "id": "f47373e2-583c-4761-a9bf-4b4cd9090b22",
+                "x": 38,
+                "y": 15,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "text",
+                "text": "SERWEROWNIA",
+                "fontSize": 0.8,
+                "color": "#5fa8c9"
+              }
+            ]
+          },
+          {
+            "id": "c7ccb32e-8a37-45b7-a96b-e3706d0bcba9",
+            "name": "Ściany i obiekty",
+            "visible": true,
+            "locked": false,
+            "elements": [
+              {
+                "id": "5ac94207-d1e1-4569-9d2e-0c85a2845ec1",
+                "x": 2,
+                "y": 2,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "line",
+                "points": [
+                  0,
+                  0,
+                  52,
+                  0,
+                  52,
+                  30,
+                  0,
+                  30
+                ],
+                "stroke": "#e6e8ec",
+                "strokeWidth": 0.25,
+                "dashed": false,
+                "closed": true,
+                "fill": null,
+                "occluder": {
+                  "heightM": null
+                }
+              },
+              {
+                "id": "90fe9c74-8347-4396-b10a-91aa00cbd59f",
+                "x": 20,
+                "y": 2,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "line",
+                "points": [
+                  0,
+                  0,
+                  0,
+                  12
+                ],
+                "stroke": "#e6e8ec",
+                "strokeWidth": 0.25,
+                "dashed": false,
+                "closed": false,
+                "fill": null,
+                "occluder": {
+                  "heightM": null
+                }
+              },
+              {
+                "id": "bfb6b1fe-5bd0-46ae-9b21-72156d310642",
+                "x": 20,
+                "y": 18,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "line",
+                "points": [
+                  0,
+                  0,
+                  0,
+                  14
+                ],
+                "stroke": "#e6e8ec",
+                "strokeWidth": 0.25,
+                "dashed": false,
+                "closed": false,
+                "fill": null,
+                "occluder": {
+                  "heightM": null
+                }
+              },
+              {
+                "id": "38095658-cb09-4f44-bfcc-3c1640e54b5e",
+                "x": 36,
+                "y": 2,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "line",
+                "points": [
+                  0,
+                  0,
+                  0,
+                  6
+                ],
+                "stroke": "#e6e8ec",
+                "strokeWidth": 0.25,
+                "dashed": false,
+                "closed": false,
+                "fill": null,
+                "occluder": {
+                  "heightM": null
+                }
+              },
+              {
+                "id": "7e064e9f-c29b-4f18-b43e-9439115ae687",
+                "x": 36,
+                "y": 12,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "line",
+                "points": [
+                  0,
+                  0,
+                  0,
+                  10
+                ],
+                "stroke": "#e6e8ec",
+                "strokeWidth": 0.25,
+                "dashed": false,
+                "closed": false,
+                "fill": null,
+                "occluder": {
+                  "heightM": null
+                }
+              },
+              {
+                "id": "c2606455-f98b-48d3-8c6f-88b3610a2446",
+                "x": 36,
+                "y": 26,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "line",
+                "points": [
+                  0,
+                  0,
+                  0,
+                  6
+                ],
+                "stroke": "#e6e8ec",
+                "strokeWidth": 0.25,
+                "dashed": false,
+                "closed": false,
+                "fill": null,
+                "occluder": {
+                  "heightM": null
+                }
+              },
+              {
+                "id": "91f776ed-b8ee-4ebf-9db1-3e7cf850672c",
+                "x": 36,
+                "y": 14,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "line",
+                "points": [
+                  0,
+                  0,
+                  8,
+                  0
+                ],
+                "stroke": "#e6e8ec",
+                "strokeWidth": 0.25,
+                "dashed": false,
+                "closed": false,
+                "fill": null,
+                "occluder": {
+                  "heightM": null
+                }
+              },
+              {
+                "id": "054688be-b28e-43c9-a9fb-4502440a3912",
+                "x": 48,
+                "y": 14,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "line",
+                "points": [
+                  0,
+                  0,
+                  6,
+                  0
+                ],
+                "stroke": "#e6e8ec",
+                "strokeWidth": 0.25,
+                "dashed": false,
+                "closed": false,
+                "fill": null,
+                "occluder": {
+                  "heightM": null
+                }
+              },
+              {
+                "id": "ac8faa79-07cf-4293-b75e-63cce3e4a970",
+                "x": 24,
+                "y": 13,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "line",
+                "points": [
+                  0,
+                  0,
+                  8,
+                  0
+                ],
+                "stroke": "#e6e8ec",
+                "strokeWidth": 0.25,
+                "dashed": false,
+                "closed": false,
+                "fill": null,
+                "occluder": {
+                  "heightM": 1
+                }
+              },
+              {
+                "id": "bf22b965-4cd3-43b4-90c1-c20fcc3bb398",
+                "x": 24,
+                "y": 20,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "group",
+                "name": "Kontenery",
+                "children": [
+                  {
+                    "id": "1fdc3864-880a-4c9b-bc8f-efd03a4244da",
+                    "x": 0,
+                    "y": 0,
+                    "rotation": 0,
+                    "locked": false,
+                    "hiddenFromPlayers": false,
+                    "type": "rect",
+                    "width": 3,
+                    "height": 2,
+                    "stroke": "#c98a3a",
+                    "fill": "#5a4326",
+                    "strokeWidth": 0.12,
+                    "occluder": {
+                      "heightM": 2.5
+                    }
+                  },
+                  {
+                    "id": "e5fe9f5e-c191-4b4e-9250-fcde0e21d3a5",
+                    "x": 3.4,
+                    "y": 0,
+                    "rotation": 0,
+                    "locked": false,
+                    "hiddenFromPlayers": false,
+                    "type": "rect",
+                    "width": 3,
+                    "height": 2,
+                    "stroke": "#c98a3a",
+                    "fill": "#5a4326",
+                    "strokeWidth": 0.12,
+                    "occluder": {
+                      "heightM": 2.5
+                    }
+                  },
+                  {
+                    "id": "8ba9d511-66d3-45ae-b126-c3b5d2a44564",
+                    "x": 0,
+                    "y": 2.4,
+                    "rotation": 0,
+                    "locked": false,
+                    "hiddenFromPlayers": false,
+                    "type": "rect",
+                    "width": 3,
+                    "height": 2,
+                    "stroke": "#c98a3a",
+                    "fill": "#5a4326",
+                    "strokeWidth": 0.12,
+                    "occluder": {
+                      "heightM": 2.5
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "718b168d-290a-4499-9fd1-4ad58210cf62",
+                "x": 4,
+                "y": 22,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "compound",
+                "name": "Wieża chłodnicza",
+                "op": "union",
+                "fill": "#2a3445",
+                "stroke": "#9fb0c8",
+                "strokeWidth": 0.14,
+                "occluder": {
+                  "heightM": null
+                },
+                "children": [
+                  {
+                    "id": "713902d0-65e5-4ac0-a028-17c7ff2e80eb",
+                    "x": 0,
+                    "y": 1,
+                    "rotation": 0,
+                    "locked": false,
+                    "hiddenFromPlayers": false,
+                    "type": "rect",
+                    "width": 6,
+                    "height": 6,
+                    "stroke": "#e6e8ec",
+                    "fill": null,
+                    "strokeWidth": 0.1,
+                    "occluder": null
+                  },
+                  {
+                    "id": "295e727f-4d62-4eed-a85f-11dcdbdb7245",
+                    "x": 0,
+                    "y": 0,
+                    "rotation": 0,
+                    "locked": false,
+                    "hiddenFromPlayers": false,
+                    "type": "rect",
+                    "width": 1.2,
+                    "height": 1.4,
+                    "stroke": "#e6e8ec",
+                    "fill": null,
+                    "strokeWidth": 0.1,
+                    "occluder": null
+                  },
+                  {
+                    "id": "304f14f2-d370-4cf5-afa0-1f7e3e0ded52",
+                    "x": 2.4,
+                    "y": 0,
+                    "rotation": 0,
+                    "locked": false,
+                    "hiddenFromPlayers": false,
+                    "type": "rect",
+                    "width": 1.2,
+                    "height": 1.4,
+                    "stroke": "#e6e8ec",
+                    "fill": null,
+                    "strokeWidth": 0.1,
+                    "occluder": null
+                  },
+                  {
+                    "id": "3840873e-1392-4691-925f-6b952270f944",
+                    "x": 4.8,
+                    "y": 0,
+                    "rotation": 0,
+                    "locked": false,
+                    "hiddenFromPlayers": false,
+                    "type": "rect",
+                    "width": 1.2,
+                    "height": 1.4,
+                    "stroke": "#e6e8ec",
+                    "fill": null,
+                    "strokeWidth": 0.1,
+                    "occluder": null
+                  }
+                ]
+              },
+              {
+                "id": "f1c42a44-8ab4-41d0-bc7f-64c4d1eb51bd",
+                "x": 24,
+                "y": 8,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "area",
+                "label": "Osłona",
+                "kind": "cover",
+                "color": "#3a8f5a",
+                "pattern": "hatched",
+                "geometry": {
+                  "shape": "rect",
+                  "width": 8,
+                  "height": 2
+                },
+                "occluder": null
+              },
+              {
+                "id": "646535ae-bdf3-48e2-985f-20be0950ab48",
+                "x": 29,
+                "y": 22,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "area",
+                "label": "Pole ostrzału",
+                "kind": "danger",
+                "color": "#d94a4a",
+                "pattern": "hatched",
+                "geometry": {
+                  "shape": "rect",
+                  "width": 7,
+                  "height": 8
+                },
+                "occluder": null
+              },
+              {
+                "id": "73b07e51-9619-4adf-bb2d-8a5575e43891",
+                "x": 46,
+                "y": 18,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "area",
+                "label": "Strefa serwerów",
+                "kind": "zone",
+                "color": "#5fa8c9",
+                "pattern": "outline",
+                "geometry": {
+                  "shape": "rect",
+                  "width": 6,
+                  "height": 12
+                },
+                "occluder": null
+              },
+              {
+                "id": "64ac73dc-2249-4912-b6be-0af84b1c547d",
+                "x": 3.5,
+                "y": 8,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "device",
+                "kind": "camera",
+                "label": "Kamera 1",
+                "nodeRef": {
+                  "floorId": "274b1965-4c4b-44e5-8486-2430c383e04d",
+                  "contentId": "ebee5fe9-8a01-4fd3-a4e3-a6c99f0afb43"
+                }
+              },
+              {
+                "id": "972320a1-018a-4f56-b349-ff29ad0fbb28",
+                "x": 28,
+                "y": 3.5,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "device",
+                "kind": "camera",
+                "label": "Kamera 2",
+                "nodeRef": {
+                  "floorId": "ff96aa87-cea1-42f5-b0ec-91e42506b4e8",
+                  "contentId": "39e2b61b-ccac-4179-8652-161a52ef87ca"
+                }
+              },
+              {
+                "id": "84e3e04d-436b-4050-a843-56fa9a5ef0df",
+                "x": 34.8,
+                "y": 29,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "device",
+                "kind": "turret",
+                "label": "Wieżyczka",
+                "nodeRef": {
+                  "floorId": "9e199378-ee89-458f-b78e-0048dfab25fc",
+                  "contentId": "b5d1049d-c635-46c2-868b-3ead709c805c"
+                }
+              },
+              {
+                "id": "f84cde37-6ba8-45d8-bbf7-d6009f822a37",
+                "x": 36,
+                "y": 24,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "device",
+                "kind": "door",
+                "label": "Drzwi serwerowni",
+                "nodeRef": {
+                  "floorId": "8dc4a07d-f048-4c5d-bf5c-d77c5dbb2a08",
+                  "contentId": "3eae4421-4d26-4383-81e5-f27a4f592e80"
+                }
+              },
+              {
+                "id": "e6730b73-78a1-4f7f-8e03-a283d186b23d",
+                "x": 20,
+                "y": 16,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "device",
+                "kind": "door",
+                "label": "Drzwi hali",
+                "nodeRef": null
+              },
+              {
+                "id": "3f71f931-4bd6-4503-99c2-ceddd272e6cb",
+                "x": 42,
+                "y": 24,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "accessPoint",
+                "label": "Terminal",
+                "rangeM": 6
+              }
+            ]
+          },
+          {
+            "id": "f4ba4a7f-4b9b-442d-b4a8-aded70a05561",
+            "name": "Postacie",
+            "visible": true,
+            "locked": false,
+            "elements": [
+              {
+                "id": "f7cfdaba-99dc-44ef-8735-cd5b7a64110b",
+                "x": 6,
+                "y": 15,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "token",
+                "size": 1.6,
+                "vision": null,
+                "stance": "standing",
+                "eyeHeightM": null,
+                "archetypeId": "player",
+                "label": "Kasia",
+                "side": "player",
+                "notes": "",
+                "hp": {
+                  "current": 35,
+                  "max": 35
+                },
+                "reflexes": 7,
+                "showHpToPlayers": true,
+                "color": "#e0568a"
+              },
+              {
+                "id": "abe3e129-74a9-4784-a021-d9ad89293ef5",
+                "x": 8.5,
+                "y": 18,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "token",
+                "size": 1.6,
+                "vision": null,
+                "stance": "standing",
+                "eyeHeightM": null,
+                "archetypeId": "player",
+                "label": "Marek",
+                "side": "player",
+                "notes": "",
+                "hp": {
+                  "current": 40,
+                  "max": 40
+                },
+                "reflexes": 8,
+                "showHpToPlayers": true,
+                "color": "#4a8ad9"
+              },
+              {
+                "id": "2eef593b-a560-4e8d-965a-680c039bba38",
+                "x": 6,
+                "y": 11,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "token",
+                "size": 1.6,
+                "vision": null,
+                "stance": "standing",
+                "eyeHeightM": null,
+                "archetypeId": "player",
+                "label": "Zero",
+                "side": "player",
+                "notes": "",
+                "hp": {
+                  "current": 30,
+                  "max": 30
+                },
+                "reflexes": 6,
+                "showHpToPlayers": true,
+                "color": "#3ac9a0"
+              },
+              {
+                "id": "b8e02af2-d477-43ef-a7f7-ddbf14b9da2a",
+                "x": 27,
+                "y": 6,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "token",
+                "size": 1.6,
+                "vision": {
+                  "angleDeg": 120,
+                  "rangeM": 14
+                },
+                "stance": "standing",
+                "eyeHeightM": null,
+                "archetypeId": "mook",
+                "label": "Cieć 1",
+                "side": "enemy",
+                "notes": "",
+                "hp": {
+                  "current": 6,
+                  "max": 20
+                },
+                "reflexes": 5,
+                "showHpToPlayers": false,
+                "color": null
+              },
+              {
+                "id": "b70f8b1a-f597-407b-ae49-c71fa8dee3c5",
+                "x": 33,
+                "y": 25,
+                "rotation": 180,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "token",
+                "size": 1.6,
+                "vision": null,
+                "stance": "standing",
+                "eyeHeightM": null,
+                "archetypeId": "mook",
+                "label": "Cieć 2",
+                "side": "enemy",
+                "notes": "",
+                "hp": {
+                  "current": 20,
+                  "max": 20
+                },
+                "reflexes": 5,
+                "showHpToPlayers": false,
+                "color": null
+              },
+              {
+                "id": "ebb24d79-cc98-4e90-8029-4042e14c79cd",
+                "x": 52,
+                "y": 5,
+                "rotation": 180,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "token",
+                "size": 1.6,
+                "vision": {
+                  "angleDeg": 30,
+                  "rangeM": 40
+                },
+                "stance": "standing",
+                "eyeHeightM": null,
+                "archetypeId": "sniper",
+                "label": "Snajper",
+                "side": "enemy",
+                "notes": "",
+                "hp": {
+                  "current": 25,
+                  "max": 25
+                },
+                "reflexes": 8,
+                "showHpToPlayers": false,
+                "color": null
+              },
+              {
+                "id": "26c344b5-8353-44c0-8455-cf733021c0e0",
+                "x": 50,
+                "y": 28,
+                "rotation": 180,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "token",
+                "size": 1.6,
+                "vision": null,
+                "stance": "standing",
+                "eyeHeightM": null,
+                "archetypeId": "netrunner",
+                "label": "Netrunner Hoshi",
+                "side": "enemy",
+                "notes": "",
+                "hp": {
+                  "current": 25,
+                  "max": 25
+                },
+                "reflexes": 7,
+                "showHpToPlayers": false,
+                "color": null
+              },
+              {
+                "id": "769d0fb4-fa47-434a-b2dd-667deb8848ca",
+                "x": 29,
+                "y": 17,
+                "rotation": 0,
+                "locked": false,
+                "hiddenFromPlayers": false,
+                "type": "token",
+                "size": 1.6,
+                "vision": {
+                  "angleDeg": 90,
+                  "rangeM": 12
+                },
+                "stance": "custom",
+                "eyeHeightM": 3,
+                "archetypeId": "drone",
+                "label": "Dron",
+                "side": "enemy",
+                "notes": "",
+                "hp": {
+                  "current": 15,
+                  "max": 15
+                },
+                "reflexes": 6,
+                "showHpToPlayers": false,
+                "color": null
+              }
+            ]
+          }
+        ]
+      },
+      "net": {
+        "difficulty": "standard",
+        "floors": [
+          {
+            "id": "6d8f2df4-d6ce-45df-a3d5-3fcf58c27b60",
+            "parentId": null,
+            "contents": [
+              {
+                "id": "a614c34b-9fe4-49ed-804d-838925ae6a06",
+                "type": "blackIce",
+                "cardId": "book:zabojca"
+              }
+            ]
+          },
+          {
+            "id": "3589d4d6-45e9-48d9-bfcc-78a2764eeeea",
+            "parentId": "6d8f2df4-d6ce-45df-a3d5-3fcf58c27b60",
+            "contents": [
+              {
+                "id": "38070cdd-a00e-45f7-afd8-f4cbbd0bf65e",
+                "type": "password",
+                "dv": 8
+              }
+            ]
+          },
+          {
+            "id": "274b1965-4c4b-44e5-8486-2430c383e04d",
+            "parentId": "3589d4d6-45e9-48d9-bfcc-78a2764eeeea",
+            "contents": [
+              {
+                "id": "339ee60f-33cd-4143-8d4b-af87a21404cb",
+                "type": "file",
+                "dv": 8,
+                "name": "Manifest dostaw",
+                "note": "Numery kontenerów i godziny odbioru."
+              },
+              {
+                "id": "ebee5fe9-8a01-4fd3-a4e3-a6c99f0afb43",
+                "type": "controlNode",
+                "dv": 8,
+                "name": "Kamera – rampa"
+              }
+            ]
+          },
+          {
+            "id": "ff96aa87-cea1-42f5-b0ec-91e42506b4e8",
+            "parentId": "274b1965-4c4b-44e5-8486-2430c383e04d",
+            "contents": [
+              {
+                "id": "c55693be-51da-4022-a2e4-580b3a453db5",
+                "type": "blackIce",
+                "cardId": "book:piekielny-ogar"
+              },
+              {
+                "id": "39e2b61b-ccac-4179-8652-161a52ef87ca",
+                "type": "controlNode",
+                "dv": 8,
+                "name": "Kamera – hala"
+              }
+            ]
+          },
+          {
+            "id": "9e199378-ee89-458f-b78e-0048dfab25fc",
+            "parentId": "ff96aa87-cea1-42f5-b0ec-91e42506b4e8",
+            "contents": [
+              {
+                "id": "bed18622-bee0-4b80-9717-73ef79db3c85",
+                "type": "file",
+                "dv": 8,
+                "name": "",
+                "note": ""
+              },
+              {
+                "id": "b5d1049d-c635-46c2-868b-3ead709c805c",
+                "type": "controlNode",
+                "dv": 8,
+                "name": "Wieżyczka"
+              }
+            ]
+          },
+          {
+            "id": "8dc4a07d-f048-4c5d-bf5c-d77c5dbb2a08",
+            "parentId": "9e199378-ee89-458f-b78e-0048dfab25fc",
+            "contents": [
+              {
+                "id": "554ce8e5-7f45-4456-a0e0-ad64f18d38a9",
+                "type": "blackIce",
+                "cardId": "book:kruk"
+              },
+              {
+                "id": "4357c61a-d8aa-4734-a684-65cc9b2fb344",
+                "type": "blackIce",
+                "cardId": "book:kruk"
+              },
+              {
+                "id": "2f422aac-74d8-44c5-a337-78742e49b9e9",
+                "type": "blackIce",
+                "cardId": "book:kruk"
+              },
+              {
+                "id": "3eae4421-4d26-4383-81e5-f27a4f592e80",
+                "type": "controlNode",
+                "dv": 8,
+                "name": "Drzwi serwerowni"
+              }
+            ]
+          },
+          {
+            "id": "465e8c70-7f23-41fc-8b4f-891dbd20da50",
+            "parentId": "274b1965-4c4b-44e5-8486-2430c383e04d",
+            "contents": [
+              {
+                "id": "0e3ce895-167e-4773-a39f-2a3cf306a914",
+                "type": "blackIce",
+                "cardId": "book:szablozab"
+              }
+            ]
+          },
+          {
+            "id": "abdc8699-f8af-4339-8e38-596d4e5467e6",
+            "parentId": "9e199378-ee89-458f-b78e-0048dfab25fc",
+            "contents": [
+              {
+                "id": "4719eaee-7a81-4483-bbf7-30715e66cdb7",
+                "type": "file",
+                "dv": 8,
+                "name": "",
+                "note": ""
+              }
+            ]
+          },
+          {
+            "id": "5ca486e3-cdc6-4206-8b9c-bff936927ba2",
+            "parentId": "abdc8699-f8af-4339-8e38-596d4e5467e6",
+            "contents": [
+              {
+                "id": "093d61bf-aaf3-4c8c-b380-02e913a07374",
+                "type": "blackIce",
+                "cardId": "book:zmija"
+              },
+              {
+                "id": "71fd142e-e6ad-43b5-866a-717c0b255562",
+                "type": "demon",
+                "cardId": "book:diablik"
+              },
+              {
+                "id": "83085b0e-613a-4ba1-ae4e-45d9099cce13",
+                "type": "note",
+                "text": "Rdzeń serwera Hoshi: plany transportu."
+              }
+            ]
+          }
+        ]
+      },
+      "reveal": {
+        "floorIds": [
+          "6d8f2df4-d6ce-45df-a3d5-3fcf58c27b60",
+          "3589d4d6-45e9-48d9-bfcc-78a2764eeeea"
+        ],
+        "fog": {
+          "enabled": true,
+          "reveals": [
+            {
+              "id": "f644f05d-0f7d-4d67-bfd7-9e9dcbda9957",
+              "points": [
+                36,
+                22,
+                44,
+                22,
+                44,
+                26,
+                36,
+                26
+              ]
+            }
+          ],
+          "hides": [],
+          "lineOfSight": true,
+          "sightTokenIds": null
+        }
+      },
+      "encounter": {
+        "round": 2,
+        "activeEntryId": "2190238e-7162-401c-bbaa-c3d4c7ec8357",
+        "entries": [
+          {
+            "id": "6e62c68a-ff85-4236-a02a-9eb5780c93aa",
+            "ref": {
+              "kind": "netContent",
+              "floorId": "6d8f2df4-d6ce-45df-a3d5-3fcf58c27b60",
+              "contentId": "a614c34b-9fe4-49ed-804d-838925ae6a06"
+            },
+            "initiative": 18,
+            "rez": {
+              "current": 20,
+              "max": 20
+            }
+          },
+          {
+            "id": "2190238e-7162-401c-bbaa-c3d4c7ec8357",
+            "ref": {
+              "kind": "token",
+              "tokenId": "ebb24d79-cc98-4e90-8029-4042e14c79cd"
+            },
+            "initiative": 17,
+            "rez": null
+          },
+          {
+            "id": "83c881c1-4617-484b-8602-8bb8186d066c",
+            "ref": {
+              "kind": "token",
+              "tokenId": "abe3e129-74a9-4784-a021-d9ad89293ef5"
+            },
+            "initiative": 15,
+            "rez": null
+          },
+          {
+            "id": "07df0b11-eb94-4c9b-81a9-7833719683b3",
+            "ref": {
+              "kind": "token",
+              "tokenId": "f7cfdaba-99dc-44ef-8735-cd5b7a64110b"
+            },
+            "initiative": 13,
+            "rez": null
+          },
+          {
+            "id": "ec7fa178-2124-4de8-898b-aee31c4acdf7",
+            "ref": {
+              "kind": "token",
+              "tokenId": "b8e02af2-d477-43ef-a7f7-ddbf14b9da2a"
+            },
+            "initiative": 12,
+            "rez": null
+          },
+          {
+            "id": "2c8867c7-2dcb-4e56-8a37-8dd3b5c3d7df",
+            "ref": {
+              "kind": "token",
+              "tokenId": "769d0fb4-fa47-434a-b2dd-667deb8848ca"
+            },
+            "initiative": 11,
+            "rez": null
+          },
+          {
+            "id": "417a09a2-6ea4-4017-987c-2b737614cb49",
+            "ref": {
+              "kind": "token",
+              "tokenId": "26c344b5-8353-44c0-8455-cf733021c0e0"
+            },
+            "initiative": 10,
+            "rez": null
+          },
+          {
+            "id": "68d13054-bede-4fdd-9adb-77ce98c044eb",
+            "ref": {
+              "kind": "token",
+              "tokenId": "2eef593b-a560-4e8d-965a-680c039bba38"
+            },
+            "initiative": 9,
+            "rez": null
+          },
+          {
+            "id": "cbabf057-4f3a-4743-9cbb-f28473f520fe",
+            "ref": {
+              "kind": "token",
+              "tokenId": "b70f8b1a-f597-407b-ae49-c71fa8dee3c5"
+            },
+            "initiative": 8,
+            "rez": null
+          }
+        ]
+      }
+    }
+  ],
+  "assets": {},
+  "cards": [
+    {
+      "id": "book:zabojca",
+      "type": "blackIce",
+      "name": "Zabójca",
+      "subtype": "Przeciwprogramowy",
+      "stats": {
+        "per": 4,
+        "spd": 8,
+        "atk": 6,
+        "def": 2,
+        "rez": 20,
+        "interface": null,
+        "netActions": null,
+        "combatValue": null
+      },
+      "effect": "4k6 obrażeń programowi; zderezowany zostaje zniszczony.",
+      "price": "500 ed",
+      "imageAssetId": null,
+      "source": "book"
+    },
+    {
+      "id": "book:piekielny-ogar",
+      "type": "blackIce",
+      "name": "Piekielny ogar",
+      "subtype": "Przeciwbiałkowy",
+      "stats": {
+        "per": 6,
+        "spd": 6,
+        "atk": 6,
+        "def": 2,
+        "rez": 20,
+        "interface": null,
+        "netActions": null,
+        "combatValue": null
+      },
+      "effect": "2k6 w mózg i podpala deck/ubranie: 2 obrażenia na koniec tury, aż ktoś ugasi.",
+      "price": "500 ed",
+      "imageAssetId": null,
+      "source": "book"
+    },
+    {
+      "id": "book:kruk",
+      "type": "blackIce",
+      "name": "Kruk",
+      "subtype": "Przeciwbiałkowy",
+      "stats": {
+        "per": 6,
+        "spd": 4,
+        "atk": 4,
+        "def": 2,
+        "rez": 15,
+        "interface": null,
+        "netActions": null,
+        "combatValue": null
+      },
+      "effect": "Derezuje losowy program obronny, potem 1k6 w mózg.",
+      "price": "50 ed",
+      "imageAssetId": null,
+      "source": "book"
+    },
+    {
+      "id": "book:szablozab",
+      "type": "blackIce",
+      "name": "Szabloząb",
+      "subtype": "Przeciwprogramowy",
+      "stats": {
+        "per": 8,
+        "spd": 6,
+        "atk": 6,
+        "def": 2,
+        "rez": 25,
+        "interface": null,
+        "netActions": null,
+        "combatValue": null
+      },
+      "effect": "6k6 obrażeń programowi; zderezowany zostaje zniszczony.",
+      "price": "1000 ed",
+      "imageAssetId": null,
+      "source": "book"
+    },
+    {
+      "id": "book:zmija",
+      "type": "blackIce",
+      "name": "Żmija",
+      "subtype": "Przeciwbiałkowy",
+      "stats": {
+        "per": 4,
+        "spd": 6,
+        "atk": 2,
+        "def": 2,
+        "rez": 15,
+        "interface": null,
+        "netActions": null,
+        "combatValue": null
+      },
+      "effect": "Niszczy losowy program na decku celu.",
+      "price": "100 ed",
+      "imageAssetId": null,
+      "source": "book"
+    },
+    {
+      "id": "book:diablik",
+      "type": "demon",
+      "name": "Diablik",
+      "subtype": "",
+      "stats": {
+        "per": null,
+        "spd": null,
+        "atk": null,
+        "def": null,
+        "rez": 15,
+        "interface": 3,
+        "netActions": 2,
+        "combatValue": 14
+      },
+      "effect": "Obsługuje węzły kontrolne i broni Architektury; zna położenie intruzów, hasła go nie zatrzymują.",
+      "price": "1000 ed",
+      "imageAssetId": null,
+      "source": "book"
+    }
+  ],
+  "customArchetypes": [
+    {
+      "id": "961e0952-c52f-438d-a7a4-08990ef6b4aa",
+      "name": "Ochroniarz Hoshi",
+      "shape": "square",
+      "icon": "shield",
+      "color": "#c9553a",
+      "defaults": {
+        "side": "enemy",
+        "vision": {
+          "angleDeg": 120,
+          "rangeM": 14
+        },
+        "hpMax": 20,
+        "reflexes": 5
+      }
+    }
+  ],
+  "archetypeOverrides": {}
+}

@@ -1,0 +1,671 @@
+/* Print stylesheet of the tutorials: A4, light paper with the app's red accents. */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+:root {
+  --red: #cd2417;
+  --red-dark: #9d1a10;
+  --paper: #ffffff;
+  --panel: #f6f4f2;
+  --accent: #fcdbcc;
+  --ink: #171313;
+  --muted: #5e5753;
+  --line: #d9cfcc;
+  --net: #2f6fa8;
+  --net-soft: #e3eef8;
+  --font-heading: 'Oswald Variable', 'Arial Narrow', sans-serif;
+  --font-body: 'Jost Variable', 'Futura', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #8a8480;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 10pt;
+  line-height: 1.42;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@media print {
+  html,
+  body {
+    background: none;
+  }
+}
+
+/* ---------------------------------------------------------------- pages */
+.page {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  margin: 0 auto 6mm;
+  overflow: hidden;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  break-after: page;
+  page-break-after: always;
+}
+
+@media print {
+  .page {
+    margin: 0;
+  }
+  .page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
+
+.band {
+  flex: none;
+  height: 11mm;
+  background: var(--red);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16mm;
+  font-family: var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.band .brand {
+  font-size: 13pt;
+  font-weight: 700;
+}
+.band .run {
+  font-size: 9pt;
+  font-weight: 400;
+  opacity: 0.92;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 8mm 16mm 16mm;
+  overflow: hidden;
+}
+
+.folio {
+  position: absolute;
+  left: 16mm;
+  right: 16mm;
+  bottom: 6mm;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-heading);
+  font-size: 8.5pt;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-top: 0.4mm solid var(--line);
+  padding-top: 1.6mm;
+}
+.folio .n {
+  color: var(--red);
+  font-weight: 700;
+  font-size: 10pt;
+}
+
+/* ---------------------------------------------------------------- cover */
+.cover {
+  background: var(--red);
+  color: #fff;
+}
+.cover .body {
+  display: flex;
+  flex-direction: column;
+  padding: 22mm 18mm 16mm;
+}
+.cover .kicker {
+  font-family: var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 12pt;
+  opacity: 0.9;
+}
+.cover h1 {
+  margin: 4mm 0 0;
+  font-family: var(--font-heading);
+  font-size: 58pt;
+  line-height: 0.95;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.cover .sub {
+  margin: 5mm 0 0;
+  font-family: var(--font-heading);
+  font-size: 19pt;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 400;
+}
+.cover .lead {
+  margin: 6mm 0 0;
+  max-width: 128mm;
+  font-size: 12pt;
+  line-height: 1.4;
+}
+.cover .cover-shot {
+  margin-top: auto;
+  background: #121010;
+  padding: 2.4mm;
+  box-shadow: 0 2mm 6mm rgba(0, 0, 0, 0.35);
+}
+.cover .cover-shot img {
+  display: block;
+  width: 100%;
+}
+.cover .fine {
+  margin-top: 6mm;
+  font-size: 8.5pt;
+  opacity: 0.92;
+}
+
+/* ---------------------------------------------------------------- headings */
+h2 {
+  margin: 0 0 4mm;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 3.5mm;
+  font-family: var(--font-heading);
+  font-size: 22pt;
+  line-height: 1.05;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h2 .num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 11mm;
+  height: 11mm;
+  padding: 0 2mm;
+  background: var(--red);
+  color: #fff;
+  font-size: 17pt;
+}
+h2.cont {
+  font-size: 15pt;
+  margin-bottom: 3mm;
+}
+h2.cont .num {
+  min-width: 8mm;
+  height: 8mm;
+  font-size: 12pt;
+}
+h2.cont small {
+  font-size: 10pt;
+  color: var(--muted);
+  font-weight: 400;
+  letter-spacing: 0.05em;
+}
+
+h3 {
+  margin: 4.5mm 0 1.6mm;
+  font-family: var(--font-heading);
+  font-size: 12pt;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--red-dark);
+  break-after: avoid;
+  page-break-after: avoid;
+}
+h3:first-child {
+  margin-top: 0;
+}
+
+p {
+  margin: 0 0 2.4mm;
+}
+ul,
+ol {
+  margin: 0 0 2.6mm;
+  padding-left: 5mm;
+}
+li {
+  margin: 0 0 0.9mm;
+}
+strong {
+  font-weight: 600;
+}
+a {
+  color: var(--red-dark);
+  text-decoration: none;
+}
+
+kbd {
+  display: inline-block;
+  padding: 0 1.3mm;
+  border: 0.3mm solid #b9aeaa;
+  border-bottom-width: 0.6mm;
+  border-radius: 0.8mm;
+  background: var(--panel);
+  font-family: 'Consolas', 'Cascadia Mono', monospace;
+  font-size: 8.4pt;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+code {
+  font-family: 'Consolas', 'Cascadia Mono', monospace;
+  font-size: 8.8pt;
+  background: var(--panel);
+  padding: 0 1mm;
+  border-radius: 0.6mm;
+}
+pre {
+  margin: 0 0 3mm;
+  padding: 2.4mm 3.2mm;
+  background: #1c1818;
+  color: #f2ece8;
+  font-family: 'Consolas', 'Cascadia Mono', monospace;
+  font-size: 8.4pt;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+.ui {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- call-out boxes */
+.tip,
+.note,
+.warn {
+  margin: 0 0 3mm;
+  padding: 2.2mm 3.2mm;
+  border-left: 1.2mm solid var(--red);
+  background: var(--accent);
+  break-inside: avoid;
+  font-size: 9.6pt;
+}
+.note {
+  border-left-color: var(--net);
+  background: var(--net-soft);
+}
+.warn {
+  border-left-color: #8a6a00;
+  background: #fbf1cf;
+}
+.tip > :last-child,
+.note > :last-child,
+.warn > :last-child {
+  margin-bottom: 0;
+}
+.tip .t,
+.note .t,
+.warn .t {
+  display: block;
+  font-family: var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 9pt;
+  font-weight: 600;
+  color: var(--red-dark);
+}
+.note .t {
+  color: var(--net);
+}
+.warn .t {
+  color: #6b5200;
+}
+
+/* ---------------------------------------------------------------- tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 3mm;
+  font-size: 9.2pt;
+  break-inside: auto;
+}
+th,
+td {
+  padding: 1.1mm 2mm;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 0.25mm solid var(--line);
+}
+th {
+  font-family: var(--font-heading);
+  font-size: 8.6pt;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--panel);
+  color: var(--red-dark);
+  font-weight: 600;
+}
+tr {
+  break-inside: avoid;
+}
+td.keys {
+  white-space: nowrap;
+  width: 48mm;
+}
+.cols td.keys {
+  width: 34mm;
+  white-space: normal;
+}
+.cols td.keys kbd {
+  margin: 0 0.4mm 0.6mm 0;
+}
+.keys kbd + kbd,
+.keys kbd + span + kbd {
+  margin-left: 0.6mm;
+}
+
+/* ---------------------------------------------------------------- columns */
+.cols {
+  display: grid;
+  gap: 6mm;
+}
+.cols.two {
+  grid-template-columns: 1fr 1fr;
+}
+.cols.side {
+  grid-template-columns: 58mm 1fr;
+  align-items: start;
+}
+.cols.side-r {
+  grid-template-columns: 1fr 58mm;
+  align-items: start;
+}
+.cols.side-wide {
+  grid-template-columns: 70mm 1fr;
+  align-items: start;
+}
+.cols > * {
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------- figures with call-outs */
+figure.shot {
+  position: relative;
+  margin: 0 0 2.4mm;
+  break-inside: avoid;
+}
+figure.shot .frame {
+  position: relative;
+  display: block;
+  line-height: 0;
+  border: 0.3mm solid #2a2220;
+  background: #121010;
+}
+figure.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+figure.shot figcaption {
+  margin-top: 1.2mm;
+  font-size: 8.4pt;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.co {
+  position: absolute;
+  border: 0.55mm solid #ffd23f;
+  box-shadow: 0 0 0 0.25mm rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.co .b {
+  position: absolute;
+  left: -2.4mm;
+  top: -2.4mm;
+  width: 4.6mm;
+  height: 4.6mm;
+  border-radius: 50%;
+  background: var(--red);
+  border: 0.4mm solid #fff;
+  color: #fff;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 8pt;
+  line-height: 4.0mm;
+  text-align: center;
+  box-shadow: 0 0 0 0.25mm rgba(0, 0, 0, 0.55);
+}
+figure.shot.small .co .b {
+  width: 4mm;
+  height: 4mm;
+  line-height: 3.4mm;
+  font-size: 7.2pt;
+  left: -2.1mm;
+  top: -2.1mm;
+}
+figure.shot.badge-r .co .b {
+  left: auto;
+  right: -2.4mm;
+}
+
+ol.legend {
+  list-style: none;
+  counter-reset: lg;
+  margin: 0 0 2.6mm;
+  padding: 0;
+  font-size: 9.2pt;
+  line-height: 1.32;
+}
+ol.legend li {
+  counter-increment: lg;
+  position: relative;
+  min-height: 5mm;
+  margin: 0 0 1.5mm;
+  padding-left: 7.4mm;
+  break-inside: avoid;
+}
+ol.legend li::before {
+  content: counter(lg);
+  position: absolute;
+  left: 0;
+  top: 0.1mm;
+  width: 5mm;
+  height: 5mm;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 8.6pt;
+  line-height: 5mm;
+  text-align: center;
+}
+ol.legend.two {
+  column-count: 2;
+  column-gap: 6mm;
+}
+
+/* ---------------------------------------------------------------- table of contents */
+nav.toc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6mm;
+}
+nav.toc a {
+  display: flex;
+  align-items: baseline;
+  gap: 2mm;
+  color: var(--ink);
+  font-size: 10.4pt;
+}
+nav.toc a.l1 {
+  margin-top: 1.8mm;
+  font-family: var(--font-heading);
+  font-size: 11.6pt;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-weight: 500;
+}
+nav.toc a.l2 {
+  padding-left: 11mm;
+  color: #3d3532;
+  font-size: 9.4pt;
+}
+nav.toc .dots {
+  flex: 1;
+  border-bottom: 0.3mm dotted #9b908c;
+  transform: translateY(-0.8mm);
+}
+nav.toc .p {
+  min-width: 6mm;
+  text-align: right;
+  color: var(--red-dark);
+  font-weight: 600;
+}
+nav.toc .n {
+  display: inline-block;
+  min-width: 7mm;
+  color: var(--red);
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- diagram */
+.arch {
+  display: grid;
+  grid-template-columns: 1fr 12mm 1fr 12mm 1fr;
+  align-items: stretch;
+  margin: 1mm 0 4mm;
+}
+.arch .box {
+  border: 0.5mm solid var(--ink);
+  background: var(--panel);
+  padding: 2.6mm 3mm;
+  font-size: 9pt;
+  line-height: 1.3;
+}
+.arch .box b {
+  display: block;
+  font-family: var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 11pt;
+  color: var(--red-dark);
+  margin-bottom: 1mm;
+}
+.arch .box.gm {
+  background: var(--accent);
+  border-color: var(--red);
+}
+.arch .box.srv {
+  background: var(--net-soft);
+  border-color: var(--net);
+}
+.arch .arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-heading);
+  font-size: 15pt;
+  color: var(--red);
+}
+
+/* ---------------------------------------------------------------- misc */
+.steps {
+  counter-reset: st;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 3mm;
+}
+.steps > li {
+  counter-increment: st;
+  position: relative;
+  padding-left: 9mm;
+  margin-bottom: 2.2mm;
+  break-inside: avoid;
+}
+.steps > li::before {
+  content: counter(st);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6.2mm;
+  height: 6.2mm;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 10pt;
+  line-height: 6.2mm;
+  text-align: center;
+}
+.steps > li > strong:first-child {
+  display: block;
+  font-family: var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-weight: 600;
+  font-size: 10.2pt;
+}
+.pill {
+  display: inline-block;
+  padding: 0 1.6mm;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 8pt;
+}
+.small {
+  font-size: 8.6pt;
+  color: var(--muted);
+}
+.shots-row {
+  display: grid;
+  gap: 5mm;
+  align-items: start;
+}
+.shots-row.two {
+  grid-template-columns: 1fr 1fr;
+}
+.shots-row.three {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.nobreak {
+  break-inside: avoid;
+}
+.mt {
+  margin-top: 4mm;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 41mm 1fr;
+  gap: 3mm;
+  align-items: start;
+}
+.pair ol.legend {
+  font-size: 8.4pt;
+}
+.pair figure.shot {
+  margin: 0;
+}
+.cols.side-r.wide {
+  grid-template-columns: 1fr 70mm;
+}
+[data-shortcuts] th,
+[data-shortcuts] td,
+[data-gestures] td {
+  padding-top: 0.7mm;
+  padding-bottom: 0.7mm;
+}

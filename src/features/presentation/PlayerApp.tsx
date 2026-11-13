@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { Crosshair, Network, Swords, Map as MapIcon, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { TUTORIAL_PLAYER } from '../help/tutorials'
 import { JoinScreen } from './JoinScreen'
 import { loadProfile, saveProfile, type PlayerProfile } from './profile'
 import type { PresenceView } from './messages'
@@ -52,6 +53,15 @@ function Session({ profile, makeTransport, onEditProfile }: SessionProps) {
             <span className="size-3 shrink-0 border border-primary-foreground/70" style={{ backgroundColor: peer.color }} aria-hidden="true" />
             <span className="max-w-32 truncate">{peer.name}</span>
           </button>
+          <a
+            href={TUTORIAL_PLAYER.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={TUTORIAL_PLAYER.label}
+            className="flex h-9 items-center px-1.5 outline-none hover:bg-black/20 focus-visible:ring-2 focus-visible:ring-primary-foreground/70 pointer-coarse:h-11"
+          >
+            Pomoc
+          </a>
         </span>
       </header>
 
