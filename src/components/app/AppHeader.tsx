@@ -45,6 +45,7 @@ import { ProjectNameField } from './ProjectNameField'
 import { ProjectsDialog } from './ProjectsDialog'
 import { SaveStatus } from './SaveStatus'
 import { DeleteSceneDialog, RenameSceneDialog } from './SceneDialogs'
+import { HelpButton } from '@/features/help/HelpDialog'
 import { PresentationButton } from '@/features/presentation/PresentationPanel'
 import { ThemeToggle } from './ThemeToggle'
 
@@ -231,6 +232,7 @@ function ProjectHeaderBar({ project }: ProjectHeaderBarProps) {
           <Menu />
         </Button>
         <PresentationButton />
+        <HelpButton className={headerButton} />
         <ThemeToggle />
       </div>
 
@@ -349,7 +351,7 @@ export function AppHeader() {
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 bg-primary px-4 text-primary-foreground md:h-12">
       <span className="font-heading text-2xl font-bold tracking-wide uppercase">Netrunner</span>
-      {project ? <ProjectHeaderBar key={project.id} project={project} /> : <div className="ml-auto"><ThemeToggle /></div>}
+      {project ? <ProjectHeaderBar key={project.id} project={project} /> : <div className="ml-auto flex items-center gap-1"><HelpButton className={headerButton} /><ThemeToggle /></div>}
     </header>
   )
 }
