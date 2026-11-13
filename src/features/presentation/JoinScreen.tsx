@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { TUTORIAL_PLAYER } from '../help/tutorials'
 import { NAME_MAX, PLAYER_COLORS, PLAYER_COLOR_NAMES, cleanName } from './messages'
 import type { PlayerProfile } from './profile'
 
@@ -72,6 +73,14 @@ export function JoinScreen({ initial, onJoin, onCancel }: JoinScreenProps) {
             Anuluj
           </Button>
         )}
+        <a
+          href={TUTORIAL_PLAYER.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="self-center text-sm text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+        >
+          {TUTORIAL_PLAYER.label}
+        </a>
       </form>
     </main>
   )

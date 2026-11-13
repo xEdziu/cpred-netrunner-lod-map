@@ -75,6 +75,16 @@ describe('HelpDialog', () => {
     await user.keyboard('{Escape}')
     expect(screen.queryByTestId('help-body')).toBeNull()
   })
+  it('links both PDF tutorials, opening in a new tab', async () => {
+    const user = userEvent.setup()
+    render(<HelpDialog />)
+    await user.keyboard('?')
+    for (const name of ['Poradnik MG (PDF)', 'Poradnik gracza (PDF)']) {
+      const link = await screen.findByRole('link', { name })
+      expect(link.getAttribute('target')).toBe('_blank')
+      expect(link.getAttribute('href')).toMatch(/poradniki\/poradnik-(mg|gracza)\.pdf$/)
+    }
+  })
   it('ignores ? typed into a text field', async () => {
     const user = userEvent.setup()
     render(

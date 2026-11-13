@@ -1,4 +1,4 @@
-import { CircleHelp } from 'lucide-react'
+import { CircleHelp, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { buildHelpSections, type HelpSection } from './helpContent'
 import { useHelpStore } from './helpStore'
+import { TUTORIAL_LINKS } from './tutorials'
 import { useHelpShortcut } from './useHelpShortcut'
 
 const SECTIONS: readonly HelpSection[] = buildHelpSections()
@@ -23,10 +24,32 @@ function Keys({ keys }: { keys: readonly string[] }) {
   )
 }
 
+/** Links to the PDF tutorials (open in a new tab). */
+export function TutorialLinks() {
+  return (
+    <section aria-labelledby="help-poradniki" className="flex flex-col gap-2" data-testid="tutorial-links">
+      <h3 id="help-poradniki" className="border-b pb-1 font-heading text-sm tracking-wide text-muted-foreground uppercase">
+        Poradniki
+      </h3>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        {TUTORIAL_LINKS.map((link) => (
+          <Button key={link.id} asChild variant="outline" className="h-9 flex-1 justify-start gap-2 px-3 pointer-coarse:h-11">
+            <a href={link.href} target="_blank" rel="noopener noreferrer">
+              <FileText data-icon="inline-start" />
+              {link.label}
+            </a>
+          </Button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 /** The grouped list of bindings and gestures. */
 export function HelpBody() {
   return (
     <div className="flex flex-col gap-5" data-testid="help-body">
+      <TutorialLinks />
       {SECTIONS.map((section) => (
         <section key={section.title} aria-labelledby={`help-${section.title}`} className="flex flex-col gap-1">
           <h3
