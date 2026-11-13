@@ -12,7 +12,8 @@ export function groupDisplayName(name: string): string {
 export function groupScopeLabel(map: TacticalMap, scope: readonly string[]): string {
   const names = scope.map((id) => {
     const found = findElement(map, id)
-    return groupDisplayName(found?.el.type === 'group' ? found.el.name : '')
+    return groupDisplayName(found && (found.el.type === 'group' || found.el.type === 'compound') ? found.el.name : '')
   })
-  return `Grupa: ${names.join(' › ')}`
+  const last = scope.length > 0 ? findElement(map, scope[scope.length - 1])?.el.type : undefined
+  return `${last === 'compound' ? 'Kształt złożony' : 'Grupa'}: ${names.join(' › ')}`
 }

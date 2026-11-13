@@ -1,5 +1,5 @@
 import { newId } from './id'
-import type { GroupElement, MapElement } from './schema/elements'
+import type { ContainerElement, GroupElement, MapElement } from './schema/elements'
 import type { Layer } from './schema/map'
 
 /**
@@ -57,6 +57,10 @@ export function toLocalDelta(rotationDeg: number, dx: number, dy: number): { x: 
 
 export const isGroup = (el: MapElement): el is GroupElement => el.type === 'group'
 
+/** A group or a compound: holds children in its own frame. */
+export const isContainer = (el: MapElement): el is ContainerElement =>
+  el.type === 'group' || el.type === 'compound'
+
 /** Called for every element, parents before their children; return `false` to skip the children. */
 export type ElementVisitor = (el: MapElement, path: readonly string[], parent: Transform) => void | false
 
@@ -72,7 +76,7 @@ export function walkElements(
 ): void {
   for (const el of elements) {
     const result = visit(el, path, parent)
-    if (el.type === 'group' && result !== false) {
+    if (isContainer(el) && result !== false) {
       walkElements(el.children, visit, toAbsolute(parent, el), [...path, el.id])
     }
   }
@@ -140,7 +144,7 @@ export function collectElements(
 export function countLeaves(elements: readonly MapElement[]): number {
   let n = 0
   walkElements(elements, (el) => {
-    if (el.type !== 'group') n++
+    if (!isContainer(el)) n++
   })
   return n
 }
@@ -156,7 +160,7 @@ export function mapElementsDeep(
   let changed = false
   const next = elements.map((el) => {
     let current = el
-    if (el.type === 'group') {
+    if (isContainer(el)) {
       const children = mapElementsDeep(el.children, fn)
       if (children.some((c, i) => c !== el.children[i])) current = { ...el, children }
     }
@@ -194,7 +198,7 @@ export function removeDeep(
       changed = true
       continue
     }
-    if (el.type === 'group') {
+    if (isContainer(el)) {
       const inner = removeDeep(el.children, match, toAbsolute(parent, el), [...path, el.id])
       if (inner.removed.length > 0) {
         changed = true

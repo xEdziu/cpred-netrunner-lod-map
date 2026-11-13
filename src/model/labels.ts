@@ -1,5 +1,5 @@
 import type { ArchetypeShape, CardType } from './schema/cards'
-import type { AreaKind, AreaPattern, DeviceKind, MapElementType, Stance, TokenSide } from './schema/elements'
+import type { AreaKind, AreaPattern, CompoundOp, DeviceKind, MapElementType, Stance, TokenSide } from './schema/elements'
 import { STANCE_HEIGHT_M } from './stance'
 import type { Difficulty, FloorContentType } from './schema/net'
 
@@ -15,6 +15,14 @@ export const MAP_ELEMENT_TYPE_LABELS: Record<MapElementType, string> = {
   device: 'Urządzenie',
   accessPoint: 'Punkt dostępu',
   group: 'Grupa',
+  compound: 'Kształt złożony',
+}
+
+export const COMPOUND_OP_LABELS: Record<CompoundOp, string> = {
+  union: 'Połącz',
+  subtract: 'Odejmij',
+  intersect: 'Część wspólna',
+  exclude: 'Wyklucz',
 }
 
 export const TOKEN_SIDE_LABELS: Record<TokenSide, string> = {

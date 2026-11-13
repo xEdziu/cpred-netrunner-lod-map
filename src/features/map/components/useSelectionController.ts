@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import type Konva from 'konva'
-import { toLocalDelta, type Scene } from '@/model'
+import { isContainer, toLocalDelta, type Scene } from '@/model'
 import { useEditorStore } from '../editorStore'
-import { elementBBox, screenToWorld, type Point, type View } from '../geometry'
+import { editBBox, screenToWorld, type Point, type View } from '../geometry'
 import { baseNodeScale, bakeTransform, exceedsDragThreshold, snapDragDelta, type ElementPatch } from '../interaction'
 import { applyElementPatches, moveElements } from '../mapActions'
 import {
@@ -222,7 +222,7 @@ export function useSelectionController(options: Options): {
         // empty ground away from the edited group also leaves it
         const entered = scopeGroup(o.getScene().map, editor.groupScope)
         if (entered) {
-          const box = elementBBox(entered.group, entered.parent)
+          const box = editBBox(entered.group, entered.parent)
           const inside =
             startWorld.x >= box.minX && startWorld.x <= box.maxX && startWorld.y >= box.minY && startWorld.y <= box.maxY
           if (!inside) editor.exitGroup()
@@ -251,7 +251,7 @@ export function useSelectionController(options: Options): {
         prev.id === hitId &&
         now - prev.time < DOUBLE_CLICK_MS &&
         Math.hypot(pos.x - prev.pos.x, pos.y - prev.pos.y) < DOUBLE_CLICK_PX &&
-        findElement(o.getScene().map, hitId)?.el.type === 'group'
+        (() => { const t = findElement(o.getScene().map, hitId)?.el; return !!t && isContainer(t) })()
       ) {
         // double click / double tap on a group: edit its contents
         lastPress = null

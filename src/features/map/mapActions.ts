@@ -8,6 +8,7 @@ import {
   cloneWithNewIds,
   extractWorldElements,
   flattenElements,
+  isContainer,
   newId,
   removeDeep,
   toAbsolute,
@@ -20,7 +21,10 @@ import type {
   ArchetypeOverride,
   Asset,
   EncounterEntry,
-  GroupElement,
+  CompoundElement,
+  CompoundOp,
+  ContainerElement,
+  FlatElement,
   ImageElement,
   Layer,
   LibraryObject,
@@ -40,6 +44,8 @@ import { useEditorStore, type EditorState } from './editorStore'
 import { elementBBox, snapToGrid, unionBBox, type BBox, type Point } from './geometry'
 import type { ElementPatch } from './interaction'
 import { isSelectable, pickEditableLayerId, scopeGroup } from './selection'
+import { isBooleanShape } from './boolean/compoundGeometry'
+import { flattenCompound } from './boolean/flatten'
 import { canOcclude } from './sight/segments'
 
 /**
@@ -187,7 +193,9 @@ function containerFor(
 ): MapElement[] | null {
   if (!parentId) return layer.elements
   const found = flattenElements(scene.map).find((x) => x.el.id === parentId)
-  if (!found || found.el.type !== 'group' || found.layer.id !== layer.id) return null
+  if (!found || !isContainer(found.el) || found.layer.id !== layer.id) return null
+  // a compound only takes shapes
+  if (found.el.type === 'compound' && !isBooleanShape(element)) return null
   const rel = toRelative(found.abs, element)
   element.x = r9(rel.x)
   element.y = r9(rel.y)
@@ -364,7 +372,7 @@ export function duplicateElements(ids: readonly string[], offset: Point): string
           changed = true
           return [el, copy]
         }
-        if (el.type === 'group') {
+        if (isContainer(el)) {
           const inner = dup(el.children, toAbsolute(frame, el))
           if (inner) el.children = inner
         }
@@ -418,7 +426,7 @@ export function reorderElements(ids: readonly string[], mode: ReorderMode): bool
     const reorderIn = (list: MapElement[]): void => {
       const next = reorderList(list, wanted, mode)
       if (next !== list) list.splice(0, list.length, ...next)
-      for (const el of list) if (el.type === 'group') reorderIn(el.children)
+      for (const el of list) if (isContainer(el)) reorderIn(el.children)
     }
     for (const layer of scene.map.layers) reorderIn(layer.elements)
   }, undefined).changed
@@ -560,7 +568,12 @@ function placeOnTop(
     return true
   }
   const group = flattenElements(scene.map).find((x) => x.el.id === inside.group.id)?.el
-  if (!group || group.type !== 'group') return false
+  if (!group || !isContainer(group)) return false
+  if (group.type === 'compound' && !created.every(isBooleanShape)) {
+    // a compound only takes shapes: anything else lands on the layer, in world coordinates
+    inside.layer.elements.push(...created)
+    return true
+  }
   for (const c of created) {
     const rel = toRelative(inside.frame, c)
     c.x = r9(rel.x)
@@ -628,6 +641,62 @@ export function insertLibraryObject(object: LibraryObject, at: Point): string[] 
 
 // ------------------------------------------------------------------ groups
 
+/** Selectable picks among `ids` (no element below another picked one), in z-order. */
+function pickForWrapping(scene: Scene, wanted: ReadonlySet<string>): FlatElement[] {
+  return flattenElements(scene.map).filter(
+    (x) => wanted.has(x.el.id) && isSelectable(x) && !x.path.some((id) => wanted.has(id)),
+  )
+}
+
+/**
+ * Replaces the topmost of `picked` by a new container that holds all of them (children relative to
+ * the top-left corner of the common bounding box, which becomes the container origin). The other
+ * picks are taken out of their layers. Returns the container id or null.
+ */
+function wrapInContainer(
+  scene: Scene,
+  picked: FlatElement[],
+  build: (frame: { x: number; y: number; rotation: number }, children: MapElement[], picked: FlatElement[]) => ContainerElement,
+): string | null {
+  const top = picked[picked.length - 1]
+  const box = unionBBox(picked.map((x) => elementBBox(x.el, x.parent)))
+  if (!box) return null
+  const groupAbs: Transform = { x: box.minX, y: box.minY, rotation: 0 }
+  const children = picked.map((x) => {
+    const rel = toRelative(groupAbs, x.abs)
+    const copy = plain(x.el)
+    copy.x = r9(rel.x)
+    copy.y = r9(rel.y)
+    copy.rotation = normDeg(rel.rotation)
+    return copy
+  })
+  const here = toRelative(top.parent, groupAbs)
+  const container = build({ x: r9(here.x), y: r9(here.y), rotation: normDeg(here.rotation) }, children, picked)
+  // take the others out (their layers may differ); the topmost stays as a placeholder
+  const others = new Set(picked.filter((x) => x !== top).map((x) => x.el.id))
+  for (const layer of scene.map.layers) {
+    const out = removeDeep(layer.elements, others)
+    if (out.removed.length > 0) layer.elements = out.elements
+  }
+  const swap = (list: MapElement[]): boolean => {
+    const i = list.findIndex((e) => e.id === top.el.id)
+    if (i >= 0) {
+      list[i] = container
+      return true
+    }
+    return list.some((e) => isContainer(e) && swap(e.children))
+  }
+  const layer = scene.map.layers.find((l) => l.id === top.layer.id)
+  if (!layer || !swap(layer.elements)) return null
+  return container.id
+}
+
+/** The topmost pick sits directly in a compound (which accepts only shapes). */
+function topInsideCompound(scene: Scene, top: FlatElement): boolean {
+  const parentId = top.path[top.path.length - 1]
+  return !!parentId && flattenElements(scene.map).some((x) => x.el.id === parentId && x.el.type === 'compound')
+}
+
 /**
  * Groups 2+ editable elements into one new group (one undo step); returns its id or null.
  * The group sits where the topmost selected element was, on that element's layer (the other
@@ -639,56 +708,101 @@ export function groupElements(ids: readonly string[]): string | null {
   return edit<string | null>((draft) => {
     const scene = activeScene(draft)
     if (!scene) return null
-    const picked = flattenElements(scene.map).filter(
-      (x) => wanted.has(x.el.id) && isSelectable(x) && !x.path.some((id) => wanted.has(id)),
-    )
-    if (picked.length < 2) return null
-    const top = picked[picked.length - 1]
-    const box = unionBBox(picked.map((x) => elementBBox(x.el, x.parent)))
-    if (!box) return null
-    const groupAbs: Transform = { x: box.minX, y: box.minY, rotation: 0 }
-    const children = picked.map((x) => {
-      const rel = toRelative(groupAbs, x.abs)
-      const copy = plain(x.el)
-      copy.x = r9(rel.x)
-      copy.y = r9(rel.y)
-      copy.rotation = normDeg(rel.rotation)
-      return copy
-    })
-    const here = toRelative(top.parent, groupAbs)
-    const group: GroupElement = {
+    const picked = pickForWrapping(scene, wanted)
+    if (picked.length < 2 || topInsideCompound(scene, picked[picked.length - 1])) return null
+    return wrapInContainer(scene, picked, (frame, children) => ({
       id: newId(),
       type: 'group',
-      x: r9(here.x),
-      y: r9(here.y),
-      rotation: normDeg(here.rotation),
+      ...frame,
       locked: false,
       hiddenFromPlayers: false,
       name: '',
       children,
-    }
-    // take the others out (their layers may differ); the topmost stays as a placeholder
-    const others = new Set(picked.filter((x) => x !== top).map((x) => x.el.id))
-    for (const layer of scene.map.layers) {
-      const out = removeDeep(layer.elements, others)
-      if (out.removed.length > 0) layer.elements = out.elements
-    }
-    const swap = (list: MapElement[]): boolean => {
-      const i = list.findIndex((e) => e.id === top.el.id)
-      if (i >= 0) {
-        list[i] = group
-        return true
-      }
-      return list.some((e) => e.type === 'group' && swap(e.children))
-    }
-    const layer = scene.map.layers.find((l) => l.id === top.layer.id)
-    if (!layer || !swap(layer.elements)) return null
-    return group.id
+    }))
   }, null).result
 }
 
+/** Look of the bottom-most shape, inherited by the compound made of it. */
+function compoundStyle(el: MapElement): Pick<CompoundElement, 'fill' | 'stroke' | 'strokeWidth' | 'occluder'> {
+  const occluder = 'occluder' in el && el.occluder ? { occluder: { ...el.occluder } } : {}
+  switch (el.type) {
+    case 'rect':
+    case 'ellipse':
+    case 'line':
+    case 'compound':
+      return { fill: el.fill, stroke: el.stroke, strokeWidth: el.strokeWidth, ...occluder }
+    case 'area':
+      return { fill: el.color, stroke: el.color, strokeWidth: 0.1, ...occluder }
+    default:
+      return { fill: null, stroke: '#000000', strokeWidth: 0.1 }
+  }
+}
+
 /**
- * Dissolves groups (one undo step): the children take the group's place in z-order with the
+ * Combines 2+ editable shapes with a boolean operation into one compound (one undo step); the
+ * originals stay inside it and editable. Placed where the topmost shape was, styled like the
+ * bottom-most one. Elements that are not shapes (tokens, text, open lines...) are left alone.
+ * Returns the compound id or null.
+ */
+export function createCompound(ids: readonly string[], op: CompoundOp): string | null {
+  const wanted = new Set(ids)
+  return edit<string | null>((draft) => {
+    const scene = activeScene(draft)
+    if (!scene) return null
+    const picked = pickForWrapping(scene, wanted).filter((x) => isBooleanShape(x.el))
+    if (picked.length < 2) return null
+    return wrapInContainer(scene, picked, (frame, children, all) => ({
+      id: newId(),
+      type: 'compound',
+      ...frame,
+      locked: false,
+      hiddenFromPlayers: false,
+      name: '',
+      op,
+      ...compoundStyle(all[0].el),
+      children,
+    }))
+  }, null).result
+}
+
+/** Switches the operation of compounds. */
+export function setCompoundOp(ids: readonly string[], op: CompoundOp): boolean {
+  return updateElements(ids, (el) => (el.type === 'compound' && el.op !== op ? { op } : undefined))
+}
+
+/**
+ * Bakes compounds into static shapes (one undo step): a closed line (with holes) per part, in the
+ * compound's place. Compounds with an empty result are skipped. Returns the new element ids.
+ */
+export function flattenCompounds(ids: readonly string[]): string[] {
+  const wanted = new Set(ids)
+  return edit<string[]>((draft) => {
+    const scene = activeScene(draft)
+    if (!scene) return []
+    const editable = new Set(
+      flattenElements(scene.map)
+        .filter((x) => x.el.type === 'compound' && wanted.has(x.el.id) && isSelectable(x))
+        .map((x) => x.el.id),
+    )
+    const created: string[] = []
+    const visit = (list: MapElement[]): void => {
+      list.forEach((el, i) => {
+        if (el.type === 'compound' && editable.has(el.id)) {
+          const flat = flattenCompound(el)
+          if (flat) {
+            list[i] = flat
+            created.push(flat.id)
+          }
+        } else if (isContainer(el)) visit(el.children)
+      })
+    }
+    for (const layer of scene.map.layers) visit(layer.elements)
+    return created
+  }, []).result
+}
+
+/**
+ * Dissolves groups and compounds (one undo step): the children take the group's place in z-order with the
  * group position / rotation baked into their own; returns the ids of the freed children.
  * A group hidden from players hides its children individually.
  */
@@ -700,13 +814,13 @@ export function ungroupElements(ids: readonly string[]): string[] {
     const freed: string[] = []
     const editable = new Set(
       flattenElements(scene.map)
-        .filter((x) => x.el.type === 'group' && wanted.has(x.el.id) && isSelectable(x))
+        .filter((x) => isContainer(x.el) && wanted.has(x.el.id) && isSelectable(x))
         .map((x) => x.el.id),
     )
     const expand = (list: MapElement[]): MapElement[] | null => {
       let changed = false
       const out = list.flatMap((el): MapElement[] => {
-        if (el.type !== 'group') return [el]
+        if (!isContainer(el)) return [el]
         if (!editable.has(el.id)) {
           const inner = expand(el.children)
           if (inner) {
@@ -738,10 +852,10 @@ export function ungroupElements(ids: readonly string[]): string[] {
   }, []).result
 }
 
-/** Renames a group (empty name = unnamed). */
+/** Renames a group or compound (empty name = unnamed). */
 export function renameGroup(id: string, name: string): boolean {
   const clean = name.trim().slice(0, GROUP_NAME_MAX)
-  return updateElements([id], (el) => (el.type === 'group' ? { name: clean } : undefined))
+  return updateElements([id], (el) => (isContainer(el) ? { name: clean } : undefined))
 }
 
 // ------------------------------------------------------------------ layers (active scene)

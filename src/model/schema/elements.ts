@@ -58,6 +58,8 @@ export const lineElementSchema = z.strictObject({
   closed: z.boolean().default(false),
   fill: fillSchema,
   occluder: occluderField,
+  /** Holes of a closed line (flat point rings, same frame as `points`); only from a flattened boolean shape. */
+  holes: z.array(pointsSchema(6)).optional(),
 })
 
 export const freehandElementSchema = z.strictObject({
@@ -185,7 +187,29 @@ export interface GroupElement extends BaseProps {
   name: string
   children: MapElement[]
 }
-export type MapElement = LeafElement | GroupElement
+
+export const COMPOUND_OPS = ['union', 'subtract', 'intersect', 'exclude'] as const
+export type CompoundOp = (typeof COMPOUND_OPS)[number]
+
+/**
+ * A boolean combination of shapes (Figma-like): the result of `op` over the child shapes is
+ * drawn with the compound's own style, the children stay editable. Child coordinates are relative
+ * to the compound origin (x, y) and rotated by its rotation, like in a group.
+ */
+export interface CompoundElement extends BaseProps {
+  type: 'compound'
+  name: string
+  op: CompoundOp
+  fill: string | null
+  stroke: string
+  strokeWidth: number
+  occluder?: Occluder | null
+  children: MapElement[]
+}
+export type MapElement = LeafElement | GroupElement | CompoundElement
+
+/** An element that holds child elements in its own frame. */
+export type ContainerElement = GroupElement | CompoundElement
 
 export const GROUP_NAME_MAX = 60
 
@@ -198,6 +222,24 @@ export const groupElementSchema = z.strictObject({
     return z.array(z.lazy(() => mapElementSchema)).min(1)
   },
 })
+
+export const compoundElementSchema = z.strictObject({
+  ...baseShape,
+  type: z.literal('compound'),
+  name: z.string().max(GROUP_NAME_MAX).default(''),
+  op: z.enum(COMPOUND_OPS),
+  fill: fillSchema,
+  stroke: hexColorSchema,
+  strokeWidth: z.number().min(0),
+  occluder: occluderField,
+  /** At least one child (the editor creates compounds of two or more); only shapes (see project integrity). */
+  get children(): z.ZodArray<z.ZodType<MapElement>> {
+    return z.array(z.lazy(() => mapElementSchema)).min(1)
+  },
+})
+
+/** Element types allowed directly inside a compound. */
+export const COMPOUND_CHILD_TYPES: readonly string[] = ['rect', 'ellipse', 'line', 'area', 'compound']
 
 export const mapElementSchema: z.ZodType<MapElement> = z.lazy(() =>
   z.discriminatedUnion('type', [
@@ -212,6 +254,7 @@ export const mapElementSchema: z.ZodType<MapElement> = z.lazy(() =>
     deviceElementSchema,
     accessPointElementSchema,
     groupElementSchema,
+    compoundElementSchema,
   ]),
 )
 
@@ -234,3 +277,14 @@ export type TokenSide = (typeof TOKEN_SIDES)[number]
 export type AreaKind = (typeof AREA_KINDS)[number]
 export type AreaPattern = (typeof AREA_PATTERNS)[number]
 export type DeviceKind = (typeof DEVICE_KINDS)[number]
+
+/** Polish message when a compound holds a child that is not a shape (or an open line); otherwise null. */
+export function compoundChildIssue(el: MapElement): string | null {
+  if (el.type !== 'compound') return null
+  for (const child of el.children) {
+    if (!COMPOUND_CHILD_TYPES.includes(child.type)) {
+      return `kształt złożony może zawierać tylko kształty (nie "${child.type}")`
+    }
+  }
+  return null
+}

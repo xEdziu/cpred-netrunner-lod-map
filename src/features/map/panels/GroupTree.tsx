@@ -3,8 +3,9 @@ import { ChevronDown, ChevronRight, Group, Lock, LockOpen, Ungroup } from 'lucid
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { MAP_ELEMENT_TYPE_LABELS, countLeaves } from '@/model'
-import type { GroupElement, Layer, MapElement } from '@/model'
+import { MAP_ELEMENT_TYPE_LABELS, countLeaves, isContainer } from '@/model'
+import type { ContainerElement, Layer, MapElement } from '@/model'
+import { COMPOUND_OP_ICONS } from '../boolean/opIcons'
 import { useEditorStore } from '../editorStore'
 import { groupDisplayName } from '../groupLabel'
 import { renameGroup, setLocked, ungroupElements } from '../mapActions'
@@ -24,7 +25,7 @@ function leafLabel(el: MapElement): string {
   return extra.trim() ? `${base}: ${extra.trim()}` : base
 }
 
-function GroupNameInput({ group, onDone }: { group: GroupElement; onDone: () => void }) {
+function GroupNameInput({ group, onDone }: { group: ContainerElement; onDone: () => void }) {
   const [text, setText] = useState(group.name)
   const commit = () => {
     if (text.trim() !== group.name) renameGroup(group.id, text)
@@ -85,7 +86,7 @@ function TreeNode({ el, path, layer, expanded, toggle }: NodeProps) {
     selected ? 'bg-accent text-accent-foreground' : 'hover:bg-accent/50',
   )
 
-  if (el.type !== 'group') {
+  if (!isContainer(el)) {
     return (
       <li>
         <button
@@ -104,19 +105,22 @@ function TreeNode({ el, path, layer, expanded, toggle }: NodeProps) {
   const open = expanded.has(el.id)
   const leaves = countLeaves(el.children)
   const name = groupDisplayName(el.name)
+  const compound = el.type === 'compound'
+  const KindIcon = el.type === 'compound' ? COMPOUND_OP_ICONS[el.op] : Group
+  const noun = compound ? 'kształt' : 'grupę'
   return (
     <li>
       <div className={rowClass} style={pad}>
         <Button
           variant="ghost"
           className={ICON_BTN}
-          aria-label={open ? `Zwiń grupę ${name}` : `Rozwiń grupę ${name}`}
+          aria-label={open ? `Zwiń ${noun} ${name}` : `Rozwiń ${noun} ${name}`}
           aria-expanded={open}
           onClick={() => toggle(el.id)}
         >
           {open ? <ChevronDown /> : <ChevronRight />}
         </Button>
-        <Group className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <KindIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         {renamingId === el.id ? (
           <GroupNameInput group={el} onDone={() => setRenamingId(null)} />
         ) : (
@@ -137,9 +141,9 @@ function TreeNode({ el, path, layer, expanded, toggle }: NodeProps) {
         <Button
           variant="ghost"
           className={ICON_BTN}
-          aria-label={el.locked ? `Odblokuj grupę ${name}` : `Zablokuj grupę ${name}`}
+          aria-label={el.locked ? `Odblokuj ${noun} ${name}` : `Zablokuj ${noun} ${name}`}
           aria-pressed={el.locked}
-          title={el.locked ? 'Odblokuj grupę' : 'Zablokuj grupę'}
+          title={el.locked ? `Odblokuj ${noun}` : `Zablokuj ${noun}`}
           onClick={() => setLocked([el.id], !el.locked)}
         >
           {el.locked ? <Lock /> : <LockOpen />}
@@ -147,8 +151,8 @@ function TreeNode({ el, path, layer, expanded, toggle }: NodeProps) {
         <Button
           variant="ghost"
           className={ICON_BTN}
-          aria-label={`Rozgrupuj ${name}`}
-          title="Rozgrupuj"
+          aria-label={`${compound ? 'Rozłącz' : 'Rozgrupuj'} ${name}`}
+          title={compound ? 'Rozłącz' : 'Rozgrupuj'}
           disabled={el.locked || layer.locked}
           onClick={() => {
             const freed = ungroupElements([el.id])
@@ -159,7 +163,7 @@ function TreeNode({ el, path, layer, expanded, toggle }: NodeProps) {
         </Button>
       </div>
       {open && (
-        <ul aria-label={`Zawartość grupy ${name}`}>
+        <ul aria-label={`${compound ? 'Zawartość kształtu' : 'Zawartość grupy'} ${name}`}>
           {[...el.children].reverse().map((child) => (
             <TreeNode
               key={child.id}
@@ -180,7 +184,7 @@ function TreeNode({ el, path, layer, expanded, toggle }: NodeProps) {
 export function GroupTree({ layer }: { layer: Layer }) {
   const scope = useEditorStore((s) => s.groupScope)
   const [manual, setManual] = useState<ReadonlySet<string>>(new Set())
-  const groups = layer.elements.filter((e) => e.type === 'group')
+  const groups = layer.elements.filter(isContainer)
   if (groups.length === 0) return null
   // the groups being edited stay open
   const expanded = new Set([...manual, ...scope])

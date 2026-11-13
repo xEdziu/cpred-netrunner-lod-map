@@ -1,6 +1,10 @@
-import { memo, type ReactElement } from 'react'
+import { memo, useCallback, useMemo, type ReactElement } from 'react'
 import { Circle, Ellipse, Group, Image as KonvaImage, Line, Rect, Text } from 'react-konva'
-import type { ArchetypeSource, MapElement, Project } from '@/model'
+import { mapElementsDeep, walkElements, type ArchetypeSource, type CompoundElement, type MapElement, type Project } from '@/model'
+import type { ElementPatch } from '../interaction'
+import { useEditorStore } from '../editorStore'
+import { compoundGeometry, ringToFlat } from '../boolean/compoundGeometry'
+import { RingsShape } from './RingsShape'
 import { ACCESS_POINT_RADIUS, DEVICE_SIZE, TEXT_LINE_HEIGHT, TEXT_SUPER } from '../geometry'
 import { AreaNode } from './AreaNode'
 import { TokenNode } from './TokenNode'
@@ -98,6 +102,96 @@ function ImageNode({ element, dataUrl, interactive }: { element: Extract<MapElem
   )
 }
 
+/** Stroke of the child outlines drawn while a compound is being edited. */
+const CHILD_OUTLINE_WIDTH = 0.06
+const CHILD_OUTLINE_DASH = [0.3, 0.2]
+
+/** The live gesture patches, only when they touch a descendant of the compound (else null: no re-render per frame). */
+function relevantPatches(
+  patches: Readonly<Record<string, ElementPatch>> | null,
+  compound: CompoundElement,
+): Readonly<Record<string, ElementPatch>> | null {
+  if (!patches) return null
+  let hit = false
+  walkElements(compound.children, (el) => {
+    if (patches[el.id]) hit = true
+  })
+  return hit ? patches : null
+}
+
+/** The compound with the in-flight patches applied to its descendants (its own pose stays). */
+function withLiveChildren(compound: CompoundElement, patches: Readonly<Record<string, ElementPatch>>): CompoundElement {
+  const children = mapElementsDeep(compound.children, (el) => {
+    const patch = patches[el.id]
+    return patch ? ({ ...el, ...patch } as MapElement) : el
+  })
+  return children === compound.children ? compound : { ...compound, children }
+}
+
+/** Closed rings (flat) of the compound's result in its own frame. */
+function resultRings(compound: CompoundElement): number[][] {
+  return compoundGeometry(compound).flatMap((polygon) => polygon.map(ringToFlat))
+}
+
+/** Dashed, see-through outline of one child shape while its compound is entered. */
+function ChildOutline({ child, colors, interactive }: { child: MapElement; colors: ThemeColors; interactive: boolean }) {
+  const style = {
+    stroke: colors.ring,
+    strokeWidth: CHILD_OUTLINE_WIDTH,
+    dash: CHILD_OUTLINE_DASH,
+    fill: 'transparent',
+    hitStrokeWidth: HIT_WIDTH,
+    perfectDrawEnabled: false,
+  }
+  switch (child.type) {
+    case 'rect':
+      return <Rect {...common(child, interactive)} {...style} width={child.width} height={child.height} />
+    case 'ellipse':
+      return <Ellipse {...common(child, interactive)} {...style} radiusX={child.radiusX} radiusY={child.radiusY} />
+    case 'line':
+      return <Line {...common(child, interactive)} {...style} points={child.points} closed={child.closed} fill={child.closed ? 'transparent' : undefined} />
+    case 'area': {
+      const g = child.geometry
+      if (g.shape === 'rect') return <Rect {...common(child, interactive)} {...style} width={g.width} height={g.height} />
+      if (g.shape === 'circle') return <Circle {...common(child, interactive)} {...style} radius={g.radius} />
+      return <Line {...common(child, interactive)} {...style} points={g.points} closed />
+    }
+    case 'compound':
+      return (
+        <Group {...common(child, interactive)}>
+          <RingsShape rings={resultRings(child)} stroke={colors.ring} strokeWidth={CHILD_OUTLINE_WIDTH} dash={CHILD_OUTLINE_DASH} fill="transparent" hitStrokeWidth={HIT_WIDTH} listening={interactive} />
+        </Group>
+      )
+    default:
+      return null
+  }
+}
+
+/** A boolean shape: the operation's result drawn with the compound's own style (children stay hidden until entered). */
+function CompoundNode({ el, colors, interactive, entered }: { el: CompoundElement; colors: ThemeColors; interactive: boolean; entered: boolean }) {
+  const select = useCallback((s: { livePatches: Readonly<Record<string, ElementPatch>> | null }) => relevantPatches(s.livePatches, el), [el])
+  const patches = useEditorStore(select)
+  const geometry = useMemo(() => (patches ? withLiveChildren(el, patches) : el), [el, patches])
+  const rings = useMemo(() => resultRings(geometry), [geometry])
+  return (
+    <Group {...common(el, interactive)}>
+      <RingsShape
+        rings={rings}
+        fill={el.fill ?? undefined}
+        stroke={el.stroke}
+        strokeWidth={el.strokeWidth}
+        hitStrokeWidth={Math.max(el.strokeWidth, HIT_WIDTH)}
+        opacity={lowObstacleOpacity(el)}
+        listening={interactive && !entered}
+      />
+      {entered &&
+        el.children.map((child) => (
+          <ChildOutline key={child.id} child={child} colors={colors} interactive={interactive && !child.locked} />
+        ))}
+    </Group>
+  )
+}
+
 function renderElement({
   element: el,
   colors,
@@ -135,6 +229,8 @@ function renderElement({
           ))}
         </Group>
       )
+    case 'compound':
+      return <CompoundNode el={el} colors={colors} interactive={interactive} entered={tree?.scope.includes(el.id) ?? false} />
     case 'rect':
       return (
         <Rect
@@ -164,6 +260,22 @@ function renderElement({
         />
       )
     case 'line':
+      if (el.closed && el.holes && el.holes.length > 0) {
+        return (
+          <Group {...common(el, interactive)}>
+            <RingsShape
+              rings={[el.points, ...el.holes]}
+              fill={el.fill ?? undefined}
+              stroke={el.stroke}
+              strokeWidth={el.strokeWidth}
+              hitStrokeWidth={Math.max(el.strokeWidth, HIT_WIDTH)}
+              dash={el.dashed ? [el.strokeWidth * 4, el.strokeWidth * 3] : undefined}
+              opacity={lowObstacleOpacity(el)}
+              listening={interactive}
+            />
+          </Group>
+        )
+      }
       return (
         <Line
           {...common(el, interactive)}

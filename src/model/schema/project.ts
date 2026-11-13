@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { BUILT_IN_ARCHETYPE_IDS } from '../archetypes'
 import { archetypeOverrideSchema, cardSchema, tokenArchetypeSchema } from './cards'
+import { compoundChildIssue } from './elements'
 import type { MapElement, TokenElement } from './elements'
 import { idSchema, isoDateSchema } from './primitives'
 import { sceneSchema } from './scene'
@@ -69,7 +70,7 @@ function eachElement(
   elements.forEach((el, i) => {
     const elPath = [...path, i]
     visit(el, elPath)
-    if (el.type === 'group') eachElement(el.children, [...elPath, 'children'], visit)
+    if (el.type === 'group' || el.type === 'compound') eachElement(el.children, [...elPath, 'children'], visit)
   })
 }
 
@@ -89,6 +90,8 @@ function validateScene(
     mapIds.push({ id: layer.id, path: [...layerPath, 'id'] })
     eachElement(layer.elements, [...layerPath, 'elements'], (el, elPath) => {
       mapIds.push({ id: el.id, path: [...elPath, 'id'] })
+      const childIssue = compoundChildIssue(el)
+      if (childIssue) report([...elPath, 'children'], childIssue)
     })
   })
   checkUnique(mapIds, 'warstwy i elementy mapy', report)
