@@ -23,9 +23,10 @@ const TABS: readonly { view: PresenceView; label: string; Icon: LucideIcon }[] =
 interface SessionProps {
   profile: PlayerProfile
   makeTransport?: () => Transport | null
+  onEditProfile: () => void
 }
 
-function Session({ profile, makeTransport }: SessionProps) {
+function Session({ profile, makeTransport, onEditProfile }: SessionProps) {
   const [tab, setTab] = useState<PresenceView>('map')
   const [laser, setLaser] = useState(false)
   const { state, frozen, unavailable, peer, getSender, link } = usePlayerConnection(profile, tab, makeTransport)
@@ -41,8 +42,16 @@ function Session({ profile, makeTransport }: SessionProps) {
               Widok wstrzymany przez MG
             </span>
           )}
-          <span className="size-3 shrink-0 border border-primary-foreground/70" style={{ backgroundColor: peer.color }} aria-hidden="true" />
-          <span className="max-w-32 truncate">{peer.name}</span>
+          <button
+            type="button"
+            onClick={onEditProfile}
+            aria-label={`Zmień imię i kolor (teraz: ${peer.name})`}
+            title="Zmień imię i kolor"
+            className="flex h-9 min-w-0 items-center gap-2 px-1.5 outline-none hover:bg-black/20 focus-visible:ring-2 focus-visible:ring-primary-foreground/70 pointer-coarse:h-11"
+          >
+            <span className="size-3 shrink-0 border border-primary-foreground/70" style={{ backgroundColor: peer.color }} aria-hidden="true" />
+            <span className="max-w-32 truncate">{peer.name}</span>
+          </button>
         </span>
       </header>
 
@@ -139,16 +148,19 @@ interface PlayerAppProps {
 export default function PlayerApp({ makeTransport }: PlayerAppProps = {}) {
   const [saved] = useState(loadProfile)
   const [profile, setProfile] = useState<PlayerProfile | null>(saved)
-  if (!profile) {
+  const [editing, setEditing] = useState(false)
+  if (!profile || editing) {
     return (
       <JoinScreen
-        initial={saved}
+        initial={profile ?? saved}
+        onCancel={profile ? () => setEditing(false) : undefined}
         onJoin={(p) => {
           saveProfile(p)
           setProfile(p)
+          setEditing(false)
         }}
       />
     )
   }
-  return <Session profile={profile} makeTransport={makeTransport} />
+  return <Session profile={profile} makeTransport={makeTransport} onEditProfile={() => setEditing(true)} />
 }

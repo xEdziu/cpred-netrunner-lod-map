@@ -8,10 +8,12 @@ import type { PlayerProfile } from './profile'
 interface JoinScreenProps {
   initial?: PlayerProfile | null
   onJoin: (profile: PlayerProfile) => void
+  /** Editing a remembered profile: different wording and a way back without changes. */
+  onCancel?: () => void
 }
 
-/** First visit of /player: pick a name and a colour. */
-export function JoinScreen({ initial, onJoin }: JoinScreenProps) {
+/** First visit of /player (or „Zmień imię i kolor”): pick a name and a colour. */
+export function JoinScreen({ initial, onJoin, onCancel }: JoinScreenProps) {
   const [name, setName] = useState(initial?.name ?? '')
   const [color, setColor] = useState(initial?.color ?? PLAYER_COLORS[0])
   const valid = cleanName(name).length > 0
@@ -25,7 +27,7 @@ export function JoinScreen({ initial, onJoin }: JoinScreenProps) {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-background p-4">
       <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-5 border bg-card p-5 text-card-foreground">
-        <h1 className="font-heading text-2xl tracking-wide uppercase">Dołącz do sesji</h1>
+        <h1 className="font-heading text-2xl tracking-wide uppercase">{onCancel ? 'Zmień imię i kolor' : 'Dołącz do sesji'}</h1>
         <div className="flex flex-col gap-2">
           <label htmlFor="player-name" className="text-sm font-medium">
             Twoje imię
@@ -63,8 +65,13 @@ export function JoinScreen({ initial, onJoin }: JoinScreenProps) {
           </div>
         </fieldset>
         <Button type="submit" disabled={!valid} className="h-12 text-base">
-          Dołącz
+          {onCancel ? 'Zapisz' : 'Dołącz'}
         </Button>
+        {onCancel && (
+          <Button type="button" variant="outline" className="h-12 text-base" onClick={onCancel}>
+            Anuluj
+          </Button>
+        )}
       </form>
     </main>
   )

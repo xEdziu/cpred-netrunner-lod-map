@@ -119,6 +119,26 @@ describe('PlayerApp', () => {
     expect(seen.some((m) => m?.t === 'presence' && m.view === 'net' && m.peer.name === 'Marek')).toBe(true)
   })
 
+  it('lets the player change a remembered name and colour', async () => {
+    window.localStorage.setItem('cpred-netmap-player', JSON.stringify({ name: 'Marek', color: '#F28C28' }))
+    const user = userEvent.setup()
+    render(<PlayerApp makeTransport={() => null} />)
+    await user.click(screen.getByRole('button', { name: /Zmień imię i kolor/ }))
+    expect(screen.getByRole('heading', { name: 'Zmień imię i kolor' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Twoje imię')).toHaveValue('Marek')
+
+    // cancel keeps the old profile
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }))
+    expect(screen.getByRole('button', { name: /teraz: Marek/ })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Zmień imię i kolor/ }))
+    await user.clear(screen.getByLabelText('Twoje imię'))
+    await user.type(screen.getByLabelText('Twoje imię'), 'Zuza')
+    await user.click(screen.getByRole('button', { name: 'Zapisz' }))
+    expect(screen.getByRole('button', { name: /teraz: Zuza/ })).toBeInTheDocument()
+    expect(JSON.parse(window.localStorage.getItem('cpred-netmap-player') ?? '{}').name).toBe('Zuza')
+  })
+
   it('tells the player when there is no wire', async () => {
     window.localStorage.setItem('cpred-netmap-player', JSON.stringify({ name: 'Marek', color: '#F28C28' }))
     render(<PlayerApp makeTransport={() => null} />)
