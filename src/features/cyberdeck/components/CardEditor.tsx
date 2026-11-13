@@ -241,7 +241,7 @@ function EditorForm({
             id={id('price')}
             value={draft.price}
             maxLength={PRICE_MAX + 20}
-            placeholder="np. 100 eb"
+            placeholder="np. 100 ed"
             aria-invalid={errors.price ? true : undefined}
             className={inputTouch}
             onChange={(e) => patch({ price: e.target.value })}

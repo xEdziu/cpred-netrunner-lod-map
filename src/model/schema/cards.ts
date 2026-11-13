@@ -18,6 +18,11 @@ export const cardStatsSchema = z.strictObject({
   combatValue: statSchema,
 })
 
+/** "100 eb" → "100 ed" (the rulebook currency is the eurodollar, ed). */
+export function normalizeCurrency(price: string): string {
+  return price.replace(/\beb\b/gi, 'ed')
+}
+
 export const cardSchema = z.strictObject({
   id: idSchema,
   type: z.enum(CARD_TYPES),
@@ -25,7 +30,8 @@ export const cardSchema = z.strictObject({
   subtype: z.string().default(''),
   stats: cardStatsSchema,
   effect: z.string().max(2000).default(''),
-  price: z.string().default(''),
+  /** Prices are in eurodollars (ed); the legacy "eb" unit is rewritten on every parse. */
+  price: z.string().default('').transform(normalizeCurrency),
   imageAssetId: idSchema.nullable(),
   source: z.enum(CARD_SOURCES),
 })
