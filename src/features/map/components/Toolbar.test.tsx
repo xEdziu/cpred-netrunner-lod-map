@@ -44,3 +44,13 @@ it('keeps the flat tool list on phones', () => {
     expect(screen.getByRole('button', { name })).toBeTruthy()
   }
 })
+
+it('keeps the panel toggle outside the scrolling tool strip on phones', () => {
+  setViewport(false)
+  render(<Toolbar />)
+  const toggle = screen.getByRole('button', { name: 'Właściwości i warstwy' })
+  const strip = screen.getByRole('button', { name: 'Zaznacz' }).closest('.overflow-x-auto')
+  expect(strip).not.toBeNull()
+  expect(strip!.contains(toggle)).toBe(false)
+  expect(screen.getByTestId('map-toolbar').contains(toggle)).toBe(true)
+})

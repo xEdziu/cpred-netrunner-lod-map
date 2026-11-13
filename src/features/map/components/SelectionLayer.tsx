@@ -97,7 +97,7 @@ export function SelectionLayer({
   )
   useShiftKey(onShift)
 
-  const anchor = coarsePointer ? 18 : 9
+  const anchor = coarsePointer ? 28 : 9
   return (
     <Layer ref={layerRef}>
       {outlined.map(({ el, parent }) => {
@@ -125,7 +125,7 @@ export function SelectionLayer({
         enabledAnchors={config.enabledAnchors}
         flipEnabled={false}
         rotationSnapTolerance={8}
-        rotateAnchorOffset={coarsePointer ? 36 : 24}
+        rotateAnchorOffset={coarsePointer ? 48 : 24}
         borderStroke={colors.ring}
         borderStrokeWidth={1.5}
         anchorStroke={colors.ring}

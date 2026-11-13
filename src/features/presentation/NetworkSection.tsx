@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Copy, RefreshCw } from 'lucide-react'
+import { Copy, Download, QrCode as QrIcon, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,6 +15,7 @@ import {
   type LinkMode,
 } from './playerLink'
 import { QrCode } from './QrCode'
+import { canCopyImage, readClipboardEnv, qrFileName, renderQrPng, shareQrPng } from './qrImage'
 import { loadRelayRoom, rotateRelayRoom } from './relayRoom'
 import { useRelayStore } from './relayStore'
 
@@ -53,6 +54,17 @@ export function NetworkSection() {
     if (!link) return
     const ok = await copyText(link, inputRef.current)
     toast(ok ? 'Skopiowano link.' : 'Link zaznaczony – skopiuj go ręcznie (Ctrl+C).')
+  }
+
+  const qrCopies = canCopyImage(readClipboardEnv())
+  const shareQr = async () => {
+    if (!link) return
+    try {
+      const result = await shareQrPng(renderQrPng(link), qrFileName(room ?? ''))
+      toast(result === 'copied' ? 'Skopiowano kod QR' : 'Pobrano kod QR')
+    } catch {
+      toast('Nie udało się przygotować kodu QR.')
+    }
   }
 
   return (
@@ -113,6 +125,10 @@ export function NetworkSection() {
           <div className="flex justify-center">
             <QrCode text={link} label="Kod QR z linkiem dla graczy" />
           </div>
+          <Button variant="outline" className="h-11 w-full justify-start gap-2 px-3 text-base" onClick={() => void shareQr()}>
+            {qrCopies ? <QrIcon data-icon="inline-start" /> : <Download data-icon="inline-start" />}
+            {qrCopies ? 'Kopiuj kod QR' : 'Pobierz kod QR (PNG)'}
+          </Button>
           <Button
             variant="outline"
             className="h-11 w-full justify-start gap-2 px-3 text-base"
@@ -123,8 +139,9 @@ export function NetworkSection() {
               useRelayStore.getState().bumpRotation()
             }}
           >
-            <RefreshCw data-icon="inline-start" /> Nowy link (rozłącz wszystkich)
+            <RefreshCw data-icon="inline-start" /> Nowy link
           </Button>
+          <p className="text-xs text-muted-foreground">Poprzedni link przestanie działać i wszyscy gracze zostaną rozłączeni.</p>
         </>
       )}
     </Section>

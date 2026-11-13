@@ -125,7 +125,7 @@ function PresentationBody() {
         )}
         <Button
           variant="outline"
-          className="h-11 w-full justify-start gap-2 px-3 text-base"
+          className="h-auto min-h-11 w-full justify-start gap-2 px-3 py-2 text-left text-base whitespace-normal"
           disabled={regions === 0}
           onClick={() => clearFogRegions()}
         >
