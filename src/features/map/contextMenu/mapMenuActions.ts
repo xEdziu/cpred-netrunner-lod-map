@@ -1,3 +1,4 @@
+import { useExportStore } from '@/features/export/exportStore'
 import { useProjectStore } from '@/store/projectStore'
 import { useEditorStore } from '../editorStore'
 import { defaultInk, DEFAULT_TEXT_SIZE_M } from '../drawing'
@@ -133,6 +134,10 @@ export function createMapMenuActions(fitView: () => void): MapMenuActions {
       selectAllOnActiveLayer()
     },
     fitView,
+    exportImage: () => {
+      const editor = useEditorStore.getState()
+      useExportStore.getState().openDialog({ view: 'map', range: editor.selectedIds.length > 0 ? 'selection' : 'viewport' })
+    },
     openProperties: () => {
       const editor = useEditorStore.getState()
       editor.setPanelTab('properties')

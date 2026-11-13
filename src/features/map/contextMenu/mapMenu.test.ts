@@ -45,7 +45,7 @@ function makeMap(elements: MapElement[], extraLayer = true): TacticalMap {
 const actions = (): MapMenuActions =>
   Object.fromEntries(
     [
-      'paste', 'addText', 'setGridVisible', 'setSnap', 'selectAll', 'fitView', 'openProperties', 'editText',
+      'paste', 'addText', 'setGridVisible', 'setSnap', 'selectAll', 'fitView', 'exportImage', 'openProperties', 'editText',
       'duplicate', 'copy', 'reorder', 'setLocked', 'setHidden', 'moveToLayer', 'align', 'remove',
       'addToken', 'setArchetype', 'setSide', 'setVision', 'saveAsArchetype', 'updateArchetype',
       'addToEncounter', 'removeFromEncounter', 'rollInitiative', 'openDamage',
@@ -65,7 +65,7 @@ describe('canvas menu', () => {
   it('lists the canvas items in order', () => {
     const items = buildMapMenu(canvas, ctx(makeMap([])))
     expect(labels(items)).toEqual([
-      'Wklej', 'Dodaj tekst tutaj', '---', 'Ukryj siatkę', 'Przyciąganie do siatki', 'Widok graczy', '---', 'Zaznacz wszystko', 'Dopasuj widok',
+      'Wklej', 'Dodaj tekst tutaj', '---', 'Ukryj siatkę', 'Przyciąganie do siatki', 'Widok graczy', '---', 'Zaznacz wszystko', 'Dopasuj widok', 'Eksportuj obraz…',
     ])
   })
 

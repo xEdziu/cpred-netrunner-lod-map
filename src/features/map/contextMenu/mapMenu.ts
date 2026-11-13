@@ -24,6 +24,7 @@ import {
   BookmarkPlus,
   LibraryBig,
   HeartPulse,
+  ImageDown,
   Layers,
   Link2,
   ListOrdered,
@@ -99,6 +100,8 @@ export interface MapMenuActions {
   setSnap: (snap: boolean) => void
   selectAll: () => void
   fitView: () => void
+  /** Opens the graphic export dialog („Eksportuj obraz…”). */
+  exportImage: () => void
   openProperties: () => void
   editText: (id: string) => void
   duplicate: (ids: string[]) => void
@@ -273,6 +276,7 @@ export function mapContributors({ map, hasClipboard, archetypes = [], encounterT
       canvasOnly(() => [
         { id: 'select-all', label: 'Zaznacz wszystko', icon: MousePointer2, shortcut: 'Ctrl+A', onSelect: () => actions.selectAll() },
         { id: 'fit-view', label: 'Dopasuj widok', icon: Maximize, onSelect: () => actions.fitView() },
+        { id: 'export-image', label: 'Eksportuj obraz…', icon: ImageDown, onSelect: () => actions.exportImage() },
       ]),
     ],
 

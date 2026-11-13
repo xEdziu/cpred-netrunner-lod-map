@@ -12,7 +12,10 @@ import { DEVICE_GLYPHS } from '../tokenIcons'
 import type { ThemeColors } from '../useThemeColors'
 import { useAssetImage } from './useAssetImage'
 
-export const FONT_FAMILY = "'Jost Variable', Jost, sans-serif"
+import { ACCESS_RING_STROKE_M, DEVICE_GLYPH_FRACTION,
+  DEVICE_STROKE_M, FONT_FAMILY, lineDash, lowObstacleOpacity, MARKER_LABEL_GAP_M, MARKER_LABEL_SIZE_M, RANGE_DASH } from '../renderStyle'
+
+export { FONT_FAMILY }
 
 /** Minimum hit width (metres) so thin strokes stay easy to pick. */
 const HIT_WIDTH = 0.4
@@ -56,10 +59,6 @@ interface ElementNodeProps {
   /** Summed rotation of the ancestor groups (keeps token labels upright). */
   frameRotation?: number
 }
-
-/** Low obstacles (blocking only below eye height) are drawn lighter than full-height walls. */
-const lowObstacleOpacity = (el: { occluder?: { heightM: number | null } | null }): number | undefined =>
-  el.occluder && el.occluder.heightM !== null ? 0.6 : undefined
 
 const common = (el: MapElement, interactive = true) => ({
   id: el.id,
@@ -225,14 +224,14 @@ function DeviceNode({ el, colors, fontKey, interactive }: { el: DeviceElement; c
         height={DEVICE_SIZE}
         fill={colors.background}
         stroke={colors.foreground}
-        strokeWidth={0.08}
+        strokeWidth={DEVICE_STROKE_M}
         perfectDrawEnabled={false}
       />
-      <GlyphShapes node={DEVICE_GLYPHS[el.kind]} size={DEVICE_SIZE * 0.72} color={colors.foreground} />
+      <GlyphShapes node={DEVICE_GLYPHS[el.kind]} size={DEVICE_SIZE * DEVICE_GLYPH_FRACTION} color={colors.foreground} />
       {el.nodeRef && (
         <Circle x={half} y={-half} radius={0.22} fill={colors.net} stroke={colors.background} strokeWidth={0.06} listening={false} perfectDrawEnabled={false} />
       )}
-      <Label text={el.label} y={half + 0.15} size={0.4} color={colors.foreground} fontKey={fontKey} />
+      <Label text={el.label} y={half + MARKER_LABEL_GAP_M} size={MARKER_LABEL_SIZE_M} color={colors.foreground} fontKey={fontKey} />
     </Group>
   )
 }
@@ -314,7 +313,7 @@ function renderElement({
               stroke={el.stroke}
               strokeWidth={el.strokeWidth}
               hitStrokeWidth={Math.max(el.strokeWidth, HIT_WIDTH)}
-              dash={el.dashed ? [el.strokeWidth * 4, el.strokeWidth * 3] : undefined}
+              dash={el.dashed ? lineDash(el.strokeWidth) : undefined}
               opacity={lowObstacleOpacity(el)}
               listening={interactive}
             />
@@ -330,7 +329,7 @@ function renderElement({
           strokeWidth={el.strokeWidth}
           hitStrokeWidth={Math.max(el.strokeWidth, HIT_WIDTH)}
           fill={el.closed ? (el.fill ?? undefined) : undefined}
-          dash={el.dashed ? [el.strokeWidth * 4, el.strokeWidth * 3] : undefined}
+          dash={el.dashed ? lineDash(el.strokeWidth) : undefined}
           opacity={lowObstacleOpacity(el)}
           lineJoin="round"
           perfectDrawEnabled={false}
@@ -374,9 +373,9 @@ function renderElement({
     case 'accessPoint':
       return (
         <Group {...common(el, interactive)}>
-          <Circle radius={el.rangeM} stroke={colors.net} strokeWidth={0.08} dash={[0.5, 0.35]} listening={false} perfectDrawEnabled={false} />
+          <Circle radius={el.rangeM} stroke={colors.net} strokeWidth={ACCESS_RING_STROKE_M} dash={[...RANGE_DASH]} listening={false} perfectDrawEnabled={false} />
           <Circle radius={ACCESS_POINT_RADIUS} fill={colors.net} perfectDrawEnabled={false} />
-          <Label text={el.label} y={ACCESS_POINT_RADIUS + 0.15} size={0.4} color={colors.foreground} fontKey={fontKey} />
+          <Label text={el.label} y={ACCESS_POINT_RADIUS + MARKER_LABEL_GAP_M} size={MARKER_LABEL_SIZE_M} color={colors.foreground} fontKey={fontKey} />
         </Group>
       )
   }
