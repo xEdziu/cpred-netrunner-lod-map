@@ -9,6 +9,9 @@ import {
   MAX_IMPORT_BYTES,
 } from '@/model'
 import type { Asset, CardStats, CardType, LibraryCard } from '@/model'
+import { applyMerge, planMerge, summaryParts } from '@/lib/importMerge'
+import type { ConflictResolution, ImportSummary, MergePlan } from '@/lib/importMerge'
+import { fold } from '@/lib/text'
 import { BOOK_CARDS } from './seedCards'
 
 /** Pure rules of the Cyberdeck library: labels, filtering, editor drafts, merge, import/export. */
@@ -107,10 +110,7 @@ export interface CardFilter {
 
 export const DEFAULT_FILTER: CardFilter = { query: '', type: 'all', showHidden: false }
 
-/** Lower-cases and strips diacritics so "zmija" finds "Żmija" ("ł" has no decomposition). */
-export function fold(text: string): string {
-  return text.toLowerCase().replaceAll('ł', 'l').normalize('NFD').replace(/\p{M}+/gu, '')
-}
+export { fold }
 
 export function matchesFilter(card: LibraryCard, filter: CardFilter): boolean {
   if (card.hidden && !filter.showHidden) return false
@@ -314,33 +314,12 @@ export function parseCyberdeckText(text: string): ParsedImport {
   return { ok: true, cards: result.data.cards }
 }
 
-export type ConflictResolution = 'replace' | 'copy' | 'skip'
+export type { ConflictResolution, ImportSummary } from '@/lib/importMerge'
 
-export interface ImportPlan {
-  add: LibraryCard[]
-  identical: number
-  /** Same id, different content. */
-  conflicts: LibraryCard[]
-}
+export type ImportPlan = MergePlan<LibraryCard>
 
 export function planImport(existing: readonly LibraryCard[], incoming: readonly LibraryCard[]): ImportPlan {
-  const byId = new Map(existing.map((c) => [c.id, c]))
-  const plan: ImportPlan = { add: [], identical: 0, conflicts: [] }
-  for (const card of incoming) {
-    const current = byId.get(card.id)
-    if (!current) plan.add.push(card)
-    else if (sameContent(current, card)) plan.identical += 1
-    else plan.conflicts.push(card)
-  }
-  return plan
-}
-
-export interface ImportSummary {
-  added: number
-  replaced: number
-  copied: number
-  skipped: number
-  identical: number
+  return planMerge(existing, incoming, sameContent)
 }
 
 /** Cards to store for a plan and the chosen conflict resolution, plus the summary. */
@@ -349,38 +328,16 @@ export function applyImportPlan(
   resolution: ConflictResolution,
   now: string,
 ): { toStore: LibraryCard[]; summary: ImportSummary } {
-  const toStore = [...plan.add]
-  const summary: ImportSummary = {
-    added: plan.add.length,
-    replaced: 0,
-    copied: 0,
-    skipped: 0,
-    identical: plan.identical,
-  }
-  for (const card of plan.conflicts) {
-    if (resolution === 'replace') {
-      toStore.push(card)
-      summary.replaced += 1
-    } else if (resolution === 'copy') {
-      toStore.push({
-        ...structuredClone(card),
-        id: `user:${newId()}`,
-        name: `${card.name} (kopia)`.slice(0, NAME_MAX),
-        source: 'user',
-        updatedAt: now,
-      })
-      summary.copied += 1
-    } else summary.skipped += 1
-  }
-  return { toStore, summary }
+  return applyMerge(plan, resolution, (card) => ({
+    ...structuredClone(card),
+    id: `user:${newId()}`,
+    name: `${card.name} (kopia)`.slice(0, NAME_MAX),
+    source: 'user',
+    updatedAt: now,
+  }))
 }
 
 export function describeImportSummary(s: ImportSummary): string {
-  const parts: string[] = []
-  if (s.added) parts.push(`dodano ${s.added}`)
-  if (s.replaced) parts.push(`zastąpiono ${s.replaced}`)
-  if (s.copied) parts.push(`dodano kopie: ${s.copied}`)
-  if (s.skipped) parts.push(`pominięto ${s.skipped}`)
-  if (s.identical) parts.push(`bez zmian ${s.identical}`)
+  const parts = summaryParts(s)
   return parts.length > 0 ? `Import kart: ${parts.join(', ')}.` : 'Plik nie zawiera kart.'
 }

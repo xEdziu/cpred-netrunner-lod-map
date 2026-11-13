@@ -8,10 +8,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import type { LibraryCard } from '@/model'
-import type { ConflictResolution, RestorePlan } from '../cardLogic'
+import type { RestorePlan } from '../cardLogic'
 
 const titleClass = 'font-heading text-xl tracking-wide uppercase'
 const btn = 'h-8 pointer-coarse:h-11'
@@ -93,45 +92,6 @@ export function RestoreBookDialog({
           <AlertDialogAction className={btn} onClick={onConfirm}>
             Przywróć
           </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  )
-}
-
-/** Asked once for all cards of the file that clash with stored ones. */
-export function ImportConflictDialog({
-  conflicts,
-  onResolve,
-  onCancel,
-}: {
-  conflicts: LibraryCard[] | null
-  onResolve: (resolution: ConflictResolution) => void
-  onCancel: () => void
-}) {
-  const names = conflicts?.map((c) => c.name) ?? []
-  return (
-    <AlertDialog open={conflicts !== null} onOpenChange={(o) => !o && onCancel()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle className={titleClass}>Karty już istnieją</AlertDialogTitle>
-          <AlertDialogDescription>
-            {names.length} kart z pliku ma ten sam identyfikator co karty w bibliotece, ale inną zawartość:{' '}
-            {names.slice(0, 8).join(', ')}
-            {names.length > 8 ? '…' : ''}. Wybór dotyczy ich wszystkich; pozostałe karty z pliku zostaną dodane.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter className="flex-wrap">
-          <AlertDialogCancel className={btn}>Anuluj import</AlertDialogCancel>
-          <Button variant="outline" className={btn} onClick={() => onResolve('skip')}>
-            Pomiń
-          </Button>
-          <Button variant="outline" className={btn} onClick={() => onResolve('copy')}>
-            Zachowaj obie (kopia)
-          </Button>
-          <Button className={btn} onClick={() => onResolve('replace')}>
-            Zastąp
-          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -13,6 +13,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { ImportConflictDialog } from '@/components/app/ImportConflictDialog'
 import { ImportErrorDialog } from '@/components/app/ImportErrorDialog'
 import { ContextMenuHost, useLongPress, type MenuItem, type MenuPosition } from '@/components/context-menu'
 import { Button } from '@/components/ui/button'
@@ -44,7 +45,7 @@ import {
 } from '../cardLogic'
 import { CardEditor } from './CardEditor'
 import { CardTile } from './CardTile'
-import { DeleteCardDialog, ImageLightbox, ImportConflictDialog, RestoreBookDialog } from './CyberdeckDialogs'
+import { DeleteCardDialog, ImageLightbox, RestoreBookDialog } from './CyberdeckDialogs'
 
 interface OpenMenu {
   card: LibraryCard
