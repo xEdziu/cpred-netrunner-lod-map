@@ -16,13 +16,17 @@ import {
   tokenShapePoints,
   visionWedgeRotation,
 } from '../tokens'
+import {
+  FONT_FAMILY,
+  TOKEN_BAR_GAP_M as BAR_GAP_M,
+  TOKEN_BAR_HEIGHT_M as BAR_HEIGHT_M,
+  TOKEN_LABEL_GAP_M as LABEL_GAP_M,
+  TOKEN_LABEL_SIZE_M as LABEL_SIZE_M,
+  TOKEN_LABEL_WIDTH_M as LABEL_WIDTH_M,
+  TOKEN_OUTLINE as OUTLINE,
+} from '../renderStyle'
 import type { ThemeColors } from '../useThemeColors'
 
-const FONT_FAMILY = "'Jost Variable', Jost, sans-serif"
-const OUTLINE = '#14100f'
-const LABEL_WIDTH_M = 3
-const LABEL_SIZE_M = 0.4
-const LABEL_GAP_M = 0.15
 
 const num = (v: string | number | undefined, fallback = 0): number => {
   const n = typeof v === 'number' ? v : parseFloat(v ?? '')
@@ -92,8 +96,6 @@ interface TokenNodeProps {
   hideVision?: boolean
 }
 
-const BAR_HEIGHT_M = 0.2
-const BAR_GAP_M = 0.26
 
 /**
  * Token = silhouette by archetype shape + glyph, filled by side. Label and vision cone live in the
